@@ -1,7 +1,7 @@
 # 11 · Despertador
 
 **Escenario:** `[Human_proxy]:[03-Planning] (11/20) | Despertador`
-**Blueprint:** [`blueprints/11-despertador.blueprint.json`](../blueprints/11-despertador.blueprint.json)
+**Blueprint:** [`11-despertador.blueprint.json`](11-despertador.blueprint.json)
 **Disparador:** programado. Según su nota, cada día a las 5:00.
 
 ## Función

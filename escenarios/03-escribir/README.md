@@ -1,7 +1,7 @@
 # 03 · Escribir
 
 **Escenario:** `[Human_proxy]:[02-Memoria] (03/20) | Escribir`
-**Blueprint:** [`blueprints/03-escribir.blueprint.json`](../blueprints/03-escribir.blueprint.json)
+**Blueprint:** [`03-escribir.blueprint.json`](03-escribir.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_ESCRIBIR__`).
 **Lo llaman:** el Loop, Reflexionar y Cumplir, y cualquier escenario que necesite guardar un recuerdo.
 

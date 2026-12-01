@@ -1,7 +1,7 @@
 # 07 · Resumen del agente
 
 **Escenario:** `[Human_proxy]:[02-Memoria] (07/20) | Resumen del agente`
-**Blueprint:** [`blueprints/07-resumen.blueprint.json`](../blueprints/07-resumen.blueprint.json)
+**Blueprint:** [`07-resumen.blueprint.json`](07-resumen.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_RESUMEN__`).
 **Lo llama:** el Loop (módulo 61), en cada mensaje.
 

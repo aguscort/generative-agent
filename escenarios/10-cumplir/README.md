@@ -1,7 +1,7 @@
 # 10 · Cumplir
 
 **Escenario:** `[Human_proxy]:[03-Planning] (10/20) | Cumplir`
-**Blueprint:** [`blueprints/10-cumplir.blueprint.json`](../blueprints/10-cumplir.blueprint.json)
+**Blueprint:** [`10-cumplir.blueprint.json`](10-cumplir.blueprint.json)
 **Disparador:** programado. Según su nota, cada 30 minutos, los laborables de 8:00 a 20:30.
 
 ## Función

@@ -1,7 +1,7 @@
 # 04 · Reflexionar
 
 **Escenario:** `[Human_proxy]:[02-Memoria] (04/20) | Reflexionar`
-**Blueprint:** [`blueprints/04-reflexionar.blueprint.json`](../blueprints/04-reflexionar.blueprint.json)
+**Blueprint:** [`04-reflexionar.blueprint.json`](04-reflexionar.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_REFLEXIONAR__`).
 **Lo llama:** el Despertador, cada mañana, una vez por cada chat que tenga observaciones sin reflejar.
 

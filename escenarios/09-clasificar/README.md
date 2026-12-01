@@ -1,7 +1,7 @@
 # 09 · Clasificar
 
 **Escenario:** `[Human_proxy]:[03-Planning] (09/20) | Clasificar`
-**Blueprint:** [`blueprints/09-clasificar.blueprint.json`](../blueprints/09-clasificar.blueprint.json)
+**Blueprint:** [`09-clasificar.blueprint.json`](09-clasificar.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_CLASIFICAR__`).
 **Lo llama:** el Loop (módulo 80), en cada mensaje.
 

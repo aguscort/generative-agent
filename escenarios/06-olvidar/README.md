@@ -1,7 +1,7 @@
 # 06 · Consolidar/Olvidar
 
 **Escenario:** `[Human_proxy]:[02-Memoria] (06/20) | Consolidar/Olvidar`
-**Blueprint:** [`blueprints/06-olvidar.blueprint.json`](../blueprints/06-olvidar.blueprint.json)
+**Blueprint:** [`06-olvidar.blueprint.json`](06-olvidar.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_OLVIDAR__`).
 **Lo llama:** el Despertador, cada día después de la reflexión.
 

@@ -1,7 +1,7 @@
 # 08 · Comprometer
 
 **Escenario:** `[Human_proxy]:[03-Planning] (08/20) | Comprometer`
-**Blueprint:** [`blueprints/08-comprometer.blueprint.json`](../blueprints/08-comprometer.blueprint.json)
+**Blueprint:** [`08-comprometer.blueprint.json`](08-comprometer.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_COMPROMETER__`).
 **Lo llaman:** el Loop (peticiones y liberaciones del usuario), Reflexionar (decisiones propias), el Despertador y Cumplir (avisos de caducidad y de fallo).
 

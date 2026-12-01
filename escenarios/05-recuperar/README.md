@@ -1,7 +1,7 @@
 # 05 · Recuperar
 
 **Escenario:** `[Human_proxy]:[02-Memoria] (05/20) | Recuperar`
-**Blueprint:** [`blueprints/05-recuperar.blueprint.json`](../blueprints/05-recuperar.blueprint.json)
+**Blueprint:** [`05-recuperar.blueprint.json`](05-recuperar.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_RECUPERAR__`).
 **Lo llaman:** el Loop, Resumen y Reflexionar.
 

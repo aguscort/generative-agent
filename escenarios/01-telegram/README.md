@@ -1,7 +1,7 @@
 # 01 · Telegram (Gateway)
 
 **Escenario:** `[Human_proxy]:[00-Gateway] (01/20) | Telegram`
-**Blueprint:** [`blueprints/01-telegram.blueprint.json`](../blueprints/01-telegram.blueprint.json)
+**Blueprint:** [`01-telegram.blueprint.json`](01-telegram.blueprint.json)
 **Disparador:** instantáneo, por el webhook del bot de Telegram.
 **Procesamiento:** secuencial (`sequential: true`). Los mensajes se atienden de uno en uno y en orden de llegada.
 

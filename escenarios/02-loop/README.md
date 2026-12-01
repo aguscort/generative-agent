@@ -1,9 +1,9 @@
 # 02 · Loop principal
 
 **Escenario:** `[Human_proxy]:[01-Core] | (02/20) Loop Principal`
-**Blueprint:** [`blueprints/02-loop.blueprint.json`](../blueprints/02-loop.blueprint.json)
+**Blueprint:** [`02-loop.blueprint.json`](02-loop.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_LOOP__`).
-**Lo llama:** [01 · Telegram](01-telegram.md), módulo 70.
+**Lo llama:** [01 · Telegram](../01-telegram/), módulo 70.
 
 ## Función
 
