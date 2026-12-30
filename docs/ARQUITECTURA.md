@@ -70,7 +70,7 @@ Task Decomposition   Multi-Plan      External Planners      Reflection &amp;    
 > [!NOTE]
 > Las dos primeras fases del apartado 4.8 están construidas en Make y probadas con skills simuladas: el ciclo de ejecución y prometer solo lo que se sabe hacer. Todavía no hay ninguna skill de verdad en el catálogo, así que hoy el agente dice que no sabe hacer cualquier cosa que se le pida para más adelante. Solo acepta abstenerse de algo.
 >
-> Falta que el Loop pase a Comprometer el objetivo y el criterio que escribe Clasificar ([issue 34](https://github.com/aguscort/generative-agent/issues/34)) y que Noticias y Reflexionar escriban los suyos. También falta que el agente ofrezca lo más cercano a lo que no sabe hacer. Los blueprints y las fichas de Clasificar y Comprometer son todavía los anteriores a estos cambios.
+> Falta que el Loop pase a Comprometer el objetivo y el criterio que escribe Clasificar ([issue 34](https://github.com/aguscort/generative-agent/issues/34)) y que Noticias y Reflexionar escriban los suyos. También falta que el agente ofrezca lo más cercano a lo que no sabe hacer.
 
 <p align="center">
   <img src="../assets/proceso-ejecucion.png" width="760" alt="Proceso de ejecución. Al aceptar un encargo se fijan el objetivo y sus criterios; si a algún criterio le falta una skill que lo pruebe, el agente no se compromete, lo dice y lo apunta. Cuando llega la hora, Actuar mira si lleva una condición: si todavía no se da, el compromiso vuelve a quedar pendiente y se mira dos horas después. Si se da, o si no lleva ninguna, hace un plan con las skills disponibles y ejecuta sus acciones una a una. Observar comprueba los criterios después de cada acción: si se cumplen, el compromiso se cierra; si quedan pasos, sigue; si algo ha fallado, Refinar busca otro plan. Sin plazo, acciones ni opciones, el compromiso se cierra como fallido.">
@@ -291,7 +291,7 @@ Tres tablas nuevas, cerradas al público como `memory_stream`:
 
 **`carencias`**, lo que se ha echado en falta: qué dato, para qué, qué encargo se quedó sin hacer, cuántas veces y desde cuándo. El mismo encargo no se cuenta dos veces.
 
-Los escenarios no leen ni escriben en estas tablas directamente, sino con funciones de la base de datos:
+Los escenarios no leen ni escriben en estas tablas directamente, sino con funciones de la base de datos. El SQL que las crea está en [base-de-datos.md](base-de-datos.md#7-implementación):
 
 | Función | Quién la usa | Qué hace |
 |---|---|---|

@@ -17,7 +17,7 @@ Comprueba si lo que ha hecho Actuar cumple los criterios del compromiso y decide
 Recibe la clave del compromiso, de Actuar o de sí mismo: `{"clave": "<clave del compromiso>"}`.
 
 > [!IMPORTANT]
-> Necesita las tablas y funciones de la ejecución, que todavía no están en [base-de-datos.md](../../docs/base-de-datos.md).
+> Necesita las tablas y funciones de la ejecución, que se crean con el último bloque de SQL de [base-de-datos.md](../../docs/base-de-datos.md#7-implementación).
 
 ## Flujo
 

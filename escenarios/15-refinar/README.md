@@ -11,7 +11,7 @@ Entra cuando algo ha salido mal y decide si reintentar, pedir otro plan o cerrar
 Recibe la clave del compromiso, de Observar: `{"clave": "<clave del compromiso>"}`. No usa Gemini: el plan nuevo lo hace Actuar, con la lista de lo que ya ha fallado.
 
 > [!IMPORTANT]
-> Necesita las tablas y funciones de la ejecución, que todavía no están en [base-de-datos.md](../../docs/base-de-datos.md).
+> Necesita las tablas y funciones de la ejecución, que se crean con el último bloque de SQL de [base-de-datos.md](../../docs/base-de-datos.md#7-implementación).
 
 ## Flujo
 
