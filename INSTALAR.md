@@ -46,6 +46,6 @@ Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en 
 7. Prueba el despliegue: que el usuario escriba «hola» al bot desde su cuenta. Borja debe contestar, y en la tabla `memory_stream` de Supabase (**Table Editor**) deben aparecer dos observaciones nuevas, su mensaje y la respuesta, con importancia y embedding. Si no contesta, revisad el historial de Telegram y del Loop en Make: el aviso de error dice qué paso ha fallado.
 8. Dile al usuario qué ha quedado desplegado, dónde están sus blueprints preparados y que Cumplir queda desactivado hasta que se publique Actuar. Dale un par de ejemplos de qué puede decirle a Borja (están en el README).
 
-El nombre del agente, Borja, está escrito literalmente en tres blueprints: Telegram (módulos 981 y 70), Comprometer (los textos de sus respuestas) y Despertador (la clave `perfil|Borja`). Si el usuario quiere otro nombre, cámbialo en esas tres copias y en el registro del perfil.
+El nombre del agente, Borja, está escrito literalmente en dos escenarios: Telegram (módulos 981 y 70) y Comprometer (los textos de sus respuestas). En el blueprint publicado del Despertador, que es anterior, aparece también en la clave `perfil|Borja`. Si el usuario quiere otro nombre, cámbialo en esas copias y en el registro del perfil.
 
 Si el usuario usa Claude en la app o en la web y no Claude Code, trabaja con el zip del repositorio que te adjunte: prepara igual las copias y entrégale cada blueprint como archivo cuando le toque importarlo.

@@ -100,27 +100,34 @@ Los campos `paso`, `correcciones`, `historial`, `criterio` y `correccion` son el
 
 ## Gestión de errores
 
-Cumplir es un escenario programado: no tiene a quién responder. Por eso, cuando falla un paso, el manejador deja constancia del error en la memoria y después hace Commit. El error queda como una observación de autor `sistema`, que las reflexiones posteriores pueden analizar:
+Cumplir es un escenario programado: no tiene a quién responder. Por eso, cuando falla un paso, el manejador deja constancia del error en la memoria y después continúa con el compromiso siguiente. El error queda como una observación de autor `sistema`, que las reflexiones posteriores pueden analizar:
 
 > `Error en Cumplir › <paso> (<servicio>) con el compromiso «<línea>».`
 
 La observación se guarda en el chat del compromiso, o en GLOBAL si no tiene chat.
 
-| Módulo | Registro | Paso | Commit |
+| Módulo | Registro | Paso | Después |
 |---|---|---|---|
-| 20 | 1205, directo en Supabase, sin agente, en GLOBAL | búsqueda de compromisos vencidos (almacén Compromisos) | 920 |
-| 70 | 1170, por Escribir | borrado del compromiso caducado (almacén Compromisos) | 970 |
-| 71 | 1171, por Escribir | aviso de caducidad al chat (Comprometer) | 971 |
-| 72 | 1172, por Escribir | borrado del compromiso fallido (almacén Compromisos) | 972 |
-| 73 | 1173, por Escribir | aviso de fallo al chat (Comprometer) | 973 |
-| 80 | 1180, por Escribir | reserva del compromiso (almacén Compromisos) | 980 |
-| 1197 | 1198, por Escribir | envío del compromiso a Actuar (Actuar) | 1199 |
+| 20 | 1205, directo en Supabase, sin agente, en GLOBAL | búsqueda de compromisos vencidos (almacén Compromisos) | Commit (920) |
+| 70 | 1170, por Escribir | borrado del compromiso caducado (almacén Compromisos) | Ignore (1206) |
+| 71 | 1171, por Escribir | aviso de caducidad al chat (Comprometer) | Ignore (1207) |
+| 72 | 1172, por Escribir | borrado del compromiso fallido (almacén Compromisos) | Ignore (1208) |
+| 73 | 1173, por Escribir | aviso de fallo al chat (Comprometer) | Ignore (1209) |
+| 80 | 1180, por Escribir | reserva del compromiso (almacén Compromisos) | Ignore (1210) |
+| 1197 | 1198, por Escribir | envío del compromiso a Actuar (Actuar) | Ignore (1211) |
 
 Si falla la búsqueda inicial, todavía no se sabe de qué agente es el error. Por eso ese registro se escribe directamente en Supabase, sin agente.
 
-Si falla también el registro del error, ese segundo fallo no tiene manejador: queda como error del escenario y cuenta para su desactivación.
+Ignore descarta solo el compromiso que ha fallado y sigue con los demás. La búsqueda inicial es la excepción: si falla, no hay compromisos que tratar, y Commit termina la vuelta sin marcarla como fallida.
 
-Commit detiene la vuelta. Los compromisos que quedaban por tratar no se pierden: salen en la vuelta siguiente.
+Lo que ocurre con el compromiso depende del paso que falle:
+
+- **Borrado (70 y 72).** Sigue en el almacén y vuelve a salir en la vuelta siguiente.
+- **Aviso (71 y 73).** El compromiso ya se ha borrado, así que el aviso al chat se pierde.
+- **Reserva (80).** No se envía a Actuar y vuelve a salir en la vuelta siguiente.
+- **Envío a Actuar (1197).** Ya está reservado: vuelve a salir pasada media hora, con un intento más.
+
+Si falla también el registro del error, ese segundo fallo tiene su propio Ignore (1212 a 1218). Así, no poder apuntar un error no desactiva el escenario. En ese caso el fallo queda solo en el historial de ejecuciones de Make.
 
 ## Configuración al importar
 

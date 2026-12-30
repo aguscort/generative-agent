@@ -6,54 +6,57 @@
 
 ## Función
 
-Lanza cada mañana las tareas diarias del agente, sin hacer él ningún trabajo de lógica. Lee el perfil del agente y, si existe, hace tres llamadas:
+Lanza cada mañana las tareas diarias del agente, sin hacer él ningún trabajo de lógica. Busca en la Caché los chats que tienen resumen, saca de ellos la lista de agentes y hace tres llamadas:
 
-1. **Agenda.** Los días laborables, pide a Comprometer el compromiso de hacer la agenda del día.
+1. **Noticias.** Los días laborables, lanza Noticias, que lee la prensa económica y guarda lo que interesa a cada chat. Noticias todavía no está publicado en este repositorio.
 2. **Reflexión.** Llama a Reflexionar una vez por cada chat que tenga observaciones sin reflejar. Es Reflexionar quien decide, con su umbral, si hay material suficiente para reflexionar.
-3. **Olvido.** Llama a Olvidar para que borre los recuerdos que ya no aportan nada.
+3. **Olvido.** Llama a Olvidar una vez por agente, para que borre los recuerdos que ya no aportan nada.
 
 ## Flujo
 
 ```
-1 Almacén Caché: perfil del agente
+1 Almacén Caché: chats con resumen
+2 Agregador: nombres de los agentes
 6 Router
-├─ Ruta 1  [Hay perfil y es laborable]
-│  11 HTTP → Comprometer: agenda del día
-├─ Ruta 2  [Hay perfil]
-│  1120 Supabase: chats con observaciones sin reflejar
+├─ Ruta 1  [Es laborable]
+│  117 Make: lanzar Noticias
+├─ Ruta 2  [Hay agentes]
+│  3 Iterador de agentes sin repetir
+│  1120 Supabase: chats con observaciones sin reflejar  [Agente no vacío]
 │  9 Iterador de chats sin repetir
 │  10 HTTP → Reflexionar  [Chat no vacío]
-└─ Ruta 3  [Hay perfil]
-   12 HTTP → Olvidar
+└─ Ruta 3  [Hay agentes]
+   4 Iterador de agentes sin repetir
+   12 HTTP → Olvidar  [Agente no vacío]
 ```
 
-Las rutas se ejecutan en orden: primero la agenda, después la reflexión y por último el olvido.
+Las rutas se ejecutan en orden: primero las noticias, después la reflexión y por último el olvido.
 
 ## Módulos
 
-### 1. Perfil del agente (almacén Caché, *Get a record*)
+### 1. Chats con resumen (almacén Caché, *Search records*)
 
-Lee el registro `perfil|Borja`. De él se usan `agente`, el nombre del agente que se pasa a los demás escenarios, y `resumen`, que indica si el perfil existe.
+Busca los registros que tienen `resumen`, `agente` y `chat_id`, con un `chat_id` distinto de `GLOBAL`. Toma como mucho 100. La condición de `GLOBAL` deja fuera la ficha del personaje (`perfil|<agente>`), que está en el mismo almacén. Si no hay ninguno, la ejecución termina.
+
+### 2. Lista de agentes (agregador de texto)
+
+Junta el `agente` de cada registro, uno por línea.
 
 ### 6. Router
 
 | Ruta | Filtro | Condición |
 |---|---|---|
-| 1 | Hay perfil y es laborable | Hay `resumen` y el día de la semana en Madrid no es domingo (0) ni sábado (6). |
-| 2 | Hay perfil | Hay `agente`. |
-| 3 | Hay perfil | Hay `agente`. |
+| 1 | Es laborable | El día de la semana en Madrid no es domingo (0) ni sábado (6). |
+| 2 | Hay agentes | La lista del módulo 2 no está vacía. |
+| 3 | Hay agentes | La lista del módulo 2 no está vacía. |
 
-### 11. Agenda del día (HTTP → Comprometer)
+### 117. Noticias (Make, *Run a scenario*)
 
-Pide a Comprometer una DECISION:
+Lanza el escenario Noticias sin esperar a que termine.
 
-```json
-{"agente": "…", "chat_id": "GLOBAL", "acto": "DECISION", "accion": "agendar",
- "contenido": "agenda financiera del día", "dia": "<hoy>", "hora": "08:00",
- "nivel": "0", "origen": "despertador"}
-```
+### 3 y 4. Iteradores de agentes
 
-La agenda queda como un compromiso del agente consigo mismo, a las 8:00 y en GLOBAL. Pasa por las mismas reglas que cualquier otro compromiso.
+Recorren los agentes de la lista sin repetir: `deduplicate(split(2.text; newline))`.
 
 ### 1120. Chats con observaciones sin reflejar (Supabase, *Make an API Call*)
 
@@ -85,25 +88,30 @@ Llama a Olvidar con `agente`. Espera hasta 300 segundos.
 
 ## Gestión de errores
 
-El Despertador es un escenario programado y no tiene a quién responder. Todos sus manejadores solo hacen Commit:
+El Despertador es un escenario programado y no tiene a quién responder. Cuando falla un paso, el manejador deja constancia del error en la memoria, como una observación de autor `sistema`, y después continúa con lo que queda:
 
-| Módulo | Manejador |
-|---|---|
-| 1 | 101 |
-| 11 | 111 |
-| 1120 | 107 |
-| 10 | 110 |
-| 12 | 112 |
+> `Error en Despertador › <paso> (<servicio>).`
 
-Commit detiene la ejecución sin marcarla como fallida. Como las rutas se ejecutan en orden, un fallo en una de ellas impide las siguientes ese día: si falla la agenda, tampoco se reflexiona ni se olvida. El fallo queda solo en el historial de ejecuciones de Make.
+| Módulo | Registro | Paso | Después |
+|---|---|---|---|
+| 1 | 1118, directo en Supabase, sin agente, en GLOBAL | lectura de los resúmenes de los chats (almacén Caché) | Commit (101) |
+| 117 | 1119, directo en Supabase, sin agente, en GLOBAL | lanzamiento de Noticias (Make) | Ignore (1121) |
+| 1120 | 1107, por Escribir, en GLOBAL | búsqueda de observaciones sin reflejar (Supabase) | Ignore (1122) |
+| 10 | 1110, por Escribir, en el chat | reflexión del chat (Reflexionar) | Ignore (1123) |
+| 12 | 1112, por Escribir, en GLOBAL | olvido de recuerdos (Olvidar) | Ignore (1124) |
+
+Ignore descarta solo el agente o el chat que ha fallado y sigue con los demás y con las rutas siguientes: si falla Noticias, se reflexiona y se olvida igual. La búsqueda inicial es la excepción. Si falla, no hay lista que recorrer, y Commit termina la ejecución sin marcarla como fallida.
+
+Si falla también el registro del error, ese segundo fallo tiene su propio Ignore (1125 a 1129). Así, no poder apuntar un error no desactiva el escenario. En ese caso el fallo queda solo en el historial de ejecuciones de Make.
 
 ## Configuración al importar
 
 | Marcador | Qué poner |
 |---|---|
-| `__ALMACEN_CACHE__` | El almacén Caché, con el registro `perfil|<agente>` (campos `agente` y `resumen`). La clave tiene escrito el nombre del agente. |
-| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulo 1120). |
+| `__ALMACEN_CACHE__` | El almacén Caché. |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 1118, 1119 y 1120). |
+| `__CONEXION_MAKE__` | La conexión con Make que lanza Noticias (módulo 117). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_REFLEXIONAR__`, `__WEBHOOK_OLVIDAR__` | Las URL de esos escenarios. |
+| `__WEBHOOK_REFLEXIONAR__`, `__WEBHOOK_OLVIDAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. |
 
 Después de importar hay que programar el escenario: cada día a las 5:00. La programación no se guarda en el blueprint.
