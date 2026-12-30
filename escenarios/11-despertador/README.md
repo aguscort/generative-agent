@@ -8,7 +8,7 @@
 
 Lanza cada mañana las tareas diarias del agente, sin hacer él ningún trabajo de lógica. Busca en la Caché los chats que tienen resumen, saca de ellos la lista de agentes y hace tres llamadas:
 
-1. **Noticias.** Los días laborables, lanza Noticias, que lee la prensa económica y guarda lo que interesa a cada chat. Noticias todavía no está publicado en este repositorio.
+1. **Noticias.** Los días laborables, lanza [Noticias](../12-noticias), que lee la prensa económica y genera compromisos para cada chat.
 2. **Reflexión.** Llama a Reflexionar una vez por cada chat que tenga observaciones sin reflejar. Es Reflexionar quien decide, con su umbral, si hay material suficiente para reflexionar.
 3. **Olvido.** Llama a Olvidar una vez por agente, para que borre los recuerdos que ya no aportan nada.
 

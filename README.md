@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/escenarios-11_de_20-EE4A30?style=flat-square&labelColor=0B0B0C" alt="11 de 20 escenarios publicados">
+  <img src="https://img.shields.io/badge/escenarios-12_de_20-EE4A30?style=flat-square&labelColor=0B0B0C" alt="12 de 20 escenarios publicados">
   <img src="https://img.shields.io/badge/Make.com-blueprints-0B0B0C?style=flat-square&logo=make&logoColor=white" alt="Make.com">
   <img src="https://img.shields.io/badge/Telegram-interfaz-0B0B0C?style=flat-square&logo=telegram&logoColor=26A5E4" alt="Telegram">
   <img src="https://img.shields.io/badge/Supabase-memoria-0B0B0C?style=flat-square&logo=supabase&logoColor=3FCF8E" alt="Supabase">
@@ -24,12 +24,12 @@
 ## Cómo trabaja
 
 <p align="center">
-  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, Comprometer (solo si pides algo o lo anulas); entonces Borja contesta y, después, Escribir lo guarda en la memoria. Cada 30 minutos: Cumplir pasa a Actuar los compromisos vigentes y pide a Comprometer que te avise de los caducados o fallidos. Cada día a las 5:00: Despertador lanza Noticias, Reflexionar y Olvidar.">
+  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, Comprometer (solo si pides algo o lo anulas); entonces Borja contesta y, después, Escribir lo guarda en la memoria. Cada 30 minutos: Cumplir pasa a Actuar los compromisos vigentes y pide a Comprometer que te avise de los caducados o fallidos. Cada día a las 5:00: Despertador lanza Noticias, que saca compromisos de la prensa económica y se los envía a Comprometer; después, Reflexionar y Olvidar.">
 </p>
 
-<sub>El gráfico sale de las llamadas que hacen hoy los escenarios en Make. Los escenarios con borde discontinuo aún no están publicados en este repositorio.</sub>
+<sub>El gráfico sale de las llamadas que hacen hoy los escenarios en Make. El escenario con borde discontinuo, Actuar, aún no está publicado en este repositorio.</sub>
 
-## Los 11 escenarios
+## Los 12 escenarios
 
 | Vista | Escenario |
 |:---:|---|
@@ -44,14 +44,15 @@
 | <a href="escenarios/09-clasificar"><img src="assets/escenarios/09-clasificar.png" width="340" alt="Clasificar"></a> | <sub>09 · PLANIFICACIÓN</sub><br>**[Clasificar](escenarios/09-clasificar)**<br>Clasifica cada mensaje como acto de habla, extrae el posible compromiso y redacta la respuesta de Borja<br><sub><code>09-clasificar</code></sub> |
 | <a href="escenarios/10-cumplir"><img src="assets/escenarios/10-cumplir.png" width="340" alt="Cumplir"></a> | <sub>10 · PLANIFICACIÓN</sub><br>**[Cumplir](escenarios/10-cumplir)**<br>Cada 30 minutos recorre los compromisos vencidos: borra los caducados y los fallidos, y reserva y envía a Actuar los demás<br><sub><code>10-cumplir</code></sub> |
 | <a href="escenarios/11-despertador"><img src="assets/escenarios/11-despertador.png" width="340" alt="Despertador"></a> | <sub>11 · PLANIFICACIÓN</sub><br>**[Despertador](escenarios/11-despertador)**<br>Cada mañana lanza las tareas diarias del agente: las noticias, las reflexiones pendientes y el olvido<br><sub><code>11-despertador</code></sub> |
+| <a href="escenarios/12-noticias"><img src="assets/escenarios/12-noticias.png" width="340" alt="Noticias"></a> | <sub>12 · HABILIDADES</sub><br>**[Noticias](escenarios/12-noticias)**<br>Lee los titulares económicos del día y genera compromisos: escribirte, adquirir conocimiento o actuar más adelante<br><sub><code>12-noticias</code></sub> |
 
 <sub>Las imágenes son el flujo de cada escenario, dibujado a partir de su blueprint por <code>herramientas/vistas.py</code>. Cada número es el del módulo en Make y en la documentación del escenario.</sub>
 
 > [!NOTE]
-> Están publicados 11 de los 20 escenarios. Cumplir entrega los compromisos a Actuar, que todavía no está en el repositorio: hasta que se publique, Borja conversa, recuerda y se compromete, pero no ejecuta lo que promete.
+> Están publicados 12 de los 20 escenarios. Cumplir entrega los compromisos a Actuar, que todavía no está en el repositorio: hasta que se publique, Borja conversa, recuerda y se compromete, pero no ejecuta lo que promete.
 
 > [!WARNING]
-> Los blueprints publicados, y las imágenes que se dibujan a partir de ellos, son todavía anteriores al cambio de la memoria a Supabase. La documentación ya describe la versión nueva. Hasta que se actualicen, los módulos de Telegram, el Loop, Escribir, Reflexionar, Recuperar, Olvidar, Cumplir y Despertador no coinciden con su ficha, y con estos blueprints no se puede desplegar la versión con Supabase.
+> Los blueprints publicados, y las imágenes que se dibujan a partir de ellos, son todavía anteriores al cambio de la memoria a Supabase, menos el de Noticias, que ya es el nuevo. La documentación ya describe la versión nueva. Hasta que se actualicen, los módulos de Telegram, el Loop, Escribir, Reflexionar, Recuperar, Olvidar, Cumplir y Despertador no coinciden con su ficha, y con estos blueprints no se puede desplegar la versión con Supabase.
 
 ## Despliégalo con un prompt
 

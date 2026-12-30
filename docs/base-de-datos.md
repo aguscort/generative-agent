@@ -50,7 +50,7 @@ erDiagram
 | `ultimo_acceso` | timestamptz | sí | ahora | Última vez que Recuperar la devolvió. De aquí sale la recencia |
 | `plan_ubicacion`, `plan_inicio`, `plan_duracion_min` | text, timestamptz, integer | no | | Datos de un plan. Hoy no las escribe ningún escenario; conservan lo que tenían 174 recuerdos |
 
-**Tipos de recuerdo.** Los escenarios escriben tres: `observacion` (lo que pasa en un chat, y los errores), `reflexion` (las conclusiones del agente) y `conocimiento` (lo que averigua, como las noticias). En los datos hay además recuerdos antiguos de tipo `plan`, `evento` y `compromiso`.
+**Tipos de recuerdo.** Los escenarios escriben tres: `observacion` (lo que pasa en un chat, y los errores), `reflexion` (las conclusiones del agente) y `conocimiento` (lo que averigua). En los datos hay además recuerdos antiguos de tipo `plan`, `evento` y `compromiso`.
 
 **Recuerdos sin importancia ni vector.** Son los que no pasan por Escribir: los registros de error que un escenario guarda directamente y la nota que deja Olvidar. Compiten en la búsqueda con importancia y relevancia cero, y Olvidar nunca los borra.
 

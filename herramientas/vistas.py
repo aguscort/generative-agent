@@ -29,16 +29,17 @@ FAMILIAS = {
     "util":     ("Herramientas", "#687076"),
     "codigo":   ("Código", "#1B1B1F"),
     "json":     ("JSON", "#8D8D86"),
+    "rss":      ("RSS", "#F76B15"),
 }
-GRUPOS = {"Gateway": "Entrada", "Core": "Núcleo", "Memoria": "Memoria", "Planning": "Planificación"}
-COLOR_GRUPO = {"Entrada": "#229ED9", "Núcleo": "#1B1B1F", "Memoria": "#8E4EC6", "Planificación": "#30A46C"}
+GRUPOS = {"Gateway": "Entrada", "Core": "Núcleo", "Memoria": "Memoria", "Planning": "Planificación", "Skills": "Habilidades"}
+COLOR_GRUPO = {"Entrada": "#229ED9", "Núcleo": "#1B1B1F", "Memoria": "#8E4EC6", "Planificación": "#30A46C", "Habilidades": "#D98E04"}
 
 
 def familia(tipo):
     app, _, accion = tipo.partition(":")
     if app == "gateway": return "webhook"
     if app == "http": return "http"
-    if app in ("telegram", "airtable", "json"): return app
+    if app in ("telegram", "airtable", "json", "rss"): return app
     if app.startswith("gemini"): return "gemini"
     if app == "datastore": return "almacen"
     if app == "builtin": return "flujo"
@@ -58,7 +59,7 @@ def etiqueta(m):
         "builtin:Commit": "Commit", "util:TextAggregator": "Agregador", "util:FunctionAggregator2": "Agregador",
         "util:SetVariables": "Variables", "code:ExecuteCode": "Código", "json:ParseJSON": "JSON",
         "gemini-ai:generateEmbeddings": "Embedding",
-    }.get(tipo, {"telegram": "Telegram", "airtable": "Airtable", "datastore": "Almacén", "gemini-ai": "Gemini"}.get(app, app))
+    }.get(tipo, {"telegram": "Telegram", "airtable": "Airtable", "datastore": "Almacén", "gemini-ai": "Gemini", "rss": "RSS"}.get(app, app))
 
 
 def webhook_de(m):
@@ -83,7 +84,7 @@ def leer(raiz):
             h1 = readme.read_text(encoding="utf-8").splitlines()[0]
             titulo = h1.lstrip("# ").strip()
         num, _, nombre = titulo.partition(" · ")
-        tag = re.search(r"\[\d+-([^\]]+)\]", bp.get("name", ""))
+        tag = re.search(r"\]:\[(?:\d+-)?([^\]]+)\]", bp.get("name", ""))
         grupo = GRUPOS.get(tag.group(1), tag.group(1)) if tag else ""
         crudo = bp_path.read_text(encoding="utf-8")
         hook = re.search(r"__HOOK_([A-Z0-9_]+)__", crudo)
@@ -91,8 +92,13 @@ def leer(raiz):
         disparo = "Telegram" if primero.startswith("telegram") else "Webhook" if primero == "gateway:CustomWebHook" else "Programado"
         cuando = None
         if readme.exists():
-            hay = re.search(r"Según su nota, ([^,.]+)", readme.read_text(encoding="utf-8"))
+            ficha = readme.read_text(encoding="utf-8")
+            hay = re.search(r"\*\*Disparador:\*\* programado\. (?:Según su nota, )?(.+?)[,.:]?(?:\s*$|(?<=[,.:])\s)", ficha, re.M)
             cuando = hay.group(1).strip().capitalize() if hay else None
+            lanza = re.search(r"\*\*Lo lanza:\*\* (?:el |la )?\[?([^\],.]+)", ficha)
+            if lanza:
+                disparo = lanza.group(1).strip()
+                cuando = f"Lo lanza el {disparo}"
         escenarios.append(dict(carpeta=carpeta.name, cuando=cuando, num=num.strip(), nombre=re.sub(r"\s*\(.*\)$", "", nombre).strip(),
                                grupo=grupo, bp=bp, hook=hook.group(1) if hook else None, disparo=disparo,
                                llama=sorted(set(re.findall(r"__WEBHOOK_([A-Z0-9_]+)__", crudo)))))
