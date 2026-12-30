@@ -23,12 +23,15 @@ La última columna separa las promesas de las decisiones. Una promesa se le ha h
 
 Comprometer lo acepta si cumple todas estas reglas:
 
-1. El agente sabe hacerlo: informar, preguntar, investigar, estudiar, cotizar o abstenerse.
+1. Es una de las cosas a las que puede comprometerse: informar, preguntar, investigar, estudiar, cotizar o abstenerse.
 2. Está claro qué hay que hacer.
 3. Si hay que escribir a alguien, hay un chat al que escribir.
 4. No es el cuarto eslabón de una cadena de compromisos que nacen unos de otros.
 5. El agente tiene menos de 10 en ese chat. Las abstenciones se aceptan aunque haya más.
 6. No lo tenía ya apuntado. Lo mismo para dos días distintos son dos compromisos; la misma condición es el mismo, sea el día que sea.
+7. Sus skills le dan todo lo que hace falta para cumplirlo. Si no, no sabe hacerlo, y apunta qué le ha faltado. Las abstenciones no necesitan ninguna skill.
+
+Hoy no tiene ninguna skill, así que solo acepta abstenciones. La séptima regla se explica en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#43-las-skills).
 
 Si no lo acepta, no se guarda nada, y cuando lo ha pedido el usuario, Borja le dice por qué. Si lo acepta, ajusta el momento al horario de trabajo (laborables de 8:00 a 20:30, hora de Madrid) y fija hasta cuándo vale:
 
@@ -36,8 +39,8 @@ Si no lo acepta, no se guarda nada, y cuando lo ha pedido el usuario, Borja le d
 |---|---|
 | Con una fecha límite dada por el usuario | Ese día a las 20:30 |
 | Con una condición («si Santander baja de 6 euros») | Una semana después de su momento |
-| Estudiar | El mismo día a las 20:30 |
-| Los demás | No caduca: o se cumple o falla |
+| Investigar o estudiar | Dos días después, a las 20:30 |
+| Informar, preguntar o cotizar | El mismo día a las 20:30, y nunca antes de dos horas |
 | Abstenerse, sin fecha límite | Nunca: vale hasta que el usuario lo libera |
 
 ## 2. Vive
@@ -63,7 +66,7 @@ Un compromiso terminado se borra del almacén, en el que solo quedan los vigente
 |---|---|---|---|---|
 | **Liberado** | El usuario dice que ya no hace falta. | Comprometer | «Decisión de Borja sobre sus compromisos: LIBERADO. Borja queda libre de…» | Se lo dice en la misma respuesta. |
 | **Caducado** | Ha pasado su fecha de fin. | Cumplir | «Borja no ha cumplido su compromiso «…»: ha vencido su plazo.» | Sí, si era una promesa. |
-| **Fallido** | Tres intentos sin completarse. | Cumplir | «Borja no ha cumplido su compromiso «…»: ha fallado tres veces.» | Sí, si era una promesa. |
+| **Fallido** | La ejecución no ha encontrado forma de hacerlo, o se ha cortado tres veces. | Cumplir | «Borja no ha cumplido su compromiso «…».» y la razón, o «ha fallado tres veces» si se ha cortado. | Sí, si era una promesa, y se le dice la razón. |
 | **Cumplido** | Se comprueba que está hecho. | La ejecución | En construcción. | En construcción. |
 
 El aviso es a su vez un compromiso: Cumplir se lo pide a Comprometer, pasa por las mismas reglas y sale cuando le toca, dentro del horario de trabajo. Un aviso que falla no genera otro aviso.
@@ -80,7 +83,7 @@ A cambio, la ejecución tiene que dejar el compromiso en una de estas cuatro sit
 |---|---|
 | Cumplido | Lo borra. |
 | Todavía no: la condición no se da, o conviene esperar | Lo devuelve a `pendiente` con un `momento` nuevo. |
-| No tiene arreglo | Lo devuelve a `pendiente`, con el momento actual y 3 en `intentos`. Cumplir lo cierra como fallido en la vuelta siguiente. |
+| No tiene arreglo | Lo devuelve a `pendiente`, con el momento actual, 3 en `intentos` y la razón en `motivo`. Cumplir lo cierra como fallido en la vuelta siguiente. |
 | Se ha cortado sin terminar | Nada: vuelve a salir solo cuando pasa la reserva. |
 
 Así, la ejecución no necesita saber nada de plazos, avisos ni constancia en la memoria. De eso ya se ocupa Cumplir.
@@ -98,7 +101,9 @@ Probado el 30 de diciembre de 2026 con un chat de prueba, llamando al Loop, a Co
 | «Olvida lo del lunes, pero lo del martes no» | Se borra solo el del lunes |
 | Liberar algo que no estaba apuntado | «No tenía nada apuntado sobre eso.» |
 | Pedir que no escriba sobre un tema | Aceptado como abstención, y Cumplir no lo toma |
-| Pedir algo que no sabe hacer | Rechazado |
+| Pedir algo que no sabe hacer | Rechazado. Borja dice qué le falta y queda apuntado |
+| Pedir algo que sí sabe hacer, con dos skills simuladas | Aceptado, con su objetivo y sus criterios, y cumplido |
+| Pedir algo con una skill averiada | Rechazado: dice que ahora no puede |
 | Compromiso con el plazo vencido | Borrado, anotado en la memoria y con el aviso apuntado |
 | Compromiso con tres intentos | Borrado y anotado en la memoria |
 | Compromiso cuya hora ha llegado | Reservado y enviado a Actuar |

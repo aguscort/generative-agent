@@ -98,7 +98,7 @@ Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a
 **La idea.** Cada compromiso tiene un objetivo, que es lo que tiene que ser verdad al final, con los criterios que lo comprueban. Para conseguirlo, Borja hace un plan con las skills que tiene, que son las cosas que sabe hacer. El plan puede cambiar; el objetivo, no. Ningún compromiso se da por cumplido por haber acabado los pasos: hace falta una prueba de cada criterio.
 
 > [!NOTE]
-> Actuar, Observar y Refinar están construidos, pero todavía no hay ninguna skill. Hoy Borja reconoce que no sabe hacer lo que se le pide, lo apunta y cierra el compromiso. El detalle técnico está en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#41-las-cinco-piezas).
+> Actuar, Observar y Refinar están construidos, pero todavía no hay ninguna skill. Hoy, si se le pide algo para más adelante, Borja contesta que no sabe hacerlo y apunta lo que le falta. El detalle técnico está en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#41-las-cinco-piezas).
 
 **Cómo funciona.** Cada media hora, (10) Cumplir toma los compromisos cuya hora ha llegado. Antes de nada reserva cada uno, para no hacerlo dos veces, y se lo pasa a tres escenarios que se llaman en cadena:
 
@@ -112,7 +112,7 @@ Algunos compromisos llevan además una condición, como «avísame si Santander 
 
 Cada compromiso admite como mucho ocho acciones, contando las de todos sus planes, y tiene un plazo. Los mensajes solo van al destinatario del compromiso, y ningún paso puede crear compromisos nuevos.
 
-Borja solo se comprometerá a lo que sus skills puedan cumplir. Si le falta una, lo dirá y la apuntará en una lista, que servirá para decidir cuál construir después.
+Borja solo se compromete a lo que sus skills pueden cumplir. Si le falta una, lo dice y la apunta en una lista, que sirve para decidir cuál construir después.
 
 **Referencia.** Shinn, N. *et al.* (2023). *Reflexion: Language Agents with Verbal Reinforcement Learning*. NeurIPS 2023. [arXiv:2303.11366](https://arxiv.org/abs/2303.11366). Su arquitectura tiene los mismos tres papeles:
 

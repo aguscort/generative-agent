@@ -59,16 +59,18 @@ Task Decomposition   Multi-Plan      External Planners      Reflection &amp;    
 ### 4\. **Módulo de Ejecución y Autocorrección (** **Execution &amp; Refinement** **)**
 
 * **Diseño actual**: El escenario en segundo plano `Cumplir` se ejecuta cada 30 minutos y entrega los compromisos cuya hora ha llegado a tres escenarios, que aplican la arquitectura **Reflexion** (Shinn et al., 2023)[11]. Su diseño completo empieza en el apartado 4.1:
-  * **(15) Actuar (** **Actor** **)**: Hace el plan y ejecuta sus acciones de una en una, cada una con una skill (`cotizar`, `calcular`, `enviar`, `recordar`, `buscar`, `cartera`)[11].
-  * **(16) Observar (** **Evaluator** **)**: Comprueba los criterios del objetivo con la prueba que deja cada acción[11].
-  * **(17) Refinar (** **Self-Reflection** **)**: Si algo falla, reintenta la acción, pide a Actuar otro plan a partir de lo que ya ha fallado o cierra el compromiso, sin cambiar el objetivo[11].
+  * **(13) Actuar (** **Actor** **)**: Hace el plan y ejecuta sus acciones de una en una, cada una con una skill (`cotizar`, `calcular`, `enviar`, `recordar`, `buscar`, `cartera`)[11].
+  * **(14) Observar (** **Evaluator** **)**: Comprueba los criterios del objetivo con la prueba que deja cada acción[11].
+  * **(15) Refinar (** **Self-Reflection** **)**: Si algo falla, reintenta la acción, pide a Actuar otro plan a partir de lo que ya ha fallado o cierra el compromiso, sin cambiar el objetivo[11].
 * **Fundamentación teórica**: El ciclo de refinamiento mediante retroalimentación verbal actúa como un aprendizaje por refuerzo cualitativo en el espacio de texto, donde el agente ajusta sus salidas sin modificar los pesos del modelo[33].
 * **Propuestas de expansión**:
   1. **Supervisión de Trazas de Razonamiento (** **CoT Monitoring** **)**: Al utilizar modelos de razonamiento (como DeepSeek-R1 u o3-mini), es fundamental auditar la traza interna (*Chain-of-Thought*) para verificar que las explicaciones intermedias coincidan con las acciones ejecutadas, previniendo justificaciones engañosas o sesgos de alineación emergente[54].
   2. **Banco de Reflexiones Persistente (** **Long-Term Reflexion Pool** **)**: Guardar las instrucciones verbales de corrección generadas por el escenario *Refinar* en la base de datos de largo plazo de Supabase. De este modo, ante fallos recurrentes de cotización o búsqueda, el agente consultará sus errores pasados durante el paso *Actuar* y no repetirá el mismo intento fallido[31].
 
 > [!NOTE]
-> Actuar, Observar y Refinar están construidos y probados con una skill simulada. Todavía no hay ninguna skill de verdad en el catálogo, así que hoy el agente no puede cumplir nada: reconoce lo que no sabe hacer, lo apunta y cierra el compromiso. Clasificar, Noticias, Reflexionar, Comprometer y Cumplir siguen sin los cambios que se describen aquí. Lo que hacen hoy está en [ciclo-de-vida-del-compromiso.md](ciclo-de-vida-del-compromiso.md).
+> Las dos primeras fases del apartado 4.8 están construidas en Make y probadas con skills simuladas: el ciclo de ejecución y prometer solo lo que se sabe hacer. Todavía no hay ninguna skill de verdad en el catálogo, así que hoy el agente dice que no sabe hacer cualquier cosa que se le pida para más adelante. Solo acepta abstenerse de algo.
+>
+> Falta que el Loop pase a Comprometer el objetivo y el criterio que escribe Clasificar ([issue 34](https://github.com/aguscort/generative-agent/issues/34)) y que Noticias y Reflexionar escriban los suyos. También falta que el agente ofrezca lo más cercano a lo que no sabe hacer. Los blueprints y las fichas de Clasificar y Comprometer son todavía los anteriores a estos cambios.
 
 <p align="center">
   <img src="../assets/proceso-ejecucion.png" width="760" alt="Proceso de ejecución. Al aceptar un encargo se fijan el objetivo y sus criterios; si a algún criterio le falta una skill que lo pruebe, el agente no se compromete, lo dice y lo apunta. Cuando llega la hora, Actuar mira si lleva una condición: si todavía no se da, el compromiso vuelve a quedar pendiente y se mira dos horas después. Si se da, o si no lleva ninguna, hace un plan con las skills disponibles y ejecuta sus acciones una a una. Observar comprueba los criterios después de cada acción: si se cumplen, el compromiso se cierra; si quedan pasos, sigue; si algo ha fallado, Refinar busca otro plan. Sin plazo, acciones ni opciones, el compromiso se cierra como fallido.">
@@ -94,7 +96,7 @@ Que el objetivo describa un estado y no unos pasos es lo que en la literatura se
 
 Al aceptar el encargo, no al empezar a ejecutarlo. Si se dejara para después, el agente descubriría que no sabe hacer algo cuando ya lo ha prometido.
 
-No hace falta otra llamada a Gemini. Clasificar ya hace una con cada mensaje, y Noticias y Reflexionar hacen la suya: cada una devolverá, además de lo que devuelve hoy, el objetivo y sus criterios.
+No hace falta otra llamada a Gemini. Clasificar ya hace una con cada mensaje, y en ella escribe también el objetivo, el criterio propio del encargo y todos los datos que hacen falta para cumplirlo. Noticias y Reflexionar harán lo mismo en la suya.
 
 Se guarda también la petición literal del usuario, para poder comparar lo que pidió con lo que se entendió.
 
@@ -117,7 +119,7 @@ El plan puede acabar probando un criterio con otra skill, siempre que dé el mis
 
 Los criterios fijos los pone el código según la clase de encargo, y los comprueba el código. Gemini solo añade los propios de cada caso.
 
-Mientras Comprometer no los ponga, los pone Actuar antes de hacer el primer plan: los fijos de la clase de encargo y uno propio, que lo hecho responda a lo que se pidió.
+Los pone Comprometer al aceptar. Si no le llega ningún criterio propio, pone uno general: que lo hecho responda a lo que se pidió. Actuar solo los pone si el compromiso llega sin ellos.
 
 | Encargo | Criterios fijos | Ejemplo de criterio propio |
 |---|---|---|
@@ -194,7 +196,7 @@ Si Make contesta «Accepted» en lugar de la skill, es que el escenario está ap
 
 Hacia atrás, desde los criterios: qué dato prueba cada uno y qué skill devuelve ese dato. Si hay varias, se prefiere la de mejor fuente y menor coste.
 
-Gemini propone la skill y el dato de cada criterio, o dice `ninguna`. El código lo comprueba en el catálogo: la skill existe, está activa y su ficha devuelve ese dato. Mientras Clasificar no lo haga al aceptar, lo hace Actuar al planear: Gemini escribe todo lo que hace falta para el encargo, de principio a fin, y qué skill da cada cosa. Lo que no da ninguna es una carencia. Si un criterio fijo necesita un dato que ninguna skill activa devuelve, el código lo apunta aunque Gemini no lo haya visto. La comprobación no se deja al modelo porque los modelos fallan a menudo al reconocer que no tienen la herramienta que hace falta (Ross *et al.*, 2025).
+Gemini propone la skill y el dato de cada criterio, o dice `ninguna`. El código lo comprueba en el catálogo: la skill existe, está activa y su ficha devuelve ese dato. Se hace dos veces. La primera, al aceptar: Gemini escribe en Clasificar todo lo que hace falta para el encargo, de principio a fin, y qué skill da cada cosa, y Comprometer lo comprueba. La segunda, en Actuar al planear, porque desde que se aceptó el encargo una skill puede haberse averiado. Lo que no da ninguna es una carencia. Si un criterio fijo necesita un dato que ninguna skill activa devuelve, el código lo apunta aunque Gemini no lo haya visto. La comprobación no se deja al modelo porque los modelos fallan a menudo al reconocer que no tienen la herramienta que hace falta (Ross *et al.*, 2025).
 
 ##### Qué pasa si falta una
 
@@ -206,7 +208,7 @@ Gemini propone la skill y el dato de cada criterio, o dice `ninguna`. El código
 
 Cuando puede, ofrece lo más cercano: «Puedo darte el precio de las 10 y el cierre de ayer, pero no la apertura. ¿Te vale?».
 
-Si el encargo era del usuario, se lo dice en la misma respuesta. Si era una decisión propia, solo lo apunta. La lista lleva un contador de las veces que se ha echado en falta cada cosa, y sirve para decidir qué construir después.
+Si el encargo era del usuario, se lo dice en la misma respuesta: Clasificar ya la redacta sabiendo lo que el agente sabe hacer. Si aun así Clasificar diera por bueno algo que no lo es, Comprometer lo rechaza y el Loop cambia la respuesta. Si era una decisión propia, solo lo apunta. La lista lleva un contador de las veces que se ha echado en falta cada cosa, y sirve para decidir qué construir después.
 
 En esta versión el catálogo es fijo: las skills se construyen a mano y el agente las usa.
 
@@ -255,7 +257,7 @@ Un encargo de dos pasos cumplido a la primera gasta unos 68, más las dos skills
 
 ##### En el almacén Compromisos
 
-Se añaden cuatro campos a los que ya tiene:
+Se añaden cinco campos a los que ya tenía:
 
 | Campo | Contenido |
 |---|---|
@@ -263,8 +265,9 @@ Se añaden cuatro campos a los que ya tiene:
 | `objetivo` | Lo que tiene que ser verdad, en una frase |
 | `criterios` | Los criterios del apartado 4.2, en JSON |
 | `gastadas` | Acciones hechas hasta ahora |
+| `motivo` | Por qué no se ha podido cumplir. Lo escribe Refinar al cerrarlo, y Cumplir lo guarda en la memoria y se lo dice al usuario |
 
-`condicion`, que hoy es un texto, pasa a llevar los campos del apartado 4.2, en JSON. `fin` pasa a llevarlo todo compromiso, salvo las abstenciones. El campo `plan` deja de usarse.
+`condicion`, que era un texto, lleva los campos del apartado 4.2, en JSON. En las abstenciones sigue siendo un texto. `fin` lo lleva todo compromiso, salvo las abstenciones. El campo `plan` ya no se usa.
 
 ##### En Supabase
 
@@ -288,19 +291,27 @@ Tres tablas nuevas, cerradas al público como `memory_stream`:
 
 **`carencias`**, lo que se ha echado en falta: qué dato, para qué, qué encargo se quedó sin hacer, cuántas veces y desde cuándo. El mismo encargo no se cuenta dos veces.
 
-Los tres escenarios no leen ni escriben en estas tablas directamente, sino con dos funciones de la base de datos: `ejecucion_leer`, que devuelve de una vez el último plan, los anteriores, el catálogo y las carencias, y `plan_guardar`, que guarda un plan y apunta lo que ha faltado.
+Los escenarios no leen ni escriben en estas tablas directamente, sino con funciones de la base de datos:
+
+| Función | Quién la usa | Qué hace |
+|---|---|---|
+| `ejecucion_leer` | Comprometer, Actuar, Observar y Refinar | Devuelve de una vez el último plan, los anteriores, el catálogo y las carencias |
+| `plan_guardar` | Actuar, Observar y Refinar | Guarda un plan y apunta lo que ha faltado |
+| `catalogo_leer` | Clasificar | Devuelve las skills que funcionan, las averiadas y las carencias, escritas para el prompt |
+| `carencias_de_mensaje` | Clasificar | Apunta lo que faltaba para un encargo que ha contestado que no sabe hacer |
+| `carencias_apuntar` | Comprometer, y por dentro las otras dos que apuntan | Suma uno a lo que ya se había echado en falta y añade lo nuevo |
 
 #### 4.6. Qué hace cada escenario
 
 | Escenario | Qué cambia |
 |---|---|
-| [Clasificar](../escenarios/09-clasificar) | Lee el catálogo y devuelve también el objetivo y los criterios, cada uno con su skill y su dato. Si hay condición, la devuelve como comparación |
-| [Noticias](../escenarios/12-noticias), [Reflexionar](../escenarios/04-reflexionar) | Lo mismo, para lo que deciden por su cuenta |
-| [Comprometer](../escenarios/08-comprometer) | Una regla nueva: cada criterio, y la condición si la lleva, tiene una skill activa que devuelve su dato. Si no, rechaza y apunta la carencia. Pone los criterios fijos y el plazo |
-| [Cumplir](../escenarios/10-cumplir) | Aplica el tope diario de la iniciativa propia. Lo demás sigue igual |
-| **Actuar** | Mira la condición, hace el plan y ejecuta la acción siguiente |
-| **Observar** | Comprueba los criterios y decide cómo seguir |
-| **Refinar** | Reintenta, pide otro plan o cierra |
+| [Clasificar](../escenarios/09-clasificar) | Lee el catálogo antes de contestar. Si el agente no sabe hacer lo que le piden, lo dice en la respuesta y apunta lo que falta. Si sabe, devuelve también el objetivo, el criterio propio y los datos que hacen falta, cada uno con su skill. Si hay condición, la devuelve como comparación |
+| [Noticias](../escenarios/12-noticias), [Reflexionar](../escenarios/04-reflexionar) | Lo mismo, para lo que deciden por su cuenta. Pendiente: hoy Comprometer les pone los criterios fijos y rechaza lo que no se sabe hacer |
+| [Comprometer](../escenarios/08-comprometer) | Una regla nueva: cada dato que hace falta, y el de la condición si la lleva, lo devuelve una skill activa. Si no, rechaza y apunta la carencia. Pone los criterios fijos y el plazo |
+| [Cumplir](../escenarios/10-cumplir) | Guarda y comunica la razón real por la que no se ha cumplido un compromiso. Pendiente: aplicar el tope diario de la iniciativa propia |
+| [Actuar](../escenarios/13-actuar) | Mira la condición, hace el plan y ejecuta la acción siguiente |
+| [Observar](../escenarios/14-observar) | Comprueba los criterios y decide cómo seguir |
+| [Refinar](../escenarios/15-refinar) | Reintenta, pide otro plan o cierra |
 | **Un escenario por skill** | Hace una sola cosa y contesta con la respuesta común |
 
 ##### Actuar
@@ -331,7 +342,7 @@ Observar no puede dar por cumplido un criterio sin prueba, aunque Gemini lo diga
 1. Comprueba si quedan plazo y acciones.
 2. Si el fallo es pasajero y no se ha reintentado, repite la acción una vez.
 3. Si no, da el plan por sustituido y llama a Actuar, que hace otro con la lista de lo que ya ha fallado. Así los planes se hacen y se comprueban en un solo sitio.
-4. Si no hay otro plan posible, guarda en la memoria por qué y devuelve el compromiso para que Cumplir lo cierre como fallido.
+4. Si no hay otro plan posible, apunta el motivo en el compromiso y lo devuelve para que Cumplir lo cierre como fallido. El motivo lo guarda en la memoria Cumplir, para que no quede dos veces.
 
 Refinar cambia el plan, nunca el objetivo ni los criterios. Si pudiera, bajaría el listón para aprobar.
 
@@ -356,7 +367,7 @@ La frontera con Cumplir es la que ya está publicada: recibe la clave y deja el 
 Cada fase se prueba entera antes de empezar la siguiente.
 
 1. **El ciclo.** Actuar, Observar y Refinar, con las tablas `skills`, `planes` y `carencias`. El catálogo está vacío a propósito: lo primero que tiene que hacer bien el agente es reconocer lo que no sabe hacer. Los demás casos se prueban con una skill simulada.
-2. **Prometer solo lo que se sabe hacer.** Objetivo, criterios y condición en Clasificar, y la regla nueva en Comprometer, con la lista de carencias. Desde aquí el agente dice que no sabe hacer algo en el momento en que se le pide.
+2. **Prometer solo lo que se sabe hacer.** Objetivo, criterios y condición en Clasificar, y la regla nueva en Comprometer, con la lista de carencias. Desde aquí el agente dice que no sabe hacer algo en el momento en que se le pide. Queda el [issue 34](https://github.com/aguscort/generative-agent/issues/34), que tiene que estar resuelto antes de activar la primera skill: sin él se rechazan los encargos con condición.
 3. **Las tres primeras skills.** `cotizar`, `calcular` y `enviar`, con la respuesta común, probadas primero una a una y después con el ejemplo de Inditex, un encargo con condición sobre un precio y una pregunta.
 4. **Las demás skills.** `recordar`, `buscar` y `cartera`, las condiciones que se miran con `buscar` y los criterios en Noticias y Reflexionar.
 
