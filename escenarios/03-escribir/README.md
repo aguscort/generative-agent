@@ -12,7 +12,7 @@ Es la única puerta de escritura en la memoria (*memory stream*, en la terminolo
 1. le pone nota de importancia, de 1 a 10;
 2. calcula su vector semántico (*embedding*).
 
-Con esos dos datos lo guarda como un registro nuevo de la tabla Memory Stream. Recuperar usa después la importancia y el vector para puntuar los recuerdos.
+Con esos dos datos lo guarda como una fila nueva de la tabla `memory_stream`. Recuperar usa después la importancia y el vector para puntuar los recuerdos.
 
 ## Entrada
 
@@ -25,7 +25,7 @@ Cuerpo JSON del webhook:
 | `agente` | sí | Nombre del agente. |
 | `chat_id` | sí | Chat al que pertenece el recuerdo, o `GLOBAL`. |
 | `autor` | sí | `usuario`, `agente` o `sistema`. |
-| `evidencias` | no | Lista de identificadores de registro (`rec…`) en los que se apoya el recuerdo. Lo usan las reflexiones. |
+| `evidencias` | no | Lista de identificadores (`rec…`) de los recuerdos en los que se apoya el recuerdo. Lo usan las reflexiones. |
 | `plan_ubicacion`, `plan_inicio`, `plan_duracion_min` | no | Datos de un plan. Están en la estructura del webhook, pero el escenario no los guarda. |
 
 ## Respuesta
@@ -35,7 +35,7 @@ Cuerpo JSON del webhook:
 | Correcto | 200 | `{"id": "<rec…>", "importancia": "<n>", "tipo": "<tipo>"}` |
 | Fallo | 500 | `{"error": "Escribir › <paso> (<servicio>)"}` |
 
-`id` es el identificador del registro creado. Reflexionar lo usa para añadir después las evidencias. `importancia` se devuelve como texto.
+`id` es el identificador del recuerdo creado. Reflexionar lo usa para añadir después las evidencias. `importancia` se devuelve como texto.
 
 ## Flujo
 
@@ -43,7 +43,7 @@ Cuerpo JSON del webhook:
 1 Webhook
 2 Gemini: importancia
 3 Gemini: embedding
-4 Airtable: alta del recuerdo
+912 Supabase: alta del recuerdo
 5 Respuesta 200
 ```
 
@@ -82,25 +82,25 @@ En Park et al., la importancia mide lo conmovedor (*poignancy*) del recuerdo. Aq
 
 Calcula el vector del texto del recuerdo, con 768 dimensiones.
 
-### 4. Alta del recuerdo (Airtable, *Create a record*)
+### 912. Alta del recuerdo (Supabase, *Create a Row*)
 
-Crea el registro en la tabla Memory Stream, con *typecast* activado: si llega un valor nuevo en un campo de selección (Tipo, Autor), Airtable crea la opción.
+Crea una fila en la tabla `memory_stream`:
 
-| Campo | Valor |
+| Columna | Valor |
 |---|---|
-| Memoria | `memoria` |
-| Tipo | `tipo` |
-| Agente | `agente` |
-| Chat_ID | `chat_id` |
-| Autor | `autor` |
-| Importancia | La nota del módulo 2. |
-| Ultimo_acceso | Fecha y hora del alta. |
-| Embedding | El vector como texto: `[v1, v2, …]`. |
-| Evidencias | `evidencias` |
+| `memoria`, `tipo`, `agente`, `chat_id`, `autor` | Los campos del mismo nombre que llegan al webhook. |
+| `importancia` | La nota del módulo 2. |
+| `embedding` | El vector del módulo 3: `[{{join(3.embedding.values; ",")}}]`. |
+| `evidencias` | La lista que llega, con la sintaxis de PostgreSQL: `{ {{join(1.evidencias; ",")}} }`. Si no llega, queda vacía. |
+| `ultimo_acceso` | Fecha y hora del alta. |
+
+La base de datos pone el resto: el identificador, la fecha de creación y `reflejada`, que empieza en `false`.
+
+Los números del vector se unen con `join`. Si se mapea la lista directamente, Make los separa con un espacio de no separación y la base de datos rechaza el vector.
 
 ### 5. Respuesta
 
-Responde 200 con el identificador, la importancia y el tipo del registro creado.
+Responde 200 con el identificador, la importancia y el tipo del recuerdo creado.
 
 ## Gestión de errores
 
@@ -110,28 +110,23 @@ Escribir es un escenario llamado. Cada módulo que puede fallar responde 500 con
 |---|---|---|
 | 2 | 901 → 902 | `{"error": "Escribir › puntuación de importancia (Gemini)"}` |
 | 3 | 903 → 904 | `{"error": "Escribir › embedding del recuerdo (Gemini)"}` |
-| 4 | 905 → 906 | `{"error": "Escribir › guardado del recuerdo (Airtable)"}` |
+| 912 | 905 → 906 | `{"error": "Escribir › guardado del recuerdo (Supabase)"}` |
 | 5 | 909 | Solo Commit. |
 
-## Tabla Memory Stream
+## La tabla `memory_stream`
 
-Escribir es el escenario que fija la estructura de la tabla. Los campos que usa el sistema son estos:
+Escribir es el escenario que guarda los recuerdos. Los únicos que no pasan por él son la nota de Olvidar y algunos registros de error, que se guardan directamente, sin importancia ni vector.
 
-| Campo | Tipo en Airtable | Lo rellena |
-|---|---|---|
-| Memoria | Texto largo | Escribir |
-| Tipo | Selección única | Escribir |
-| Agente | Texto | Escribir |
-| Chat_ID | Texto | Escribir |
-| Autor | Selección única | Escribir |
-| Importancia | Número | Escribir |
-| Creado | *Created time* | Airtable |
-| Ultimo_acceso | Fecha con hora | Escribir y Recuperar |
-| Embedding | Texto largo | Escribir |
-| Evidencias | Enlace a la misma tabla | Escribir y Reflexionar |
-| Citada_por | Enlace inverso de Evidencias | Airtable |
-| Reflejada | Casilla | Reflexionar |
-| Plan_ubicacion, Plan_inicio, Plan_duracion_min | Texto, fecha y número | Nadie, por ahora |
+| Columna | La rellena |
+|---|---|
+| `memoria`, `tipo`, `agente`, `chat_id`, `autor`, `importancia`, `embedding` | Escribir |
+| `id`, `creado` | La base de datos |
+| `ultimo_acceso` | Escribir y Recuperar |
+| `evidencias` | Escribir y Reflexionar |
+| `reflejada` | Reflexionar |
+| `plan_ubicacion`, `plan_inicio`, `plan_duracion_min` | Nadie, por ahora |
+
+Los tipos de cada columna, las decisiones de diseño y el SQL para crearla están en [base-de-datos.md](../../docs/base-de-datos.md).
 
 ## Configuración al importar
 
@@ -139,8 +134,6 @@ Escribir es el escenario que fija la estructura de la tabla. Los campos que usa 
 |---|---|
 | `__HOOK_ESCRIBIR__` | Un webhook nuevo. Su URL es `__WEBHOOK_ESCRIBIR__` en los escenarios que lo llaman. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 2 y 3). |
-| `__CONEXION_AIRTABLE__` | La conexión con Airtable (módulo 4). |
-| `__BASE_AIRTABLE__`, `__TABLA_MEMORY_STREAM__` | La base y la tabla Memory Stream. |
-| `__CAMPO_<nombre>__` | Los campos de la tabla. En el módulo 4 hay que volver a elegir cada campo de la lista, porque los identificadores de campo cambian de una base a otra. |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulo 912). |
 
 Después de importar hay que fijar la programación en *Immediately*.

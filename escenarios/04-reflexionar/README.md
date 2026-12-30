@@ -30,7 +30,7 @@ Cada conclusión es un hecho que las evidencias dan por comprobado, o un criteri
 
 | Caso | Código | Cuerpo |
 |---|---|---|
-| Por debajo del umbral | 200 | `{"estado": "sin material suficiente", "agente": "<agente>"}` |
+| Sin observaciones o por debajo del umbral | 200 | `{"estado": "sin material suficiente", "agente": "<agente>"}` |
 | Sin preguntas | 200 | `{"estado": "reflexion completada", "agente": "<agente>", "reflexiones": 0}` |
 | Reflexión hecha | 200 | `{"estado": "reflexion completada", "agente": "<agente>", "reflexiones": <n>}` |
 | Fallo | 500 | `{"error": "Reflexionar › <paso> (<servicio>)"}` |
@@ -49,8 +49,11 @@ Todas usan la conexión de API key de Make.
 
 ```
 1 Webhook
-12 Airtable: observaciones sin reflejar
-21 Agregador (id, Importancia, Memoria)
+972 Supabase: observaciones sin reflejar
+44 Router de observaciones
+├─ Ruta 1: 45 Respuesta «sin material suficiente»  [No hay observaciones]
+└─ Ruta 2: 22 Router del umbral  [Hay observaciones]
+
 22 Router del umbral
 ├─ Ruta 1  [No llega al umbral]
 │  23 Respuesta «sin material suficiente»
@@ -66,11 +69,11 @@ Todas usan la conexión de API key de Make.
    │  8 Gemini: conclusiones y acción
    │  9 Lectura del JSON
    │  30 Router de cierre
-   │  ├─ Ruta 1: 10 Iterador de conclusiones → 11 HTTP → Escribir → 14 Airtable: evidencias
+   │  ├─ Ruta 1: 10 Iterador de conclusiones → 11 HTTP → Escribir → 973 Supabase: evidencias
    │  ├─ Ruta 2: 31 HTTP → Comprometer  [La reflexión exige actuar]
-   │  ├─ Ruta 3: 40 Iterador de observaciones → 13 Airtable: marcar reflejada
+   │  ├─ Ruta 3: 974 Supabase: función marcar_reflejadas
    │  └─ Ruta 4: 32 Respuesta «reflexion completada»
-   ├─ Ruta 2: 41 Iterador de observaciones → 42 Airtable: marcar reflejada  [No hay preguntas]
+   ├─ Ruta 2: 975 Supabase: función marcar_reflejadas  [No hay preguntas]
    └─ Ruta 3: 43 Respuesta «reflexion completada», 0 reflexiones  [No hay preguntas]
 ```
 
@@ -80,24 +83,40 @@ Todas usan la conexión de API key de Make.
 
 Recibe el agente y el chat. Atiende las llamadas de una en una.
 
-### 12. Observaciones sin reflejar (Airtable, *Search records*)
+### 972. Observaciones sin reflejar (Supabase, *Make an API Call*)
+
+Lee de la tabla `memory_stream` las observaciones del chat que todavía no se han reflejado:
 
 ```
-AND({Agente}="<agente>", {Chat_ID}="<chat>", {Tipo}="observacion", NOT({Reflejada}))
+GET /rest/v1/memory_stream
+    select=id,memoria,importancia
+    agente=eq.<agente>
+    chat_id=eq.<chat>
+    tipo=eq.observacion
+    reflejada=is.false
+    order=creado.desc
+    limit=500
 ```
 
-Las ordena de la más reciente a la más antigua y trae de cada una la importancia y el texto. Como mucho, 500. Las que pasen de ese número quedan para la siguiente reflexión.
+Las trae de la más reciente a la más antigua. Las que pasen de 500 quedan para la siguiente reflexión.
 
-### 21. Agregador de observaciones
+Devuelve una sola lista en `body`, vacía si no hay ninguna. Esa misma lista se usa tres veces: para sumar el umbral, para formular las preguntas y para marcar las observaciones al final. Así, las observaciones que se cuentan, las que se analizan y las que se marcan son siempre las mismas.
 
-Junta las observaciones en una lista con su identificador, su importancia y su texto. Esa misma lista se usa tres veces: para sumar el umbral, para formular las preguntas y para marcar las observaciones al final. Así, las observaciones que se cuentan, las que se analizan y las que se marcan son siempre las mismas. Si la búsqueda no encuentra nada, la lista llega vacía.
+### 44. Router de observaciones
+
+| Ruta | Filtro | Qué hace |
+|---|---|---|
+| 1 | No hay observaciones | 45: responde 200 con «sin material suficiente». |
+| 2 | Hay observaciones | Sigue en el router del umbral. |
+
+El recuento es `length(972.body)`.
 
 ### 22. Router del umbral
 
-Los dos filtros calculan la suma de las importancias de la lista, que vale 0 si está vacía:
+Los dos filtros calculan la suma de las importancias de la lista:
 
 ```
-ifempty(sum(map(21.array; Importancia)); 0)
+ifempty(sum(map(972.body; "importancia")); 0)
 ```
 
 | Ruta | Filtro | Condición |
@@ -159,7 +178,7 @@ Junta las preguntas en una lista y guarda de cada una dos versiones:
 | Ruta | Filtro | Qué hace |
 |---|---|---|
 | 1 | Hay preguntas | Sigue la reflexión. |
-| 2 | No hay preguntas | Marca las observaciones como reflejadas (41, 42). |
+| 2 | No hay preguntas | Marca las observaciones como reflejadas (975). |
 | 3 | No hay preguntas | Responde con 0 reflexiones (43). |
 
 ### 16. Recuperación (HTTP → Recuperar)
@@ -191,8 +210,10 @@ Conclusiones anteriores entre estas afirmaciones: rec…, rec…
 La última línea lista los identificadores de los recuerdos de tipo `reflexion`, sacados de `memorias`:
 
 ```
-join(map(26.memorias; id; tipo; reflexion); ", ")
+join(map(26.memorias; "id"; "tipo"; "reflexion"); ", ")
 ```
+
+Los nombres de los campos van entre comillas en todas las fórmulas `map`. Sin ellas, Make los lee como vacíos y da el error «'{empty}' is not a valid key».
 
 ### 8. Conclusiones y acción (Gemini 3.8 Flash, salida JSON)
 
@@ -258,9 +279,9 @@ Las cuatro rutas se ejecutan en orden.
 
 | Ruta | Filtro | Módulos | Qué hace |
 |---|---|---|---|
-| 1 | — | 10 → 11 → 14 | Por cada conclusión: la guarda con Escribir como `reflexion` en el chat y después le añade las evidencias (campo Evidencias del registro creado). |
+| 1 | — | 10 → 11 → 973 | Por cada conclusión: la guarda con Escribir como `reflexion` en el chat y después le añade las evidencias, con un `PATCH` a la columna `evidencias` de la fila creada. |
 | 2 | La reflexión exige actuar | 31 | Si `necesaria` es true y hay `accion` y `contenido`, pide a Comprometer el compromiso como DECISION. Comprometer aplica sus reglas: capacidades, chat, tope y duplicados. |
-| 3 | — | 40 → 13 | Marca como reflejadas las observaciones de la lista del módulo 21. |
+| 3 | — | 974 | Marca como reflejadas las observaciones que leyó el módulo 972, con una llamada a la función `marcar_reflejadas`. |
 | 4 | — | 32 | Responde con el número de conclusiones. |
 
 Si una ruta falla, la ejecución se detiene y las siguientes no se ejecutan. En particular, si falla el guardado de una conclusión, las observaciones no se marcan y entran de nuevo en la siguiente reflexión.
@@ -271,25 +292,24 @@ Cada módulo que puede fallar responde 500 con el origen del fallo y hace Commit
 
 | Módulo | Manejador | Cuerpo |
 |---|---|---|
-| 12 | 957 → 958 | `Reflexionar › búsqueda de observaciones sin reflejar (Airtable)` |
+| 972 | 957 → 958 | `Reflexionar › búsqueda de observaciones sin reflejar (Supabase)` |
 | 7 | 943 → 944 | `Reflexionar › preguntas de alto nivel (Gemini)` |
 | 16 | 945 → 946 | `Reflexionar › recuperación de recuerdos (Recuperar)` |
 | 8 | 947 → 948 | `Reflexionar › conclusiones (Gemini)` |
 | 9 | 949 → 950 | `Reflexionar › lectura de las conclusiones (JSON)` |
 | 11 | 951 → 952 | `Reflexionar › guardado de la reflexión (Escribir)` |
-| 14 | 953 → 954 | `Reflexionar › guardado de las evidencias (Airtable)` |
+| 973 | 953 → 954 | `Reflexionar › guardado de las evidencias (Supabase)` |
 | 31 | 955 → 956 | `Reflexionar › decisión de actuar (Comprometer)` |
-| 13 | 959 → 960 | `Reflexionar › marcado de observaciones reflejadas (Airtable)` |
-| 42 | 969 → 970 | `Reflexionar › marcado de observaciones reflejadas (Airtable)` |
-| 23, 32, 43 | 962, 961, 971 | Solo Commit. |
+| 974 | 959 → 960 | `Reflexionar › marcado de observaciones reflejadas (Supabase)` |
+| 975 | 969 → 970 | `Reflexionar › marcado de observaciones reflejadas (Supabase)` |
+| 45, 23, 32, 43 | 963, 962, 961, 971 | Solo Commit. |
 
 ## Configuración al importar
 
 | Marcador | Qué poner |
 |---|---|
 | `__HOOK_REFLEXIONAR__` | Un webhook nuevo. Su URL es la que usa el Despertador. |
-| `__CONEXION_AIRTABLE__`, `__BASE_AIRTABLE__`, `__TABLA_MEMORY_STREAM__` | Conexión, base y tabla de la memoria (módulos 12, 14, 13 y 42). |
-| `__CAMPO_Evidencias__`, `__CAMPO_Reflejada__` | Los campos Evidencias (enlace a la misma tabla) y Reflejada (casilla). |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 972, 973, 974 y 975). La función `marcar_reflejadas` tiene que estar creada en la base de datos. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 7 y 8). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
 | `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_ESCRIBIR__`, `__WEBHOOK_COMPROMETER__` | Las URL de esos escenarios. |
@@ -297,4 +317,4 @@ Cada módulo que puede fallar responde 500 con el origen del fallo y hace Commit
 Después de importar:
 
 - fija la programación en *Immediately*;
-- comprueba que los agregadores 21 y 24 muestran sus campos: el 21, id, Importancia y Memoria; el 24, pregunta y json.
+- comprueba que el agregador 24 muestra sus campos, pregunta y json.

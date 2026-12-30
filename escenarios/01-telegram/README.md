@@ -40,8 +40,7 @@ La llamada usa la conexión de API key de Make y espera la respuesta del Loop un
 1 Watch Updates
 └─ 965 Router  [Mensaje de texto (no comandos)]
    ├─ Ruta 1
-   │  6 Airtable: mensajes recientes  [Es Usuario Identificado]
-   │  7 Agregador numérico (suma)
+   │  981 Supabase: mensajes recientes  [Es Usuario Identificado]
    │  8 Router
    │  ├─ Ruta 1: 70 HTTP → Loop  [Límite: menos de 10 mensajes en 10 min]
    │  │          71 Telegram: respuesta del Loop
@@ -62,24 +61,30 @@ Lleva el filtro **«Mensaje de texto (no comandos)»** en su entrada: el mensaje
 
 Tiene dos rutas, que dependen del remitente.
 
-### 6. Mensajes recientes (Airtable, *Search records*)
+### 981. Mensajes recientes (Supabase, *Make an API Call*)
 
 **Filtro de entrada: «Es Usuario Identificado».** El identificador del remitente (`message.from.id`) tiene que ser igual a `__ID_USUARIO_TELEGRAM_AUTORIZADO__`.
 
-Busca en la tabla Memory Stream los mensajes que el usuario ha escrito en este chat en los últimos 10 minutos. Como mucho devuelve 10.
+Lee de la tabla `memory_stream` los mensajes que el usuario ha escrito en este chat en los últimos 10 minutos. Como mucho devuelve 10.
 
 ```
-AND({Agente}="Borja", {Chat_ID}="<chat>", {Tipo}="observacion", {Autor}="usuario",
-    IS_AFTER({Creado}, DATEADD(NOW(), -10, 'minutes')))
+GET /rest/v1/memory_stream
+    select=id
+    agente=eq.Borja
+    chat_id=eq.<chat>
+    tipo=eq.observacion
+    autor=eq.usuario
+    creado=gt.<hace 10 minutos, en UTC>
+    limit=10
 ```
+
+Devuelve una lista en `body`, vacía si no hay mensajes recientes. Los filtros del router 8 cuentan sus elementos.
 
 El recuento se hace sobre los mensajes ya guardados en la memoria, que guarda el Loop. Por eso el mensaje que se está procesando todavía no cuenta.
 
-### 7. Recuento (agregador numérico, `SUM`)
-
-Suma 1 por cada registro que devuelve el módulo 6. El resultado es el número de mensajes recientes. Si la búsqueda no devuelve nada, los filtros siguientes lo tratan como 0 (`ifempty(7.result; 0)`).
-
 ### 8. Router del límite
+
+El recuento es `length(981.body)`.
 
 | Ruta | Filtro | Condición |
 |---|---|---|
@@ -116,7 +121,7 @@ En este escenario el canal de aviso es el propio chat de Telegram. Por eso, cuan
 
 | Módulo | Manejador | Mensaje al usuario |
 |---|---|---|
-| 6 | 974 Telegram → 975 Commit | «Perdona, no puedo atenderte: ha fallado el control de mensajes recientes (Telegram › Airtable). Escríbeme de nuevo en un momento.» |
+| 981 | 974 Telegram → 975 Commit | «Perdona, no puedo atenderte: ha fallado el control de mensajes recientes (Telegram › Supabase). Escríbeme de nuevo en un momento.» |
 | 70 | 972 Telegram → 973 Commit | «Perdona, no puedo atenderte: no he podido comunicarme con el Loop (no responde o rechaza la conexión). Escríbeme de nuevo en un momento.» |
 | 71 | 977 Commit | — |
 | 10 | 976 Commit | — |
@@ -132,14 +137,13 @@ Fallar, en el módulo 70, significa que el Loop no responde, que la conexión se
 |---|---|
 | `__HOOK_TELEGRAM__` | El webhook del bot. Se crea desde el módulo 1 al elegir la conexión de Telegram. |
 | `__CONEXION_TELEGRAM__` | La conexión con el bot de Telegram (token de BotFather). Se usa en 1, 71, 10, 967, 974 y 972. |
-| `__CONEXION_AIRTABLE__` | La conexión con Airtable (módulo 6). |
-| `__BASE_AIRTABLE__`, `__TABLA_MEMORY_STREAM__` | La base y la tabla Memory Stream. |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulo 981). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de tipo API key con la que se llaman los webhooks de los escenarios (módulo 70). |
 | `__WEBHOOK_LOOP__` | La URL del webhook del escenario Loop. |
-| `__ID_USUARIO_TELEGRAM_AUTORIZADO__` | El identificador numérico de Telegram del usuario autorizado, en los filtros de los módulos 6 y 967. |
+| `__ID_USUARIO_TELEGRAM_AUTORIZADO__` | El identificador numérico de Telegram del usuario autorizado, en los filtros de los módulos 981 y 967. |
 
 Después de importar hay que fijar la programación en *Immediately*, porque es un escenario instantáneo.
 
-La tabla Memory Stream tiene que tener, al menos, los campos `Agente`, `Chat_ID`, `Tipo`, `Autor` y `Creado`. `Creado` es de tipo *Created time*.
+La tabla `memory_stream` se crea con el SQL de [base-de-datos.md](../../docs/base-de-datos.md).
 
-El nombre del agente, `Borja`, está escrito literalmente en la fórmula del módulo 6 y en el cuerpo del módulo 70.
+El nombre del agente, `Borja`, está escrito literalmente en la consulta del módulo 981 y en el cuerpo del módulo 70.

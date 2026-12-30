@@ -20,8 +20,7 @@ Lanza cada mañana las tareas diarias del agente, sin hacer él ningún trabajo 
 ├─ Ruta 1  [Hay perfil y es laborable]
 │  11 HTTP → Comprometer: agenda del día
 ├─ Ruta 2  [Hay perfil]
-│  7 Airtable: observaciones sin reflejar
-│  8 Agregador de texto: chats
+│  1120 Supabase: chats con observaciones sin reflejar
 │  9 Iterador de chats sin repetir
 │  10 HTTP → Reflexionar  [Chat no vacío]
 └─ Ruta 3  [Hay perfil]
@@ -56,17 +55,23 @@ Pide a Comprometer una DECISION:
 
 La agenda queda como un compromiso del agente consigo mismo, a las 8:00 y en GLOBAL. Pasa por las mismas reglas que cualquier otro compromiso.
 
-### 7. Observaciones sin reflejar (Airtable, *Search records*)
+### 1120. Chats con observaciones sin reflejar (Supabase, *Make an API Call*)
 
 ```
-AND({Agente}="<agente>", {Tipo}="observacion", NOT({Reflejada}), {Chat_ID}!="GLOBAL")
+GET /rest/v1/memory_stream
+    select=chat_id
+    agente=eq.<agente>
+    tipo=eq.observacion
+    reflejada=is.false
+    chat_id=neq.GLOBAL
+    limit=1000
 ```
 
-Trae como mucho 1.000, y solo el campo Chat_ID.
+Devuelve en `body` una lista con el chat de cada observación.
 
-### 8 → 9. Chats con material
+### 9. Iterador de chats
 
-El agregador 8 junta los chats, uno por línea. El iterador 9 los recorre sin repetir (`deduplicate`).
+Recorre los chats de esa lista sin repetir: `deduplicate(map(1120.body; "chat_id"))`.
 
 ### 10. Reflexión (HTTP → Reflexionar)
 
@@ -86,7 +91,7 @@ El Despertador es un escenario programado y no tiene a quién responder. Todos s
 |---|---|
 | 1 | 101 |
 | 11 | 111 |
-| 7 | 107 |
+| 1120 | 107 |
 | 10 | 110 |
 | 12 | 112 |
 
@@ -97,7 +102,7 @@ Commit detiene la ejecución sin marcarla como fallida. Como las rutas se ejecut
 | Marcador | Qué poner |
 |---|---|
 | `__ALMACEN_CACHE__` | El almacén Caché, con el registro `perfil|<agente>` (campos `agente` y `resumen`). La clave tiene escrito el nombre del agente. |
-| `__CONEXION_AIRTABLE__`, `__BASE_AIRTABLE__`, `__TABLA_MEMORY_STREAM__` | Conexión, base y tabla de la memoria (módulo 7). |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulo 1120). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
 | `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_REFLEXIONAR__`, `__WEBHOOK_OLVIDAR__` | Las URL de esos escenarios. |
 

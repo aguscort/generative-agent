@@ -11,7 +11,7 @@ Implementa la recuperación de memoria de Park et al. (2023, §4.1). Dada una o 
 
 | Componente | Cálculo |
 |---|---|
-| Recencia | 0,995 elevado a las horas que han pasado desde su último acceso, o desde su creación si nunca se ha recuperado. |
+| Recencia | 0,995 elevado a las horas que han pasado desde su último acceso. Un recuerdo recién creado cuenta desde su creación. |
 | Importancia | La nota de 1 a 10 que puso Escribir. |
 | Relevancia | La similitud del coseno entre el vector del recuerdo y el de la consulta. |
 
@@ -66,17 +66,12 @@ En caso de fallo responde 500 con `{"error": "Recuperar › <paso> (<servicio>)"
 9 Iterador de consultas
 2 Gemini: embedding de cada consulta
 10 Agregador de vectores
-3 Airtable: últimos 300 recuerdos
-4 Agregador: una línea JSON por recuerdo
-15 Airtable: reflexiones e importantes
-16 Agregador: una línea JSON por recuerdo
+917 Supabase: función recuperar
 12 Almacén Caché: ventana del chat
-5 Código: puntuación, ventana y lotes de último acceso
+5 Código: mensajes anteriores y respuesta
 13 Router
 ├─ Ruta 1: 14 Almacén Caché: guarda la ventana  [Llamada de conversación (n > 0)]
 └─ Ruta 2: 6 Respuesta 200
-           11 Iterador de lotes
-           7 Airtable (API): marca el último acceso
 ```
 
 ## Módulos
@@ -87,68 +82,60 @@ Atiende las llamadas de una en una. La estructura guardada del webhook no incluy
 
 ### 9 → 2 → 10. Vectores de las consultas
 
-El iterador 9 entrega cada consulta (`consultas`, o una lista con `consulta`). El módulo 2 calcula su vector con Gemini Embedding 2, de 768 dimensiones, el mismo modelo que usa Escribir. El agregador 10 junta los vectores, uno por línea y en el orden de las consultas.
-
-### 3 → 4. Primera lectura: lo reciente
-
-Lee los 300 recuerdos más recientes del agente en el chat y en GLOBAL:
+El iterador 9 entrega cada consulta (`consultas`, o una lista con `consulta`). El módulo 2 calcula su vector con Gemini Embedding 2, de 768 dimensiones, el mismo modelo que usa Escribir. El agregador 10 junta los vectores en el orden de las consultas, separados por comas:
 
 ```
-AND({Agente}="<agente>", OR({Chat_ID}="<chat>", {Chat_ID}="GLOBAL"))
+[{{join(2.embedding.values; ",")}}]
 ```
 
-El agregador 4 convierte cada registro en una línea JSON con el identificador, el tipo, el chat, el autor, la importancia, el último acceso (o la creación), la fecha de creación, el vector y el texto.
+### 917. Búsqueda (Supabase, *Make an API Call*)
 
-### 15 → 16. Segunda lectura: lo importante de cualquier fecha
-
-Lee, de los mismos agente y chats, todas las reflexiones y todos los recuerdos de importancia 6 o más, hasta 1.000:
+Llama a la función `recuperar` de la base de datos:
 
 ```
-AND({Agente}="<agente>", OR({Chat_ID}="<chat>", {Chat_ID}="GLOBAL"),
-    OR({Tipo}="reflexion", {Importancia}>=6))
+POST /rest/v1/rpc/recuperar
+{"p_agente": "<agente>", "p_chat_id": "<chat>", "p_consultas": [<vectores>], "p_k": <k, o 10>}
 ```
 
-Gracias a esta segunda lectura, una conclusión o un hecho importante antiguo puede salir aunque no esté entre los 300 recuerdos más recientes. El agregador 16 da el mismo formato que el 4.
+La función hace todo el trabajo en una sola llamada:
+
+1. **Reúne los candidatos.** Son los 300 recuerdos más recientes del agente en el chat y en GLOBAL y, además, hasta 1.000 que sean reflexiones o tengan importancia 6 o más. Así, una conclusión o un hecho importante antiguo puede salir aunque no esté entre los 300 más recientes. Un recuerdo que esté en los dos grupos cuenta una sola vez.
+2. **Puntúa.** Calcula los tres componentes, normaliza cada uno con min-max entre todos los candidatos y los suma. La recencia y la importancia son comunes a todas las consultas; la relevancia depende de cada una. Si todos los valores de un componente son iguales, ese componente vale 0 para todos.
+3. **Ordena y corta.** Por cada consulta devuelve los `k` recuerdos con mejor puntuación, con su desglose.
+4. **Marca el último acceso** de todos los recuerdos devueltos.
+
+Su diseño y su SQL están en [base-de-datos.md](../../docs/base-de-datos.md#41-recuperar).
 
 ### 12. Ventana del chat (almacén Caché)
 
 Lee el registro `ventana|<agente>|<chat>`, cuyo campo `ventana` guarda como texto JSON los últimos mensajes del chat.
 
-### 5. Cálculo (código JavaScript)
+### 5. Mensajes anteriores y respuesta (código JavaScript)
 
-Recibe los vectores de las consultas, las líneas de las dos lecturas, `k`, `n`, la hora actual, la ventana y los datos para apuntar el mensaje. Hace cuatro cosas:
+Recibe el resultado de la búsqueda, `n`, la ventana y los datos para apuntar el mensaje. Hace dos cosas:
 
-1. **Reúne los recuerdos sin repetir.** Un recuerdo que llega por las dos lecturas se cuenta una sola vez.
-2. **Puntúa.** Para cada recuerdo calcula la recencia, la importancia y, por cada consulta, la relevancia. Normaliza cada componente con min-max entre todos los recuerdos evaluados y suma los tres. La recencia y la importancia son comunes a todas las consultas; la relevancia depende de cada una. Si todos los valores de un componente son iguales, ese componente vale 0 para todos.
-3. **Ordena y corta.** Por cada consulta devuelve los `k` recuerdos con mejor puntuación, con su desglose.
-4. **Prepara la ventana y el último acceso.**
-   - Si `n` > 0, devuelve en `mensajes` los `n` últimos mensajes de la ventana, hasta 6, sin el actual. Prepara la ventana nueva añadiendo al final `«<usuario> le dijo a <agente>: «<consulta>»»` y conservando los 6 últimos.
-   - Reúne los identificadores de todos los recuerdos devueltos y prepara lotes de 10, el máximo de Airtable por llamada, para marcarles el último acceso.
+- **Prepara la ventana.** Si `n` > 0, saca los `n` últimos mensajes de la ventana, hasta 6, sin el actual. Después prepara la ventana nueva añadiendo al final `«<usuario> le dijo a <agente>: «<consulta>»»` y conservando los 6 últimos.
+- **Monta la respuesta,** que es el resultado de la búsqueda con esos mensajes en el campo `mensajes`.
 
-Los vectores se leen con una expresión regular en vez de interpretarlos como JSON, porque Make no siempre los guarda como JSON válido. Si una línea de recuerdo está corrupta, se ignora.
-
-El código escribe el campo Ultimo_acceso por su identificador de campo (`__CAMPO_Ultimo_acceso__`).
+Si lo que llega de Supabase no es el resultado de una búsqueda, da error.
 
 ### 13. Router
 
 | Ruta | Filtro | Qué hace |
 |---|---|---|
 | 1 | Llamada de conversación (n > 0) | 14: guarda la ventana nueva (sobrescribe el registro). |
-| 2 | — | 6: responde. Después, 11 → 7: por cada lote, marca el último acceso con una llamada PATCH a la API de Airtable. |
-
-El marcado del último acceso se hace después de responder, así que no retrasa al que llama.
+| 2 | — | 6: responde. |
 
 ## Gestión de errores
 
 | Módulo | Manejador | Cuerpo |
 |---|---|---|
 | 2 | 901 → 902 | `Recuperar › embedding de la consulta (Gemini)` |
-| 3 | 903 → 904 | `Recuperar › lectura de la memoria (Airtable)` |
-| 15 | 915 → 916 | `Recuperar › lectura de reflexiones e importantes (Airtable)` |
+| 917 | 903 → 904 | `Recuperar › búsqueda en la memoria (Supabase)` |
 | 12 | 911 → 912 | `Recuperar › lectura de la ventana (almacén Caché)` |
-| 5 | 905 → 906 | `Recuperar › cálculo de relevancia (código)` |
+| 5 | 905 → 906 | `Recuperar › mensajes anteriores y respuesta (código)` |
 | 14 | 913 → 914 | `Recuperar › guardado de la ventana (almacén Caché)` |
-| 6, 7 | 909, 907 | Solo Commit, porque ya se ha respondido o la que falla es la propia respuesta. |
+| 6 | 909 | Solo Commit, porque la que falla es la propia respuesta. |
 
 En todos los casos, el manejador responde 500 con ese cuerpo y hace Commit.
 
@@ -158,8 +145,7 @@ En todos los casos, el manejador responde 500 con ese cuerpo y hace Commit.
 |---|---|
 | `__HOOK_RECUPERAR__` | Un webhook nuevo. Su URL es `__WEBHOOK_RECUPERAR__` en el Loop, Resumen y Reflexionar. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 2). |
-| `__CONEXION_AIRTABLE__`, `__BASE_AIRTABLE__`, `__TABLA_MEMORY_STREAM__` | Conexión, base y tabla de la memoria (módulos 3, 15 y 7). La base y la tabla aparecen también en la URL del módulo 7. |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulo 917). La función `recuperar` tiene que estar creada en la base de datos. |
 | `__ALMACEN_CACHE__` | El almacén Caché, con clave de texto y los campos `agente`, `chat_id` y `ventana` (módulos 12 y 14). |
-| `__CAMPO_Ultimo_acceso__` | El identificador del campo Ultimo_acceso, dentro del código del módulo 5. |
 
 Después de importar hay que fijar la programación en *Immediately*.

@@ -1,5 +1,5 @@
 .DS_Store
 __pycache__/
 *.pyc
-# Blueprints ya preparados con tus datos (URL de webhooks, IDs de Airtable): no se suben
+# Blueprints ya preparados con tus datos (URL de webhooks, identificadores): no se suben
 despliegue/

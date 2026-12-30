@@ -10,7 +10,7 @@ Está construido en Make.com sobre tres ideas, cada una tomada de un trabajo de 
 | [Planificación](#3-planificación) | ¿A qué se compromete y cuándo? | Shoham (1993), *Agent-oriented programming* |
 | [Ejecución](#4-ejecución) | ¿Cómo cumple lo que ha prometido? | Shinn *et al.* (2023), *Reflexion* |
 
-La memoria vive en Airtable, los compromisos en un almacén de datos de Make y el lenguaje lo pone Gemini.
+La memoria vive en Supabase, los compromisos en un almacén de datos de Make y el lenguaje lo pone Gemini.
 
 > [!NOTE]
 > La documentación técnica, con cada escenario, sus prompts y sus costes, está en [DOCUMENTACION.md](DOCUMENTACION.md).
@@ -52,8 +52,8 @@ flowchart LR
 
 **Cómo funciona.**
 
-1. **Escribir.** Todo entra por un único escenario, (2) Escribir: tus mensajes, las respuestas de Borja, sus reflexiones y lo que aprende. Cada recuerdo se guarda en Airtable con su importancia y su vector. Lo que Borja te escribe lo manda (18) Enviar, que lo memoriza en el mismo paso.
-2. **Recuperar.** Ante una pregunta, (4) Recuperar suma las tres medidas y devuelve los recuerdos con mejor puntuación. La cuenta la hace código, no el modelo.
+1. **Escribir.** Todo entra por un único escenario, (2) Escribir: tus mensajes, las respuestas de Borja, sus reflexiones y lo que aprende. Cada recuerdo se guarda en Supabase con su importancia y su vector. Lo que Borja te escribe lo manda (18) Enviar, que lo memoriza en el mismo paso.
+2. **Recuperar.** Ante una pregunta, (4) Recuperar suma las tres medidas y devuelve los recuerdos con mejor puntuación. La cuenta la hace la base de datos, no el modelo.
 3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (3) Reflexionar se pregunta qué ha aprendido, busca los recuerdos que lo prueban y guarda cinco conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
 4. **Resumir.** (7) Resumen del agente reconstruye quién es Borja a partir de su memoria.
 
@@ -151,13 +151,13 @@ Lo que tendría sentido aquí es separar lo que Borja es de lo que Borja sabe. U
 
 ### Memoria
 
-Todos los recuerdos de Borja están en un único registro en Airtable, el *memory stream* de Generative Agents. Cada recuerdo se puntúa por recencia, importancia y relevancia, y la importancia mide su peso económico, no su intensidad emocional. Cuando la importancia acumulada de las observaciones sin reflejar llega a 30, Reflexionar extrae conclusiones y las guarda como recuerdos nuevos. Olvidar, por su parte, borra cada día los recuerdos de importancia menor que 4 que tienen más de 15 días.
+Todos los recuerdos de Borja están en una única tabla en Supabase, el *memory stream* de Generative Agents. Cada recuerdo se puntúa por recencia, importancia y relevancia, y la importancia mide su peso económico, no su intensidad emocional. Cuando la importancia acumulada de las observaciones sin reflejar llega a 30, Reflexionar extrae conclusiones y las guarda como recuerdos nuevos. Olvidar, por su parte, borra cada día los recuerdos de importancia menor que 4 que tienen más de 15 días.
 
 La investigación ha propuesto otras formas de organizar la memoria de un agente, con un encaje muy desigual en este proyecto.
 
 | Técnica | Qué hace | Encaje en Human_proxy |
 | --- | --- | --- |
-| **Memoria jerárquica** (MemGPT) | Trata el contexto del modelo como memoria de trabajo y el almacenamiento como disco. El propio agente decide, con llamadas a funciones, qué sube al contexto y qué guarda. | Bajo. Recuperar ya decide qué entra en cada llamada, con una fórmula fija en código. Ceder esa decisión al modelo añadiría llamadas y quitaría control. |
+| **Memoria jerárquica** (MemGPT) | Trata el contexto del modelo como memoria de trabajo y el almacenamiento como disco. El propio agente decide, con llamadas a funciones, qué sube al contexto y qué guarda. | Bajo. Recuperar ya decide qué entra en cada llamada, con una fórmula fija. Ceder esa decisión al modelo añadiría llamadas y quitaría control. |
 | **Olvido según el uso** (MemoryBank) | Aplica la curva de olvido de Ebbinghaus: un recuerdo se debilita con el tiempo y se refuerza cada vez que se recupera. | Alto. Olvidar usa una regla fija de importancia y antigüedad. Como cada recuerdo ya registra cuándo se usó por última vez, que es lo que mide la recencia, se podría olvidar lo que no se usa, en vez de lo que es antiguo. |
 | **Biblioteca de habilidades** (Voyager) | Guarda como programas reutilizables las soluciones que han funcionado. | Medio. Los planes de Actuar ya son JSON con criterio y acciones. Guardar los que Observar da por cumplidos permitiría reutilizarlos en encargos parecidos. Hoy el plan se borra con el compromiso. |
 | **Grafos de conocimiento** (Zep) | Guarda entidades y relaciones con su vigencia en el tiempo. | Medio. Encajaría con la cartera y los valores que sigue el usuario, que son datos relacionados que cambian. Supone otra base de datos y otro proceso de extracción. |

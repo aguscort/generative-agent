@@ -2,7 +2,7 @@
 
 La memoria de Borja es una base de datos PostgreSQL 17 alojada en Supabase, en el proyecto `human_proxy`. Tiene una tabla, `memory_stream`, y tres funciones que hacen dentro de la base de datos lo que antes hacían los escenarios de Make: buscar, marcar y olvidar.
 
-Este documento describe el diseño, las razones de cada decisión y cómo está implementado. La historia del cambio desde Airtable está en [migracion-supabase.md](migracion-supabase.md).
+Este documento describe el diseño, las razones de cada decisión y cómo está implementado. Cómo se llegó a él está en [migracion-supabase.md](migracion-supabase.md).
 
 ## 1. Qué guarda
 
@@ -58,7 +58,7 @@ erDiagram
 
 **Una sola tabla.** Todos los recuerdos se buscan juntos y se puntúan con la misma fórmula. Separarlos por tipo o por agente obligaría a unirlos en cada búsqueda.
 
-**Se conservan los identificadores de Airtable.** Las reflexiones citan a sus evidencias por identificador, y así esas citas siguen valiendo. Los nuevos imitan el formato porque el prompt de Reflexionar pide copiar los identificadores que empiezan por `rec`. Además son cortos, lo que reduce el riesgo de que Gemini los copie mal.
+**Los identificadores son cortos y empiezan por `rec`.** El prompt de Reflexionar pide copiar los que empiezan así, y cuanto más cortos son, menos riesgo hay de que Gemini los copie mal. Es además el formato que ya tenían los recuerdos anteriores a esta base de datos, de modo que las citas de las reflexiones antiguas siguen valiendo.
 
 **`tipo` y `autor` son texto libre.** La base de datos no rechaza un valor nuevo, así que añadir un tipo no exige cambiarla. A cambio, una errata tampoco se detecta.
 
@@ -184,7 +184,7 @@ La base de datos se construyó con cuatro migraciones, que Supabase conserva en 
 | `crear_marcar_reflejadas_y_olvidar` | Extensión `pgcrypto`, formato de los identificadores nuevos, `agente` vacío por defecto y las otras dos funciones |
 | `olvidar_sin_registro_si_no_borra` | `olvidar` deja de escribir cuando no borra nada |
 
-Después de la primera se cargaron los 471 recuerdos de Airtable y se compararon las huellas de todos los campos y vectores.
+Después de la primera se cargaron los 471 recuerdos que ya existían y se compararon las huellas de todos los campos y vectores.
 
 El SQL siguiente reúne el resultado de las cuatro y sirve para recrear la base de datos en un proyecto vacío, ejecutado en este orden. El de las funciones es copia literal del aplicado. La tabla se recreó aparte para comprobarlo, y coincidieron las columnas, los valores por defecto, las restricciones, el índice y los permisos.
 
