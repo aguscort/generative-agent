@@ -2,7 +2,7 @@
 
 Un compromiso es algo que el agente se obliga a hacer, o a no hacer, en un momento dado. Este documento cuenta su recorrido: de dónde nace, por qué estados pasa y cómo termina. La idea viene de AGENT0 (Shoham, 1993).
 
-El ciclo está completo salvo una pieza. Un compromiso nace, espera, se reserva, se libera, caduca o falla con los escenarios publicados en este repositorio. **Cumplirlo, es decir, hacer lo prometido y comprobar que está hecho, corresponde a la ejecución, que está en construcción y no se ha publicado todavía.**
+El ciclo está completo salvo una pieza. Un compromiso nace, espera, se reserva, se libera, caduca o falla con los escenarios publicados en este repositorio. **Cumplirlo, es decir, hacer lo prometido y comprobar que está hecho, corresponde a la ejecución, que todavía no está construida.** Su diseño está en [diseno-ejecucion.md](diseno-ejecucion.md).
 
 <p align="center">
   <img src="../assets/ciclo-compromiso.png" width="760" alt="Ciclo de vida de un compromiso. Nace de lo que pide el usuario, de la prensa, de una reflexión o de un aviso de Cumplir, y siempre pasa por Comprometer, que decide si lo acepta. Aceptado, espera como pendiente en el almacén Compromisos. Cuando llega su hora, Cumplir lo pasa a en_curso y lo envía a Actuar. Termina liberado, caducado, fallido o cumplido: en los cuatro casos se borra del almacén y lo que pasó queda en la memoria.">

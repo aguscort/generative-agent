@@ -62,6 +62,7 @@ Task Decomposition   Multi-Plan      External Planners      Reflection &amp;    
   * **(15) Actuar (** **Actor** **)**: Ejecuta un único paso invocando una herramienta (`cotizar`, `calcular`, `buscar`, `consultar_cartera`, `enviar`)[11].
   * **(16) Observar (** **Evaluator** **)**: Inspecciona la respuesta obtenida del entorno o servicio externo[11].
   * **(17) Refinar (** **Self-Reflection** **)**: Genera una instrucción verbal de autocorrección si la herramienta devuelve un fallo[11].
+* **Diseño detallado**: Los objetos de la ejecución (objetivo, plan, acción y skill), sus límites, qué guarda cada uno y con qué casos se prueba están en [diseno-ejecucion.md](diseno-ejecucion.md). Todavía no está construida.
 * **Fundamentación teórica**: El ciclo de refinamiento mediante retroalimentación verbal actúa como un aprendizaje por refuerzo cualitativo en el espacio de texto, donde el agente ajusta sus salidas sin modificar los pesos del modelo[33].
 * **Propuestas de expansión**:
   1. **Supervisión de Trazas de Razonamiento (** **CoT Monitoring** **)**: Al utilizar modelos de razonamiento (como DeepSeek-R1 u o3-mini), es fundamental auditar la traza interna (*Chain-of-Thought*) para verificar que las explicaciones intermedias coincidan con las acciones ejecutadas, previniendo justificaciones engañosas o sesgos de alineación emergente[54].
