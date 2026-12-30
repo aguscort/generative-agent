@@ -1,0 +1,711 @@
+{
+    "name": "[Human_proxy]:[Ejecución] (15/20) | Refinar",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": "__HOOK_REFINAR__",
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "data": {
+                                "editable": "true"
+                            },
+                            "label": "[Human_proxy] Refinar"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": 2,
+            "module": "datastore:GetRecord",
+            "version": 1,
+            "parameters": {
+                "datastore": "__ALMACEN_COMPROMISOS__"
+            },
+            "filter": {
+                "name": "Llega un compromiso",
+                "conditions": [
+                    [
+                        {
+                            "a": "{{1.clave}}",
+                            "o": "exist"
+                        }
+                    ]
+                ]
+            },
+            "mapper": {
+                "key": "{{1.clave}}",
+                "returnWrapped": false
+            },
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                }
+            },
+            "onerror": [
+                {
+                    "id": 1015,
+                    "module": "supabase:createARow",
+                    "version": 1,
+                    "parameters": {
+                        "__IMTCONN__": "__CONEXION_SUPABASE__"
+                    },
+                    "mapper": {
+                        "tipo": "observacion",
+                        "autor": "sistema",
+                        "table": "memory_stream",
+                        "agente": "",
+                        "chat_id": "GLOBAL",
+                        "memoria": "Error en Refinar › lectura del compromiso {{1.clave}} (almacén Compromisos).",
+                        "ultimo_acceso": "{{now}}"
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 300,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 902,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 300,
+                            "y": 600
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 1017,
+            "module": "supabase:makeAnApiCall",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": "__CONEXION_SUPABASE__"
+            },
+            "filter": {
+                "name": "El compromiso existe",
+                "conditions": [
+                    [
+                        {
+                            "a": "{{2.agente}}",
+                            "o": "exist"
+                        }
+                    ]
+                ]
+            },
+            "mapper": {
+                "qs": [],
+                "url": "/rest/v1/rpc/ejecucion_leer",
+                "body": "{\"p_compromiso\": \"{{escapeJSON(1.clave)}}\"}",
+                "method": "POST",
+                "headers": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ]
+            },
+            "metadata": {
+                "designer": {
+                    "x": 600,
+                    "y": 0,
+                    "name": "Leer el plan"
+                }
+            },
+            "onerror": [
+                {
+                    "id": 1020,
+                    "module": "http:MakeRequest",
+                    "version": 4,
+                    "parameters": {
+                        "tlsType": "",
+                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                        "authenticationType": "apiKeyConnection"
+                    },
+                    "mapper": {
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                        "method": "post",
+                        "timeout": "120",
+                        "contentType": "json",
+                        "inputMethod": "jsonString",
+                        "shareCookies": false,
+                        "parseResponse": true,
+                        "allowRedirects": true,
+                        "stopOnHttpError": true,
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Refinar › lectura del plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                        "requestCompressedContent": true
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 600,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 1026,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 600,
+                            "y": 600
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 1016,
+            "module": "code:ExecuteCode",
+            "version": 1,
+            "parameters": {},
+            "mapper": {
+                "input": [
+                    {
+                        "name": "estado",
+                        "value": "{{2.estado}}"
+                    },
+                    {
+                        "name": "fin",
+                        "value": "{{2.fin}}"
+                    },
+                    {
+                        "name": "ahora",
+                        "value": "{{formatDate(now; \"YYYY-MM-DD[T]HH:mm:ss[Z]\"; \"UTC\")}}"
+                    },
+                    {
+                        "name": "gastadas",
+                        "value": "{{2.gastadas}}"
+                    },
+                    {
+                        "name": "criterios",
+                        "value": "{{2.criterios}}"
+                    },
+                    {
+                        "name": "lectura",
+                        "value": "{{1017.body}}"
+                    }
+                ],
+                "language": "javascript",
+                "inputFormat": "editor",
+                "dependencies": [],
+                "codeEditorJavascript": "// [Human_proxy] Refinar · Decisión\n// Reintenta, pide otro plan o cierra. Nunca cambia el objetivo ni los criterios.\nconst { estado, fin, ahora, gastadas, criterios, lectura } = input;\nconst ACCIONES = 8, PLANES = 4, NO_VALIDOS = 2;\nconst txt = x => (x === undefined || x === null) ? '' : String(x).trim();\nconst json = x => { try { return typeof x === 'string' ? JSON.parse(x) : (x ?? null); } catch (e) { return null; } };\nconst l = json(lectura), cs = json(criterios) || [];\nif (!l || !l.skills) throw new Error('La lectura de Supabase no ha llegado completa');\nconst p = l.plan;\nif (txt(estado) !== 'en_curso' || !p || !['en_curso', 'fallido'].includes(p.estado)) return { decision: 'nada' };\nconst mal = p.pasos.find(x => x.estado === 'sin_confirmar') || p.pasos.find(x => x.estado === 'fallo');\nconst noCumple = cs.filter(c => c.valor === 'no se cumple');\nconst porque = p.motivo || (mal ? mal.motivo : '') || noCumple.map(c => `no se cumple «${c.texto}»: ${c.prueba}`).join('; ') || 'se han acabado los pasos sin cumplir el objetivo';\nconst cerrar = motivo => ({\n  decision: 'cerrar', criterios: JSON.stringify(cs), plan: JSON.stringify({ ...p, estado: 'fallido', motivo }),\n  motivo: `${motivo}${/[.!?]$/.test(motivo) ? '' : '.'}`,\n});\nif (txt(fin) && new Date(fin) < new Date(ahora)) return cerrar(`Ha vencido el plazo. Lo último que pasó: ${porque}`);\nif (/^(No sabe hacerlo|Ahora no puede|No se puede mirar)/.test(p.motivo)) return cerrar(p.motivo);\nif (mal && mal.estado === 'sin_confirmar') return cerrar(mal.motivo);\nif ((Number(gastadas) || 0) >= ACCIONES) return cerrar(`Ha gastado las ${ACCIONES} acciones. Lo último que pasó: ${porque}`);\nif (p.estado === 'en_curso' && mal && mal.pasajero && !mal.reintento) {\n  Object.assign(mal, { estado: 'pendiente', reintento: true });\n  return { decision: 'seguir', criterios: JSON.stringify(cs), plan: JSON.stringify(p) };\n}\n// Lo que ya se ha escrito al usuario no se repite, aunque falte la prueba de algún criterio.\nconst escribe = n => (l.skills.find(s => s.nombre === n) || {}).efecto === 'escribe';\nif (p.pasos.some(x => x.estado === 'hecho' && escribe(x.skill))) return cerrar(`Ha escrito el mensaje, pero ${porque}`);\nconst noValidos = [...(l.anteriores || []).map(x => x.motivo), porque].filter(m => /^Plan no válido/.test(m)).length;\nconst raiz = [...(l.anteriores || []).map(x => x.motivo), porque].filter(m => m && !/^Plan no válido/.test(m)).pop();\nif (noValidos >= NO_VALIDOS) return cerrar(raiz ? `No ha encontrado otra forma de hacerlo. Lo que falló: ${raiz}` : `No ha encontrado un plan que se pueda hacer. ${porque}`);\nif (p.numero >= PLANES) return cerrar(`Ha probado ${PLANES} planes. Lo último que pasó: ${porque}`);\nfor (const c of noCumple) Object.assign(c, { valor: 'sin comprobar', prueba: '' });\nreturn { decision: 'seguir', criterios: JSON.stringify(cs), plan: JSON.stringify({ ...p, estado: 'sustituido', motivo: porque }) };\n"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 900,
+                    "y": 0,
+                    "name": "Reintentar, cambiar de plan o cerrar"
+                }
+            },
+            "onerror": [
+                {
+                    "id": 1021,
+                    "module": "http:MakeRequest",
+                    "version": 4,
+                    "parameters": {
+                        "tlsType": "",
+                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                        "authenticationType": "apiKeyConnection"
+                    },
+                    "mapper": {
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                        "method": "post",
+                        "timeout": "120",
+                        "contentType": "json",
+                        "inputMethod": "jsonString",
+                        "shareCookies": false,
+                        "parseResponse": true,
+                        "allowRedirects": true,
+                        "stopOnHttpError": true,
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Refinar › decisión (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                        "requestCompressedContent": true
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 900,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 1027,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 900,
+                            "y": 600
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 4,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 1200,
+                    "y": 0
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 1018,
+                            "module": "supabase:makeAnApiCall",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_SUPABASE__"
+                            },
+                            "filter": {
+                                "name": "Reintentar o cambiar de plan",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1016.result.decision}}",
+                                            "b": "seguir",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "qs": [],
+                                "url": "/rest/v1/rpc/plan_guardar",
+                                "body": "{\"p_plan\": {{1016.result.plan}}}",
+                                "method": "POST",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 0,
+                                    "name": "Guardar el plan"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1028,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Refinar › guardado del plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1030,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 600
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1023,
+                            "module": "datastore:UpdateRecord",
+                            "version": 1,
+                            "parameters": {
+                                "datastore": "__ALMACEN_COMPROMISOS__"
+                            },
+                            "mapper": {
+                                "key": "{{1.clave}}",
+                                "data": {
+                                    "criterios": "{{1016.result.criterios}}"
+                                },
+                                "upsert": false,
+                                "overwriteArrays": false
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1800,
+                                    "y": 0,
+                                    "name": "Guardar los criterios"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1032,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Refinar › guardado de los criterios (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1036,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 600
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1022,
+                            "module": "http:MakeRequest",
+                            "version": 4,
+                            "parameters": {
+                                "tlsType": "",
+                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                "authenticationType": "apiKeyConnection"
+                            },
+                            "mapper": {
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_ACTUAR__",
+                                "method": "post",
+                                "timeout": "40",
+                                "contentType": "json",
+                                "inputMethod": "jsonString",
+                                "shareCookies": false,
+                                "parseResponse": false,
+                                "allowRedirects": true,
+                                "stopOnHttpError": true,
+                                "jsonStringBodyContent": "{\"clave\": \"{{escapeJSON(1.clave)}}\"}",
+                                "requestCompressedContent": true
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 2100,
+                                    "y": 0,
+                                    "name": "Llamar a Actuar"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1033,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Refinar › llamada a Actuar (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 2100,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1037,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 2100,
+                                            "y": 600
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 1019,
+                            "module": "supabase:makeAnApiCall",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_SUPABASE__"
+                            },
+                            "filter": {
+                                "name": "Cerrar",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1016.result.decision}}",
+                                            "b": "cerrar",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "qs": [],
+                                "url": "/rest/v1/rpc/plan_guardar",
+                                "body": "{\"p_plan\": {{1016.result.plan}}}",
+                                "method": "POST",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 900,
+                                    "name": "Cerrar el plan como fallido"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1029,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Refinar › cierre del plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 1200
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1031,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 1500
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1025,
+                            "module": "datastore:UpdateRecord",
+                            "version": 1,
+                            "parameters": {
+                                "datastore": "__ALMACEN_COMPROMISOS__"
+                            },
+                            "mapper": {
+                                "key": "{{1.clave}}",
+                                "data": {
+                                    "estado": "pendiente",
+                                    "motivo": "{{1016.result.motivo}}",
+                                    "momento": "{{now}}",
+                                    "intentos": "3",
+                                    "criterios": "{{1016.result.criterios}}"
+                                },
+                                "upsert": false,
+                                "overwriteArrays": false
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1800,
+                                    "y": 900,
+                                    "name": "Devolverlo a Cumplir para que lo cierre"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1034,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Refinar › devolución a Cumplir (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 1200
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1038,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 1500
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "eu1.make.com",
+        "notes": [
+            {
+                "moduleIds": [
+                    1
+                ],
+                "content": "<p><strong>Webhook de (15) Refinar</strong></p><p>Origen: (14) Observar, módulo 1032.</p><p>Destino: este escenario. Reintenta, pide otro plan o cierra. Nunca cambia el objetivo ni los criterios.</p>",
+                "isFilterNote": false,
+                "metadata": {
+                    "color": "#9138FE"
+                }
+            },
+            {
+                "moduleIds": [
+                    1025
+                ],
+                "content": "<p><strong>Cierre</strong></p><p>El compromiso vuelve a pendiente, con 3 intentos y con su motivo. (10) Cumplir lo borra en la vuelta siguiente, guarda el motivo en la memoria y, si era una promesa a un chat, pide a (08) Comprometer el aviso.</p>",
+                "isFilterNote": false,
+                "metadata": {
+                    "color": "#9138FE"
+                }
+            }
+        ]
+    }
+}

@@ -8,7 +8,7 @@ Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en 
    - Mac / Linux: `git clone --depth 1 https://github.com/aguscort/generative-agent /tmp/generative-agent`
    - Windows (PowerShell): `git clone --depth 1 https://github.com/aguscort/generative-agent $env:TEMP\generative-agent`
    - Si no hay git, descarga el zip del repositorio y descomprímelo.
-2. Crea una carpeta de trabajo donde el usuario la encuentre, por ejemplo `Documentos/borja-despliegue`, y copia en ella los doce `escenarios/*/*.blueprint.json`. Trabaja siempre sobre esas copias: van a llevar las URL de sus webhooks, así que no las subas a ningún repositorio. Si trabajas dentro de un clon, usa la carpeta `despliegue/`, que está en `.gitignore`.
+2. Crea una carpeta de trabajo donde el usuario la encuentre, por ejemplo `Documentos/borja-despliegue`, y copia en ella los blueprints de los doce primeros escenarios, de `01-telegram` a `12-noticias`. Trabaja siempre sobre esas copias: van a llevar las URL de sus webhooks, así que no las subas a ningún repositorio. Si trabajas dentro de un clon, usa la carpeta `despliegue/`, que está en `.gitignore`.
 3. Comprueba con el usuario los requisitos del README y prepara con él la memoria en Supabase:
    - Que cree un proyecto en [supabase.com](https://supabase.com). El plan gratuito basta.
    - Que abra el **SQL Editor** del proyecto y ejecute, en orden, los tres bloques de SQL de la sección *Implementación* de `docs/base-de-datos.md`. Crean la tabla `memory_stream` y las funciones `recuperar`, `marcar_reflejadas` y `olvidar`.
@@ -33,18 +33,18 @@ Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en 
    | `https://hook.eu1.make.com/__WEBHOOK_<ESCENARIO>__` | La URL del webhook de ese escenario. Sustituye la URL entera: el dominio depende de la zona de la cuenta. |
    | `__ID_USUARIO_TELEGRAM_AUTORIZADO__` | Su ID numérico de Telegram |
 
-   `__HOOK_…__`, `__CONEXION_…__`, `__ALMACEN_…__` y `__ID_ESCENARIO_NOTICIAS__` se resuelven en Make al elegirlos. El último es el escenario Noticias, en el módulo 117 del Despertador. `__WEBHOOK_ACTUAR__`, en Cumplir, se queda como está: Actuar aún no está publicado. `__IMTCONN__`, `__IMTHOOK__`, `__IMTINDEX__` y `__IMTLENGTH__` no son marcadores, sino claves del propio formato de Make: no los toques.
+   `__HOOK_…__`, `__CONEXION_…__`, `__ALMACEN_…__` y `__ID_ESCENARIO_NOTICIAS__` se resuelven en Make al elegirlos. El último es el escenario Noticias, en el módulo 117 del Despertador. `__WEBHOOK_ACTUAR__`, en Cumplir, se queda como está: Actuar, Observar y Refinar (`13`, `14` y `15`) están publicados, pero todavía no se despliegan: necesitan unas tablas y unas skills que aún no están en el repositorio. `__IMTCONN__`, `__IMTHOOK__`, `__IMTINDEX__` y `__IMTLENGTH__` no son marcadores, sino claves del propio formato de Make: no los toques.
 
    | Escenario | Programación (hora de Madrid) |
    | --- | --- |
    | Los que empiezan por un webhook o por Telegram | *Immediately* |
    | Despertador | Cada día a las 5:00 |
-   | Noticias | *On demand*: lo lanza el Despertador. Déjalo desactivado hasta que se publique Actuar: si no, sus compromisos se acumulan sin cumplirse y, al llegar a 10 pendientes en un chat, Borja rechaza también lo que le pida el usuario. Mientras tanto, desactiva también el módulo 117 del Despertador, que es el que lo lanza. |
-   | Cumplir | Cada 30 minutos: laborables de 8:00 a 22:30 y fines de semana de 8:00 a 20:30. Déjalo desactivado hasta que se publique Actuar: si no, cada compromiso cuya hora llegue acabará dado por fallido. |
+   | Noticias | *On demand*: lo lanza el Despertador. Déjalo desactivado hasta que se pueda desplegar Actuar: si no, sus compromisos se acumulan sin cumplirse y, al llegar a 10 pendientes en un chat, Borja rechaza también lo que le pida el usuario. Mientras tanto, desactiva también el módulo 117 del Despertador, que es el que lo lanza. |
+   | Cumplir | Cada 30 minutos: laborables de 8:00 a 22:30 y fines de semana de 8:00 a 20:30. Déjalo desactivado hasta que se pueda desplegar Actuar: si no, cada compromiso cuya hora llegue acabará dado por fallido. |
 
    Si la zona horaria de su cuenta de Make no es la de Madrid, convierte las horas.
 7. Prueba el despliegue: que el usuario escriba «hola» al bot desde su cuenta. Borja debe contestar, y en la tabla `memory_stream` de Supabase (**Table Editor**) deben aparecer dos observaciones nuevas, su mensaje y la respuesta, con importancia y embedding. Si no contesta, revisad el historial de Telegram y del Loop en Make: el aviso de error dice qué paso ha fallado.
-8. Dile al usuario qué ha quedado desplegado, dónde están sus blueprints preparados y que Cumplir y Noticias quedan desactivados hasta que se publique Actuar. Dale un par de ejemplos de qué puede decirle a Borja (están en el README).
+8. Dile al usuario qué ha quedado desplegado, dónde están sus blueprints preparados y que Cumplir y Noticias quedan desactivados hasta que se pueda desplegar Actuar. Dale un par de ejemplos de qué puede decirle a Borja (están en el README).
 
 El nombre del agente, Borja, solo está escrito en un escenario: Telegram (módulos 981 y 70). Los demás lo reciben en cada llamada. Si el usuario quiere otro nombre, cámbialo en esa copia y en el registro del perfil, `perfil|<nombre>`.
 

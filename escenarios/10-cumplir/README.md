@@ -11,7 +11,7 @@ Es la segunda fase del ciclo de AGENT0 (Shoham, 1993): recorre los compromisos c
 | Situación | Qué hace Cumplir |
 |---|---|
 | Ha pasado su fecha de fin | Lo borra, deja en la memoria que no se cumplió y, si era una promesa a un chat, pide a Comprometer el compromiso de avisar de que ha caducado. |
-| Lleva tres intentos sin completarse | Lo borra, deja en la memoria que falló y, si era una promesa a un chat, pide a Comprometer el compromiso de avisar de que no se ha podido cumplir. |
+| Lleva tres intentos sin completarse, o Refinar lo ha devuelto porque no tiene arreglo | Lo borra, deja en la memoria por qué falló y, si era una promesa a un chat, pide a Comprometer el compromiso de avisar de que no se ha podido cumplir. |
 | Está vigente y con menos de tres intentos | Lo reserva media hora, le suma un intento y lo envía a Actuar. |
 
 Reservarlo significa pasarlo a `en_curso` y aplazar su momento media hora. Quien lo ejecuta tiene que borrarlo del almacén cuando se cumpla. Si no se borra, vuelve a salir en una vuelta posterior, con un intento más.
@@ -27,11 +27,11 @@ El recorrido completo de un compromiso está en [ciclo-de-vida-del-compromiso.md
 21 Router (por cada compromiso)
 ├─ Ruta 1  [Ha pasado su fecha de fin]
 │  70 Almacén: borrado
-│  1219 HTTP → Escribir: ha vencido su plazo
+│  1219 HTTP → Escribir: no se ha cumplido, y por qué
 │  71 HTTP → Comprometer: aviso de caducidad  [Era una promesa a un chat y no es ya un aviso]
 ├─ Ruta 2  [Ha fallado tres veces]
 │  72 Almacén: borrado
-│  1220 HTTP → Escribir: ha fallado tres veces
+│  1220 HTTP → Escribir: no se ha cumplido, y por qué
 │  73 HTTP → Comprometer: aviso de fallo  [Era una promesa a un chat y no es ya un aviso]
 └─ Ruta 3  [Vigente y con menos de tres intentos: reservar]
    80 Almacén: reserva (en_curso, +30 min, +1 intento)
@@ -76,9 +76,9 @@ Borra el compromiso por su clave.
 
 Guardan en el chat del compromiso una observación con autor `sistema`, para que el agente recuerde que no cumplió y Reflexionar pueda sacar conclusiones:
 
-> 1219: `<agente> no ha cumplido su compromiso «<contenido>»: ha vencido su plazo.`
->
-> 1220: `<agente> no ha cumplido su compromiso «<contenido>»: ha fallado tres veces.`
+> `<agente> no ha cumplido su compromiso «<contenido>». <motivo>`
+
+El motivo es el que [Refinar](../15-refinar) deja en el campo `motivo` del compromiso, por ejemplo «No sabe hacerlo. Le falta: …». Si no hay ninguno, porque la ejecución se ha cortado sin llegar a cerrarlo, el 1219 dice «ha vencido su plazo» y el 1220, «ha fallado tres veces».
 
 Se guardan para todos los compromisos, también los que el agente se había impuesto a sí mismo.
 
@@ -92,7 +92,7 @@ Pide a Comprometer una DECISION:
 |---|---|
 | `chat_id` | El chat del compromiso. |
 | `accion` | `informar` |
-| `contenido` | 71: «Decir a su interlocutor que ha vencido el plazo de este encargo: «…»», y añade «sin que se diera la condición» si la tenía. 73: «Decir a su interlocutor que no ha podido cumplir este compromiso: «…»». |
+| `contenido` | 71: «Decir a su interlocutor que ha vencido el plazo de este encargo: «…»», y añade «sin que se diera la condición» si la tenía. 73: «Decir a su interlocutor que no ha podido cumplir este compromiso: «…»», y añade el motivo si lo tiene. |
 | `nivel` | Nivel del compromiso + 1. |
 | `origen` | `cumplir:caducado` o `cumplir:fallido`. |
 

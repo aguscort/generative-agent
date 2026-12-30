@@ -292,7 +292,7 @@
                                 "parseResponse": true,
                                 "allowRedirects": true,
                                 "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"memoria\": \"{{20.data.agente}} no ha cumplido su compromiso «{{escapeJSON(20.data.contenido)}}»: ha vencido su plazo.\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                                "jsonStringBodyContent": "{\"memoria\": \"{{20.data.agente}} no ha cumplido su compromiso «{{escapeJSON(20.data.contenido)}}»{{if(20.data.motivo; \". \"; \": ha vencido su plazo.\")}}{{escapeJSON(20.data.motivo)}}\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
                                 "requestCompressedContent": true
                             },
                             "metadata": {
@@ -750,7 +750,7 @@
                                 "parseResponse": true,
                                 "allowRedirects": true,
                                 "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"memoria\": \"{{20.data.agente}} no ha cumplido su compromiso «{{escapeJSON(20.data.contenido)}}»: ha fallado tres veces.\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                                "jsonStringBodyContent": "{\"memoria\": \"{{20.data.agente}} no ha cumplido su compromiso «{{escapeJSON(20.data.contenido)}}»{{if(20.data.motivo; \". \"; \": ha fallado tres veces.\")}}{{escapeJSON(20.data.motivo)}}\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
                                 "requestCompressedContent": true
                             },
                             "metadata": {
@@ -849,7 +849,7 @@
                                 "parseResponse": false,
                                 "allowRedirects": true,
                                 "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{20.data.chat}}\", \"acto\": \"DECISION\", \"accion\": \"informar\", \"contenido\": \"Decir a su interlocutor que no ha podido cumplir este compromiso: «{{escapeJSON(20.data.contenido)}}»\", \"nivel\": \"{{parseNumber(ifempty(20.data.nivel; \"0\"); \".\") + 1}}\", \"origen\": \"cumplir:fallido\"}",
+                                "jsonStringBodyContent": "{\"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{20.data.chat}}\", \"acto\": \"DECISION\", \"accion\": \"informar\", \"contenido\": \"Decir a su interlocutor que no ha podido cumplir este compromiso: «{{escapeJSON(20.data.contenido)}}»{{if(20.data.motivo; \". \"; \"\")}}{{escapeJSON(20.data.motivo)}}\", \"nivel\": \"{{parseNumber(ifempty(20.data.nivel; \"0\"); \".\") + 1}}\", \"origen\": \"cumplir:fallido\"}",
                                 "requestCompressedContent": true
                             },
                             "metadata": {
@@ -1449,7 +1449,7 @@
                 "moduleIds": [
                     72
                 ],
-                "content": "<p><strong>Fallo</strong></p><p>Con tres intentos sin completarse, el compromiso se borra, queda en la memoria que falló y, si era una promesa a un chat, se pide a (08) Comprometer el compromiso de avisarle.</p>",
+                "content": "<p><strong>Fallo</strong></p><p>Con tres intentos sin completarse, o si (15) Refinar lo devuelve porque no tiene arreglo, el compromiso se borra, queda en la memoria por qué falló y, si era una promesa a un chat, se pide a (08) Comprometer el compromiso de avisarle.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
