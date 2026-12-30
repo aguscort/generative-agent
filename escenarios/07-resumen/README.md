@@ -18,7 +18,6 @@ Regenerar el resumen es caro: hace falta recuperar recuerdos y llamar a Gemini. 
 | `agente` | Nombre del agente. |
 | `chat_id` | Chat. |
 | `modo` | `ON` para obtener el resumen. Cualquier otro valor, o ninguno, lo desactiva. |
-| `descripcion` | Está en la estructura del webhook, pero el escenario no lo usa. |
 
 ## Respuesta
 
@@ -30,7 +29,7 @@ Regenerar el resumen es caro: hace falta recuperar recuerdos y llamar a Gemini. 
 | `cache` | Hay un resumen guardado con menos de 7 días. | El guardado. |
 | `regenerado` | No había resumen o había caducado. | El nuevo. |
 
-En caso de fallo responde 500 con `{"error": "Resumen: …"}`.
+En caso de fallo responde 500 con `{"error": "Resumen › <paso> (<servicio>)"}`.
 
 El resumen tiene esta forma:
 
@@ -63,7 +62,7 @@ Lo que sabe de su interlocutor y su relación con él: …
 
 ### 1. Webhook
 
-Atiende las llamadas de una en una.
+Recibe el agente, el chat y el modo.
 
 ### 2. Router de modo
 
@@ -93,7 +92,7 @@ Lee el registro con clave `<agente>|<chat_id>`. Sus campos son `agente`, `chat_i
 
 ### 10. Recuperación (HTTP → Recuperar)
 
-Una sola llamada con cuatro consultas fijas, y 15 recuerdos por consulta:
+Una sola llamada con cuatro consultas fijas y 15 recuerdos por consulta. Lleva `marcar: "no"`, para que rehacer el resumen no cuente como un uso de esos recuerdos:
 
 1. rasgos esenciales de la personalidad de `<agente>`;
 2. ocupación diaria actual de `<agente>`;
@@ -145,20 +144,11 @@ Afirmaciones sobre el interlocutor y la relación:
 {{texto de la consulta 4}}
 </seccion_interlocutor>
 </context>
-
-<output_format>
-Devuelve la respuesta en texto plano respetando la estructura clave-valor exacta:
-
-rasgos: <una o dos frases en texto plano, o 'sin datos'>
-ocupacion: <una o dos frases en texto plano, o 'sin datos'>
-progreso: <una o dos frases en texto plano, o 'sin datos'>
-interlocutor: <una o dos frases en texto plano, o 'sin datos'>
-</output_format>
 ```
 
 El módulo tiene fijado un esquema de respuesta JSON con los campos `rasgos`, `ocupacion`, `progreso` e `interlocutor`, todos de texto y obligatorios.
 
-### 16. Resumen compuesto (*Set variable*)
+### 16. Resumen compuesto (*Set multiple variables*)
 
 Monta el texto final a partir de los cuatro campos, con la fecha y la hora de Madrid.
 
@@ -176,13 +166,14 @@ Sobrescribe el registro `<agente>|<chat_id>` con el resumen y la fecha actual. S
 
 | Módulo | Manejador | Cuerpo |
 |---|---|---|
-| 4 | 101 → 102 | `Resumen: no se pudo leer la caché` |
-| 10 | 103 → 104 | `Resumen: no se pudo recuperar la memoria` |
-| 11 | 105 → 106 | `Resumen: no se pudo redactar el resumen` |
-| 16 | 115 → 116 | `Resumen: no se pudo componer el resumen` |
+| 4 | 101 → 102 | `Resumen › lectura del resumen guardado (almacén Caché)` |
+| 10 | 103 → 104 | `Resumen › recuperación de recuerdos (Recuperar)` |
+| 11 | 105 → 106 | `Resumen › redacción del resumen (Gemini)` |
+| 16 | 115 → 116 | `Resumen › composición del resumen (variables)` |
 | 18 | 121 | Solo Commit (ya se ha respondido). |
+| 3, 6, 19 | 122, 123, 124 | Solo Commit, porque la que falla es la propia respuesta. |
 
-En todos los casos con cuerpo, el manejador responde 500 y hace Commit. Las respuestas 3, 6 y 19 no tienen manejador.
+En todos los casos con cuerpo, el manejador responde 500 y hace Commit.
 
 ## Configuración al importar
 
@@ -201,6 +192,6 @@ Este almacén lo comparten varios escenarios. Cada uno usa su propio prefijo de 
 
 | Clave | Contenido | Escribe | Lee |
 |---|---|---|---|
-| `perfil|<agente>` | Perfil del agente (`resumen`) | — (se crea a mano) | Loop |
-| `<agente>|<chat_id>` | Resumen del agente en el chat (`resumen`, `actualizado`) | Resumen | Resumen |
-| `ventana|<agente>|<chat_id>` | Últimos mensajes del chat (`ventana`) | Recuperar | Recuperar |
+| `perfil\|<agente>` | Perfil del agente (`resumen`) | — (se crea a mano) | Loop |
+| `<agente>\|<chat_id>` | Resumen del agente en el chat (`resumen`, `actualizado`) | Resumen | Resumen, Despertador, Noticias |
+| `ventana\|<agente>\|<chat_id>` | Los 12 últimos mensajes del chat, del usuario y del agente (`ventana`) | Recuperar, Loop | Recuperar |

@@ -12,15 +12,7 @@
             "metadata": {
                 "designer": {
                     "x": 0,
-                    "y": 600
-                },
-                "setupValidation": {
-                    "result": {
-                        "valid": true,
-                        "fields": []
-                    },
-                    "version": 1,
-                    "configuration": "c5aa2e0680cd6e94"
+                    "y": 0
                 },
                 "restore": {
                     "parameters": {
@@ -31,15 +23,7 @@
                             "label": "[Human_proxy] Gateway Telegram"
                         }
                     }
-                },
-                "parameters": [
-                    {
-                        "name": "__IMTHOOK__",
-                        "type": "hook:telegramapi",
-                        "label": "Webhook",
-                        "required": true
-                    }
-                ]
+                }
             }
         },
         {
@@ -66,18 +50,18 @@
             "metadata": {
                 "designer": {
                     "x": 300,
-                    "y": 600
+                    "y": 0
                 }
             },
             "routes": [
                 {
                     "flow": [
                         {
-                            "id": 6,
-                            "module": "airtable:ActionSearchRecords",
-                            "version": 3,
+                            "id": 981,
+                            "module": "supabase:makeAnApiCall",
+                            "version": 1,
                             "parameters": {
-                                "__IMTCONN__": "__CONEXION_AIRTABLE__"
+                                "__IMTCONN__": "__CONEXION_SUPABASE__"
                             },
                             "filter": {
                                 "name": "Es Usuario Identificado",
@@ -92,178 +76,45 @@
                                 ]
                             },
                             "mapper": {
-                                "base": "__BASE_AIRTABLE__",
-                                "table": "__TABLA_MEMORY_STREAM__",
-                                "fields": [
-                                    "Tipo"
+                                "qs": [
+                                    {
+                                        "key": "select",
+                                        "value": "id"
+                                    },
+                                    {
+                                        "key": "agente",
+                                        "value": "eq.Borja"
+                                    },
+                                    {
+                                        "key": "chat_id",
+                                        "value": "eq.{{1.message.chat.id}}"
+                                    },
+                                    {
+                                        "key": "tipo",
+                                        "value": "eq.observacion"
+                                    },
+                                    {
+                                        "key": "autor",
+                                        "value": "eq.usuario"
+                                    },
+                                    {
+                                        "key": "creado",
+                                        "value": "gt.{{formatDate(addMinutes(now; -10); \"YYYY-MM-DDTHH:mm:ss[Z]\"; \"UTC\")}}"
+                                    },
+                                    {
+                                        "key": "limit",
+                                        "value": "10"
+                                    }
                                 ],
-                                "formula": "AND({Agente}=\"Borja\", {Chat_ID}=\"{{1.message.chat.id}}\", {Tipo}=\"observacion\", {Autor}=\"usuario\", IS_AFTER({Creado}, DATEADD(NOW(), -10, 'minutes')))",
-                                "maxRecords": "10",
-                                "useColumnId": false,
-                                "formulaField": "formula"
+                                "url": "/rest/v1/memory_stream",
+                                "method": "GET",
+                                "headers": []
                             },
                             "metadata": {
                                 "designer": {
                                     "x": 600,
-                                    "y": 450
-                                },
-                                "restore": {
-                                    "expect": {
-                                        "base": {
-                                            "mode": "chose",
-                                            "label": "Tools"
-                                        },
-                                        "sort": {
-                                            "mode": "chose"
-                                        },
-                                        "view": {
-                                            "mode": "chose",
-                                            "label": "Empty"
-                                        },
-                                        "table": {
-                                            "mode": "chose",
-                                            "label": "Memory Stream"
-                                        },
-                                        "fields": {
-                                            "mode": "chose",
-                                            "label": [
-                                                "Tipo"
-                                            ]
-                                        },
-                                        "useColumnId": {
-                                            "mode": "chose"
-                                        },
-                                        "formulaField": {
-                                            "mode": "chose",
-                                            "label": "Airtable formula"
-                                        }
-                                    },
-                                    "parameters": {
-                                        "__IMTCONN__": {
-                                            "data": {
-                                                "scoped": "true",
-                                                "connection": "airtable2"
-                                            },
-                                            "label": "My Airtable OAuth connection"
-                                        }
-                                    }
-                                },
-                                "parameters": [
-                                    {
-                                        "name": "__IMTCONN__",
-                                        "type": "account:airtable3,airtable2",
-                                        "label": "Connection",
-                                        "required": true
-                                    }
-                                ],
-                                "expect": [
-                                    {
-                                        "name": "base",
-                                        "type": "select",
-                                        "label": "Base",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "useColumnId",
-                                        "type": "boolean",
-                                        "label": "Use column ID",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "table",
-                                        "type": "select",
-                                        "label": "Table",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "maxRecords",
-                                        "type": "integer",
-                                        "label": "Limit"
-                                    },
-                                    {
-                                        "name": "sort",
-                                        "spec": [
-                                            {
-                                                "name": "field",
-                                                "type": "select",
-                                                "label": "Field",
-                                                "dynamic": true,
-                                                "options": []
-                                            },
-                                            {
-                                                "name": "direction",
-                                                "type": "select",
-                                                "label": "Direction",
-                                                "options": [
-                                                    {
-                                                        "label": "Descending",
-                                                        "value": "desc"
-                                                    },
-                                                    {
-                                                        "label": "Ascending",
-                                                        "value": "asc"
-                                                    }
-                                                ]
-                                            }
-                                        ],
-                                        "type": "array",
-                                        "label": "Sort"
-                                    },
-                                    {
-                                        "name": "view",
-                                        "type": "select",
-                                        "label": "View"
-                                    },
-                                    {
-                                        "name": "fields",
-                                        "type": "select",
-                                        "label": "Output fields",
-                                        "multiple": true
-                                    },
-                                    {
-                                        "name": "formulaField",
-                                        "type": "select",
-                                        "label": "Filter type",
-                                        "validate": {
-                                            "enum": [
-                                                "formula",
-                                                "simpleFilter"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "formula",
-                                        "type": "text",
-                                        "label": "Formula"
-                                    }
-                                ],
-                                "interface": [
-                                    {
-                                        "name": "__IMTLENGTH__",
-                                        "type": "uinteger",
-                                        "label": "Total number of bundles"
-                                    },
-                                    {
-                                        "name": "__IMTINDEX__",
-                                        "type": "uinteger",
-                                        "label": "Bundle order position"
-                                    },
-                                    {
-                                        "name": "id",
-                                        "type": "text",
-                                        "label": "ID"
-                                    },
-                                    {
-                                        "name": "createdTime",
-                                        "type": "date",
-                                        "label": "Created time"
-                                    },
-                                    {
-                                        "name": "Tipo",
-                                        "type": "text",
-                                        "label": "Tipo"
-                                    }
-                                ]
+                                    "y": 0
+                                }
                             },
                             "onerror": [
                                 {
@@ -274,7 +125,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, no puedo atenderte: ha fallado el control de mensajes recientes (Telegram › Airtable). Escríbeme de nuevo en un momento.",
+                                        "text": "Perdona, no puedo atenderte: ha fallado el control de mensajes recientes (Telegram › Supabase). Escríbeme de nuevo en un momento.",
                                         "chatId": "{{1.message.chat.id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -285,7 +136,7 @@
                                     "metadata": {
                                         "designer": {
                                             "x": 600,
-                                            "y": 750
+                                            "y": 300
                                         },
                                         "restore": {
                                             "expect": {
@@ -308,76 +159,7 @@
                                                     "label": "Telegram bot connection"
                                                 }
                                             }
-                                        },
-                                        "parameters": [
-                                            {
-                                                "name": "__IMTCONN__",
-                                                "type": "account:telegram",
-                                                "label": "Connection",
-                                                "required": true
-                                            }
-                                        ],
-                                        "expect": [
-                                            {
-                                                "name": "chatId",
-                                                "type": "text",
-                                                "label": "Chat ID",
-                                                "required": true
-                                            },
-                                            {
-                                                "name": "text",
-                                                "type": "text",
-                                                "label": "Text",
-                                                "required": true
-                                            },
-                                            {
-                                                "name": "messageThreadId",
-                                                "type": "number",
-                                                "label": "Message Thread ID"
-                                            },
-                                            {
-                                                "name": "parseMode",
-                                                "type": "select",
-                                                "label": "Parse Mode",
-                                                "validate": {
-                                                    "enum": [
-                                                        "Markdown",
-                                                        "HTML"
-                                                    ]
-                                                }
-                                            },
-                                            {
-                                                "name": "disableNotification",
-                                                "type": "boolean",
-                                                "label": "Disable Notifications"
-                                            },
-                                            {
-                                                "name": "disableWebPagePreview",
-                                                "type": "boolean",
-                                                "label": "Disable Link Previews"
-                                            },
-                                            {
-                                                "name": "replyToMessageId",
-                                                "type": "number",
-                                                "label": "Original Message ID"
-                                            },
-                                            {
-                                                "name": "replyMarkupAssembleType",
-                                                "type": "select",
-                                                "label": "Enter/Assemble the Reply Markup Field",
-                                                "validate": {
-                                                    "enum": [
-                                                        "reply_markup_enter",
-                                                        "reply_markup_assemble"
-                                                    ]
-                                                }
-                                            },
-                                            {
-                                                "name": "replyMarkup",
-                                                "type": "text",
-                                                "label": "Reply Markup"
-                                            }
-                                        ]
+                                        }
                                     },
                                     "onerror": [
                                         {
@@ -388,10 +170,9 @@
                                             "mapper": {},
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 600,
-                                                    "y": 1050
-                                                },
-                                                "restore": {}
+                                                    "x": 750,
+                                                    "y": 450
+                                                }
                                             }
                                         }
                                     ]
@@ -404,43 +185,12 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 900,
+                                            "x": 600,
                                             "y": 750
-                                        },
-                                        "restore": {}
+                                        }
                                     }
                                 }
                             ]
-                        },
-                        {
-                            "id": 7,
-                            "module": "util:FunctionAggregator2",
-                            "version": 1,
-                            "parameters": {
-                                "fn": "sum",
-                                "feeder": 6
-                            },
-                            "mapper": {
-                                "value": "{{if(6.id; 1; 0)}}"
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 900,
-                                    "y": 300
-                                },
-                                "restore": {
-                                    "extra": {
-                                        "feeder": {
-                                            "label": "Airtable - Search records [6]"
-                                        }
-                                    },
-                                    "parameters": {
-                                        "fn": {
-                                            "label": "SUM"
-                                        }
-                                    }
-                                }
-                            }
                         },
                         {
                             "id": 8,
@@ -449,8 +199,8 @@
                             "mapper": null,
                             "metadata": {
                                 "designer": {
-                                    "x": 1200,
-                                    "y": 300
+                                    "x": 900,
+                                    "y": 0
                                 }
                             },
                             "routes": [
@@ -470,7 +220,7 @@
                                                 "conditions": [
                                                     [
                                                         {
-                                                            "a": "{{ifempty(7.result; 0)}}",
+                                                            "a": "{{length(981.body)}}",
                                                             "b": "10",
                                                             "o": "number:less"
                                                         }
@@ -480,7 +230,7 @@
                                             "mapper": {
                                                 "url": "https://hook.eu1.make.com/__WEBHOOK_LOOP__",
                                                 "method": "post",
-                                                "timeout": "120",
+                                                "timeout": "180",
                                                 "contentType": "json",
                                                 "inputMethod": "jsonString",
                                                 "shareCookies": false,
@@ -492,8 +242,8 @@
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 1500,
-                                                    "y": 150
+                                                    "x": 1200,
+                                                    "y": 0
                                                 },
                                                 "restore": {
                                                     "expect": {
@@ -547,256 +297,7 @@
                                                             "label": "API keyUse a saved API key connection with service URL restrictions."
                                                         }
                                                     }
-                                                },
-                                                "parameters": [
-                                                    {
-                                                        "name": "authenticationType",
-                                                        "type": "select",
-                                                        "label": "Authentication type",
-                                                        "required": true,
-                                                        "validate": {
-                                                            "enum": [
-                                                                "noAuth",
-                                                                "apiKeyConnection",
-                                                                "basicAuthConnection",
-                                                                "oAuth",
-                                                                "apiKey",
-                                                                "basicAuth"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "tlsType",
-                                                        "type": "select",
-                                                        "label": "Transport layer security (TLS)",
-                                                        "validate": {
-                                                            "enum": [
-                                                                "mTls",
-                                                                "tls"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "proxyKeychain",
-                                                        "type": "keychain:proxy",
-                                                        "label": "Proxy"
-                                                    },
-                                                    {
-                                                        "name": "apiKeyAccount",
-                                                        "type": "account:http-v4-apikey",
-                                                        "label": "Connection",
-                                                        "required": true
-                                                    }
-                                                ],
-                                                "expect": [
-                                                    {
-                                                        "name": "url",
-                                                        "type": "url",
-                                                        "label": "URL",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "method",
-                                                        "type": "select",
-                                                        "label": "Method",
-                                                        "required": true,
-                                                        "validate": {
-                                                            "enum": [
-                                                                "get",
-                                                                "head",
-                                                                "post",
-                                                                "put",
-                                                                "patch",
-                                                                "delete",
-                                                                "options"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "headers",
-                                                        "spec": {
-                                                            "name": "value",
-                                                            "spec": [
-                                                                {
-                                                                    "name": "name",
-                                                                    "type": "text",
-                                                                    "label": "Name",
-                                                                    "required": true,
-                                                                    "validate": {
-                                                                        "pattern": "^[-!#$%&'*+.^_`|~0-9A-Za-z]+$"
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "name": "value",
-                                                                    "type": "text",
-                                                                    "label": "Value"
-                                                                }
-                                                            ],
-                                                            "type": "collection",
-                                                            "label": "Header"
-                                                        },
-                                                        "type": "array",
-                                                        "label": "Headers"
-                                                    },
-                                                    {
-                                                        "name": "queryParameters",
-                                                        "spec": {
-                                                            "name": "value",
-                                                            "spec": [
-                                                                {
-                                                                    "name": "name",
-                                                                    "type": "text",
-                                                                    "label": "Name",
-                                                                    "required": true
-                                                                },
-                                                                {
-                                                                    "name": "value",
-                                                                    "type": "text",
-                                                                    "label": "Value"
-                                                                }
-                                                            ],
-                                                            "type": "collection",
-                                                            "label": "Parameter"
-                                                        },
-                                                        "type": "array",
-                                                        "label": "Query parameters"
-                                                    },
-                                                    {
-                                                        "name": "contentType",
-                                                        "type": "select",
-                                                        "label": "Body content type",
-                                                        "validate": {
-                                                            "enum": [
-                                                                "json",
-                                                                "multipart",
-                                                                "urlEncoded",
-                                                                "custom"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "parseResponse",
-                                                        "type": "boolean",
-                                                        "label": "Parse response",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "stopOnHttpError",
-                                                        "type": "boolean",
-                                                        "label": "Return error if HTTP request fails",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "timeout",
-                                                        "type": "uinteger",
-                                                        "label": "Timeout",
-                                                        "validate": {
-                                                            "max": 300,
-                                                            "min": 1
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "allowRedirects",
-                                                        "type": "boolean",
-                                                        "label": "Allow redirects",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "shareCookies",
-                                                        "type": "boolean",
-                                                        "label": "Share cookies with other HTTP modules",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "requestCompressedContent",
-                                                        "type": "boolean",
-                                                        "label": "Request compressed content",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "inputMethod",
-                                                        "type": "select",
-                                                        "label": "Body input method",
-                                                        "required": true,
-                                                        "validate": {
-                                                            "enum": [
-                                                                "dataStructure",
-                                                                "jsonString"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "jsonStringBodyContent",
-                                                        "type": "text",
-                                                        "label": "Body content",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "paginationType",
-                                                        "type": "select",
-                                                        "label": "Pagination type",
-                                                        "validate": {
-                                                            "enum": [
-                                                                "offsetBased",
-                                                                "pageBased",
-                                                                "urlBased",
-                                                                "tokenBased"
-                                                            ]
-                                                        }
-                                                    }
-                                                ],
-                                                "interface": [
-                                                    {
-                                                        "name": "data",
-                                                        "type": "any",
-                                                        "label": "Data"
-                                                    },
-                                                    {
-                                                        "name": "statusCode",
-                                                        "type": "number",
-                                                        "label": "Status Code"
-                                                    },
-                                                    {
-                                                        "name": "headers",
-                                                        "spec": [
-                                                            {
-                                                                "name": "content-length",
-                                                                "type": "text",
-                                                                "label": "Content-Length"
-                                                            },
-                                                            {
-                                                                "name": "content-encoding",
-                                                                "type": "text",
-                                                                "label": "Content-Encoding"
-                                                            },
-                                                            {
-                                                                "name": "content-type",
-                                                                "type": "text",
-                                                                "label": "Content-Type"
-                                                            },
-                                                            {
-                                                                "name": "server",
-                                                                "type": "text",
-                                                                "label": "Server"
-                                                            },
-                                                            {
-                                                                "name": "cache-control",
-                                                                "type": "text",
-                                                                "label": "Cache-Control"
-                                                            },
-                                                            {
-                                                                "name": "set-cookie",
-                                                                "spec": {
-                                                                    "type": "text"
-                                                                },
-                                                                "type": "array",
-                                                                "label": "Set-Cookie"
-                                                            }
-                                                        ],
-                                                        "type": "collection",
-                                                        "label": "Headers"
-                                                    }
-                                                ]
+                                                }
                                             },
                                             "onerror": [
                                                 {
@@ -817,8 +318,8 @@
                                                     },
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1500,
-                                                            "y": 450
+                                                            "x": 1200,
+                                                            "y": 300
                                                         },
                                                         "restore": {
                                                             "expect": {
@@ -841,76 +342,7 @@
                                                                     "label": "Telegram bot connection"
                                                                 }
                                                             }
-                                                        },
-                                                        "parameters": [
-                                                            {
-                                                                "name": "__IMTCONN__",
-                                                                "type": "account:telegram",
-                                                                "label": "Connection",
-                                                                "required": true
-                                                            }
-                                                        ],
-                                                        "expect": [
-                                                            {
-                                                                "name": "chatId",
-                                                                "type": "text",
-                                                                "label": "Chat ID",
-                                                                "required": true
-                                                            },
-                                                            {
-                                                                "name": "text",
-                                                                "type": "text",
-                                                                "label": "Text",
-                                                                "required": true
-                                                            },
-                                                            {
-                                                                "name": "messageThreadId",
-                                                                "type": "number",
-                                                                "label": "Message Thread ID"
-                                                            },
-                                                            {
-                                                                "name": "parseMode",
-                                                                "type": "select",
-                                                                "label": "Parse Mode",
-                                                                "validate": {
-                                                                    "enum": [
-                                                                        "Markdown",
-                                                                        "HTML"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            {
-                                                                "name": "disableNotification",
-                                                                "type": "boolean",
-                                                                "label": "Disable Notifications"
-                                                            },
-                                                            {
-                                                                "name": "disableWebPagePreview",
-                                                                "type": "boolean",
-                                                                "label": "Disable Link Previews"
-                                                            },
-                                                            {
-                                                                "name": "replyToMessageId",
-                                                                "type": "number",
-                                                                "label": "Original Message ID"
-                                                            },
-                                                            {
-                                                                "name": "replyMarkupAssembleType",
-                                                                "type": "select",
-                                                                "label": "Enter/Assemble the Reply Markup Field",
-                                                                "validate": {
-                                                                    "enum": [
-                                                                        "reply_markup_enter",
-                                                                        "reply_markup_assemble"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            {
-                                                                "name": "replyMarkup",
-                                                                "type": "text",
-                                                                "label": "Reply Markup"
-                                                            }
-                                                        ]
+                                                        }
                                                     },
                                                     "onerror": [
                                                         {
@@ -921,10 +353,9 @@
                                                             "mapper": {},
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 1500,
-                                                                    "y": 750
-                                                                },
-                                                                "restore": {}
+                                                                    "x": 1350,
+                                                                    "y": 450
+                                                                }
                                                             }
                                                         }
                                                     ]
@@ -937,10 +368,9 @@
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1800,
-                                                            "y": 450
-                                                        },
-                                                        "restore": {}
+                                                            "x": 1200,
+                                                            "y": 750
+                                                        }
                                                     }
                                                 }
                                             ]
@@ -951,6 +381,18 @@
                                             "version": 1,
                                             "parameters": {
                                                 "__IMTCONN__": "__CONEXION_TELEGRAM__"
+                                            },
+                                            "filter": {
+                                                "name": "Hay algo que contestar",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{ifempty(70.data.acto; \"-\")}}",
+                                                            "b": "NINGUNO",
+                                                            "o": "text:notequal"
+                                                        }
+                                                    ]
+                                                ]
                                             },
                                             "mapper": {
                                                 "text": "{{ifempty(70.data.respuesta; \"Perdona, no puedo atenderte: el Loop ha respondido sin texto. Escríbeme de nuevo en un momento.\")}}",
@@ -963,7 +405,7 @@
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 1800,
+                                                    "x": 1500,
                                                     "y": 0
                                                 },
                                                 "restore": {
@@ -987,76 +429,7 @@
                                                             "label": "Telegram bot connection"
                                                         }
                                                     }
-                                                },
-                                                "parameters": [
-                                                    {
-                                                        "name": "__IMTCONN__",
-                                                        "type": "account:telegram",
-                                                        "label": "Connection",
-                                                        "required": true
-                                                    }
-                                                ],
-                                                "expect": [
-                                                    {
-                                                        "name": "chatId",
-                                                        "type": "text",
-                                                        "label": "Chat ID",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "text",
-                                                        "type": "text",
-                                                        "label": "Text",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "messageThreadId",
-                                                        "type": "number",
-                                                        "label": "Message Thread ID"
-                                                    },
-                                                    {
-                                                        "name": "parseMode",
-                                                        "type": "select",
-                                                        "label": "Parse Mode",
-                                                        "validate": {
-                                                            "enum": [
-                                                                "Markdown",
-                                                                "HTML"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "disableNotification",
-                                                        "type": "boolean",
-                                                        "label": "Disable Notifications"
-                                                    },
-                                                    {
-                                                        "name": "disableWebPagePreview",
-                                                        "type": "boolean",
-                                                        "label": "Disable Link Previews"
-                                                    },
-                                                    {
-                                                        "name": "replyToMessageId",
-                                                        "type": "number",
-                                                        "label": "Original Message ID"
-                                                    },
-                                                    {
-                                                        "name": "replyMarkupAssembleType",
-                                                        "type": "select",
-                                                        "label": "Enter/Assemble the Reply Markup Field",
-                                                        "validate": {
-                                                            "enum": [
-                                                                "reply_markup_enter",
-                                                                "reply_markup_assemble"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "replyMarkup",
-                                                        "type": "text",
-                                                        "label": "Reply Markup"
-                                                    }
-                                                ]
+                                                }
                                             },
                                             "onerror": [
                                                 {
@@ -1067,10 +440,9 @@
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1800,
+                                                            "x": 1500,
                                                             "y": 300
-                                                        },
-                                                        "restore": {}
+                                                        }
                                                     }
                                                 }
                                             ]
@@ -1091,7 +463,7 @@
                                                 "conditions": [
                                                     [
                                                         {
-                                                            "a": "{{ifempty(7.result; 0)}}",
+                                                            "a": "{{length(981.body)}}",
                                                             "b": "10",
                                                             "o": "number:greaterorequal"
                                                         }
@@ -1109,16 +481,8 @@
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 1500,
-                                                    "y": 600
-                                                },
-                                                "setupValidation": {
-                                                    "result": {
-                                                        "valid": true,
-                                                        "fields": []
-                                                    },
-                                                    "version": 1,
-                                                    "configuration": "8f6cdfccc7e2ce4a"
+                                                    "x": 1200,
+                                                    "y": 1050
                                                 },
                                                 "restore": {
                                                     "expect": {
@@ -1141,76 +505,7 @@
                                                             "label": "Telegram bot connection"
                                                         }
                                                     }
-                                                },
-                                                "parameters": [
-                                                    {
-                                                        "name": "__IMTCONN__",
-                                                        "type": "account:telegram",
-                                                        "label": "Connection",
-                                                        "required": true
-                                                    }
-                                                ],
-                                                "expect": [
-                                                    {
-                                                        "name": "chatId",
-                                                        "type": "text",
-                                                        "label": "Chat ID",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "text",
-                                                        "type": "text",
-                                                        "label": "Text",
-                                                        "required": true
-                                                    },
-                                                    {
-                                                        "name": "messageThreadId",
-                                                        "type": "number",
-                                                        "label": "Message Thread ID"
-                                                    },
-                                                    {
-                                                        "name": "parseMode",
-                                                        "type": "select",
-                                                        "label": "Parse Mode",
-                                                        "validate": {
-                                                            "enum": [
-                                                                "Markdown",
-                                                                "HTML"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "disableNotification",
-                                                        "type": "boolean",
-                                                        "label": "Disable Notifications"
-                                                    },
-                                                    {
-                                                        "name": "disableWebPagePreview",
-                                                        "type": "boolean",
-                                                        "label": "Disable Link Previews"
-                                                    },
-                                                    {
-                                                        "name": "replyToMessageId",
-                                                        "type": "number",
-                                                        "label": "Original Message ID"
-                                                    },
-                                                    {
-                                                        "name": "replyMarkupAssembleType",
-                                                        "type": "select",
-                                                        "label": "Enter/Assemble the Reply Markup Field",
-                                                        "validate": {
-                                                            "enum": [
-                                                                "reply_markup_enter",
-                                                                "reply_markup_assemble"
-                                                            ]
-                                                        }
-                                                    },
-                                                    {
-                                                        "name": "replyMarkup",
-                                                        "type": "text",
-                                                        "label": "Reply Markup"
-                                                    }
-                                                ]
+                                                }
                                             },
                                             "onerror": [
                                                 {
@@ -1221,10 +516,9 @@
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1500,
-                                                            "y": 900
-                                                        },
-                                                        "restore": {}
+                                                            "x": 1200,
+                                                            "y": 1350
+                                                        }
                                                     }
                                                 }
                                             ]
@@ -1268,15 +562,7 @@
                             "metadata": {
                                 "designer": {
                                     "x": 600,
-                                    "y": 1200
-                                },
-                                "setupValidation": {
-                                    "result": {
-                                        "valid": true,
-                                        "fields": []
-                                    },
-                                    "version": 1,
-                                    "configuration": "e5a357e0b5c6d9d1"
+                                    "y": 1650
                                 },
                                 "restore": {
                                     "expect": {
@@ -1299,76 +585,7 @@
                                             "label": "Telegram bot connection"
                                         }
                                     }
-                                },
-                                "parameters": [
-                                    {
-                                        "name": "__IMTCONN__",
-                                        "type": "account:telegram",
-                                        "label": "Connection",
-                                        "required": true
-                                    }
-                                ],
-                                "expect": [
-                                    {
-                                        "name": "chatId",
-                                        "type": "text",
-                                        "label": "Chat ID",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "text",
-                                        "type": "text",
-                                        "label": "Text",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "messageThreadId",
-                                        "type": "number",
-                                        "label": "Message Thread ID"
-                                    },
-                                    {
-                                        "name": "parseMode",
-                                        "type": "select",
-                                        "label": "Parse Mode",
-                                        "validate": {
-                                            "enum": [
-                                                "Markdown",
-                                                "HTML"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "disableNotification",
-                                        "type": "boolean",
-                                        "label": "Disable Notifications"
-                                    },
-                                    {
-                                        "name": "disableWebPagePreview",
-                                        "type": "boolean",
-                                        "label": "Disable Link Previews"
-                                    },
-                                    {
-                                        "name": "replyToMessageId",
-                                        "type": "number",
-                                        "label": "Original Message ID"
-                                    },
-                                    {
-                                        "name": "replyMarkupAssembleType",
-                                        "type": "select",
-                                        "label": "Enter/Assemble the Reply Markup Field",
-                                        "validate": {
-                                            "enum": [
-                                                "reply_markup_enter",
-                                                "reply_markup_assemble"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "replyMarkup",
-                                        "type": "text",
-                                        "label": "Reply Markup"
-                                    }
-                                ]
+                                }
                             },
                             "onerror": [
                                 {
@@ -1380,9 +597,8 @@
                                     "metadata": {
                                         "designer": {
                                             "x": 600,
-                                            "y": 1500
-                                        },
-                                        "restore": {}
+                                            "y": 1950
+                                        }
                                     }
                                 }
                             ]
@@ -1416,7 +632,7 @@
                 "moduleIds": [
                     1
                 ],
-                "content": "<p><strong>Webhook de Telegram</strong></p><p>Origen: mensajes de los usuarios en Telegram.</p><p>Destino: este escenario, (1) Gateway.</p>",
+                "content": "<p><strong>Webhook de Telegram</strong></p><p>Origen: mensajes de los usuarios en Telegram.</p><p>Destino: este escenario, (01) Telegram. Llama al (02) Loop y envía al chat lo que contesta.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"

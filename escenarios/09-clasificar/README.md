@@ -21,7 +21,7 @@ Interpreta el mensaje del usuario y redacta la respuesta del agente. En una sola
 
 3. **Extrae los datos del compromiso y redacta la respuesta,** en el papel del agente, que es la que recibe el usuario.
 
-Clasificar no decide si el compromiso se acepta: eso lo hace Comprometer. Lo que sí hace es dar a Gemini todo el contexto que el Loop ha reunido, más los compromisos vigentes con este usuario, para que la clasificación y la respuesta sean coherentes con lo que el agente ya sabe y ya ha prometido.
+Clasificar no decide si el compromiso se acepta: eso lo hace Comprometer, y si lo rechaza, el Loop cambia la respuesta por el motivo. Lo que sí hace Clasificar es dar a Gemini todo el contexto que el Loop ha reunido, más los compromisos vigentes con este usuario, para que la clasificación y la respuesta sean coherentes con lo que el agente ya sabe y ya ha prometido.
 
 ## Entrada
 
@@ -43,7 +43,7 @@ Clasificar no decide si el compromiso se acepta: eso lo hace Comprometer. Lo que
 ```json
 {"acto": "REQUEST", "examen": "…", "curso_accion": "…", "accion": "informar",
  "dia": "2026-11-17", "hora": "09:00", "fin": "", "condicion": "…", "simbolos": "SAN.MC",
- "contenido": "…", "libera": "", "repite": "", "vetado_por": "", "informe": "…", "respuesta": "…"}
+ "contenido": "…", "respuesta": "…"}
 ```
 
 Si falla un paso, responde 500 con `{"error": "Clasificar › <paso> (<servicio>)"}`.
@@ -62,15 +62,15 @@ Si falla un paso, responde 500 con `{"error": "Clasificar › <paso> (<servicio>
 
 ### 1. Webhook
 
-Atiende las llamadas de una en una.
+Recibe el mensaje y el contexto que ha reunido el Loop.
 
 ### 54. Compromisos vigentes (almacén Compromisos, *Search records*)
 
-Busca los compromisos del agente con este chat que no están cumplidos, fallidos, liberados ni caducados. Un compromiso es «con este chat» si su `destinatario` o su `comprometido_con` es el chat. Los ordena por momento y trae como mucho 20. Si no hay ninguno, sigue igualmente.
+Busca los compromisos cuyos `agente` y `chat` son los de la llamada: los que ha pedido el usuario y los que el agente ha decidido por su cuenta en ese chat. Los ordena por momento y trae como mucho 20. Si no hay ninguno, sigue igualmente.
 
 ### 55. Lista de compromisos (agregador de texto)
 
-Una línea por compromiso, con su clave y su línea en notación AGENT0: `<clave> · <linea>`.
+Una línea por compromiso, en notación AGENT0. Gemini los ve para no prometer dos veces lo mismo y para entender a qué se refiere el usuario.
 
 ### 50. Clasificación y respuesta (Gemini 3.8 Flash, salida JSON)
 
@@ -92,6 +92,8 @@ El prompt tiene cinco bloques.
 | cotizar | Consultar precios de valores para sí mismo, sin escribir a nadie. |
 | estudiar | Analizar un evento o un dato económico cuando se publique. |
 | abstenerse | No hacer algo que el interlocutor no quiere (informar o preguntar). |
+
+El bloque dice también el horario de trabajo del agente, laborables de 8:00 a 20:30, y qué pasa con lo que se le pide para otro momento. Así la respuesta promete la fecha que Comprometer va a apuntar.
 
 **`<speech_acts_definitions>`.** Cuándo corresponde cada acto:
 
@@ -115,15 +117,13 @@ El prompt tiene cinco bloques.
 | `condicion` | Comprobable con datos («Inditex por debajo de 50 euros»). |
 | `simbolos` | Tickers de Yahoo Finance separados por comas. |
 | `contenido` | Qué hará el agente, en una frase y con datos. |
-| `libera`, `repite`, `vetado_por` | Claves de compromisos de la lista: los que se liberan, el que ya pide lo mismo y la abstención que lo prohíbe. |
-| `informe` | Lo decidido, en tercera persona, como registro. |
 | `respuesta` | El mensaje que el agente envía ahora: en su personaje, en el idioma del interlocutor, en una o dos frases y sin pasar de 20 palabras, sin inventar recuerdos ni cotizaciones. |
 
 Además, el prompt fija qué campos se rellenan en cada acto:
 
 - `examen`, `curso_accion` y `acto` se rellenan siempre.
-- En INFORM, se rellenan además `informe` y `respuesta`.
-- En REQUEST y UNREQUEST, se rellenan los datos del compromiso, `informe` y `respuesta`.
+- En INFORM, se rellena además `respuesta`.
+- En REQUEST y UNREQUEST, se rellenan además `respuesta` y los datos del compromiso que correspondan.
 - En NINGUNO, todo lo demás va vacío.
 
 **`<context>`.** Todo el contexto que recibe Gemini:
@@ -133,14 +133,14 @@ Además, el prompt fija qué campos se rellenan en cada acto:
 - lo que sabe de sí mismo y del interlocutor (`resumen`);
 - lo que recuerda relacionado con el mensaje (`recuerdos`);
 - la conversación reciente (`mensajes`);
-- los compromisos vigentes con su clave (módulo 55), o «ninguno»;
+- los compromisos vigentes en este chat (módulo 55), o «ninguno»;
 - el mensaje que hay que clasificar.
 
-El módulo tiene fijado un esquema de respuesta JSON con los 15 campos, todos obligatorios y en el orden de la tabla. `acto` está limitado a los cuatro valores posibles. El orden de los campos hace que Gemini examine y razone el curso de acción antes de clasificar y de redactar.
+El módulo tiene fijado un esquema de respuesta JSON con los 11 campos, todos obligatorios y en el orden de la tabla. `acto` está limitado a los cuatro valores posibles. El orden de los campos hace que Gemini examine y razone el curso de acción antes de clasificar y de redactar.
 
 ### 3. Respuesta
 
-Devuelve los 15 campos de Gemini en JSON, escapados.
+Devuelve los 11 campos de Gemini en JSON, escapados.
 
 ## Gestión de errores
 

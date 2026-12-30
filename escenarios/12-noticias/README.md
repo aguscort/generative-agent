@@ -1,6 +1,6 @@
 # 12 · Noticias
 
-**Escenario:** `[Human_proxy]:[Skills] (12/17) | Noticias`
+**Escenario:** `[Human_proxy]:[Skills] (12/20) | Noticias`
 **Blueprint:** [`12-noticias.blueprint.json`](12-noticias.blueprint.json)
 **Disparador:** a petición (*On demand*).
 **Lo lanza:** el [Despertador](../11-despertador), los días laborables a las 5:00.
@@ -108,7 +108,7 @@ Envía el compromiso como una decisión propia del agente:
 | `origen` | `noticias` |
 | `nivel` | 0, porque no nace de otro compromiso. |
 
-Comprometer ajusta el momento al horario de trabajo del agente. Como la prensa se lee a las 5:00, un compromiso para el mismo día queda para las 8:00. También puede rechazarlo, por ejemplo porque ya estaba apuntado o porque el agente tiene 10 pendientes en ese chat. Noticias no usa la respuesta.
+Comprometer ajusta el momento al horario de trabajo del agente. Como la prensa se lee a las 5:00, un compromiso para el mismo día y sin hora queda para las 8:00. También puede rechazarlo, por ejemplo porque ya estaba apuntado o porque el agente tiene 10 pendientes en ese chat. Noticias no usa la respuesta.
 
 ## Gestión de errores
 

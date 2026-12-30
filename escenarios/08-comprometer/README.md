@@ -17,14 +17,16 @@ Es la puerta de entrada al almacén de compromisos. Sigue la idea de AGENT0 (Sho
 
 Las reglas para aceptar un compromiso nuevo, en el orden en que se comprueban:
 
-1. **Capacidad.** El agente sabe hacer esa acción, y el acto la permite.
+1. **Capacidad.** El agente sabe hacer esa acción.
 2. **Contenido.** Está claro qué hay que hacer: hay contenido.
 3. **Destinatario.** Si la acción es escribir al chat, hay un chat real al que escribir (no GLOBAL).
 4. **Cadena.** El nivel es 0, 1 o 2. Un compromiso que nace de otro sube un nivel, y así se cortan las cadenas largas.
 5. **Tope.** El agente no tiene ya 10 compromisos pendientes con ese chat.
-6. **Duplicado.** No tiene ya apuntado uno que pida lo mismo. Lo juzga Gemini por el significado, no por las palabras.
+6. **Duplicado.** No tiene ya apuntado uno que pida lo mismo para el mismo día o con la misma condición. Lo juzga Gemini por el significado, no por las palabras.
 
 Además, el momento se ajusta al horario de trabajo del agente: laborables de 8:00 a 20:30, hora de Madrid.
+
+Aquí nacen todos los compromisos y aquí se liberan. El recorrido completo, hasta que un compromiso termina, está en [ciclo-de-vida-del-compromiso.md](../../docs/ciclo-de-vida-del-compromiso.md).
 
 ## Entrada
 
@@ -33,7 +35,7 @@ Además, el momento se ajusta al horario de trabajo del agente: laborables de 8:
 | `agente` | Nombre del agente. |
 | `chat_id` | Chat al que pertenece el compromiso, o `GLOBAL`. |
 | `acto` | `REQUEST`, `UNREQUEST` o `DECISION`. Por defecto, `DECISION`. |
-| `accion` | `informar`, `preguntar`, `investigar`, `cotizar`, `estudiar`, `abstenerse` o `agendar`. |
+| `accion` | `informar`, `preguntar`, `investigar`, `cotizar`, `estudiar` o `abstenerse`. |
 | `contenido` | Qué hay que hacer, en una frase. |
 | `condicion` | Condición de la que depende, si la hay. |
 | `simbolos` | Tickers de Yahoo Finance separados por comas, si los hay. |
@@ -60,7 +62,7 @@ Si falla un paso, responde 500 con `{"error": "Comprometer › <paso> (<servicio
 
 ## El almacén Compromisos
 
-Cada compromiso es un registro del almacén, con clave generada por Make:
+Cada compromiso es un registro del almacén, con clave generada por Make. Solo están los vigentes: cuando un compromiso termina, se borra, y lo que pasó con él queda en la memoria.
 
 | Campo | Contenido |
 |---|---|
@@ -73,13 +75,14 @@ Cada compromiso es un registro del almacén, con clave generada por Make:
 | `linea` | El compromiso en una línea legible (ver abajo). |
 | `nivel` | Longitud de la cadena. |
 | `origen` | De dónde viene. |
-| `estado` | `pendiente` al darse de alta; `en_curso` mientras Cumplir lo ejecuta. |
-| `intentos` | Veces que Cumplir lo ha intentado. |
+| `estado` | `pendiente` al darse de alta; `en_curso` desde que Cumplir lo reserva y lo envía a Actuar. |
+| `intentos` | Veces que Cumplir lo ha enviado a Actuar sin que se haya completado. |
+| `plan` | El plan de ejecución. Lo escribe Actuar; Comprometer no lo toca. |
 | `creado` | Fecha del alta. |
 | `destinatario` | Chat al que escribir, en las acciones que escriben al chat. |
 | `comprometido_con` | El chat, si es una petición del usuario; `yo`, si es una decisión propia. |
 
-`destinatario` y `comprometido_con` son campos anteriores a `chat`. Se siguen escribiendo porque los registros antiguos solo tienen esos campos y algunos escenarios todavía los leen.
+Los tres campos que identifican a alguien no son lo mismo. `chat` dice en qué conversación vale el compromiso, y es el que se usa para buscarlo. `destinatario` dice a quién se escribe. `comprometido_con` distingue lo que se ha prometido al usuario de lo que el agente ha decidido por su cuenta: solo si se rompe una promesa se avisa.
 
 La `linea` sigue la notación de AGENT0. Se usa para mostrar el compromiso a Gemini y en las respuestas:
 
@@ -104,7 +107,7 @@ Donde `<TIPO>` es `DO` para las tareas propias, `INFORM` para informar, `REQUEST
            ├─ Ruta 1  [Es una liberación]
            │  60 Gemini: compromisos a liberar
            │  61 Router
-           │  ├─ Ruta 1: 62 Iterador → 63 Almacén: borrado  [La línea está en la lista]
+           │  ├─ Ruta 1: 62 Iterador → 1064 Almacén: borrado  [La línea está en la lista]
            │  └─ Ruta 2: 64 Respuesta LIBERADO o NADA
            └─ Ruta 2: 70 Router  [Es un compromiso nuevo]
               ├─ Ruta 1: 71 Respuesta RECHAZADO (tope)  [Ya tiene 10 pendientes con este chat]
@@ -120,7 +123,7 @@ Donde `<TIPO>` es `DO` para las tareas propias, `INFORM` para informar, `REQUEST
 
 ### 1. Webhook
 
-Atiende las llamadas de una en una.
+Recibe el acto y los datos del compromiso.
 
 ### 3. Preparación del compromiso (código JavaScript)
 
@@ -150,7 +153,7 @@ Calcula cuatro respuestas de sí o no, que usa el router 80:
 
 | Variable | Pregunta | Regla |
 |---|---|---|
-| `cm_ok_accion` | ¿Sabe hacerlo? | En un REQUEST valen informar, preguntar, estudiar, investigar, cotizar y abstenerse. En una DECISION valen esas y además agendar. |
+| `cm_ok_accion` | ¿Sabe hacerlo? | La acción es informar, preguntar, estudiar, investigar, cotizar o abstenerse. |
 | `cm_ok_dest` | ¿Hay a quién escribir? | Si la acción es informar, preguntar o abstenerse, tiene que haber destinatario. En otro caso, sí. |
 | `cm_ok_nivel` | ¿La cadena es corta? | El nivel es 0, 1 o 2. |
 | `cm_ok_cont` | ¿Hay contenido? | El contenido no está vacío. |
@@ -175,11 +178,13 @@ Da el primer motivo que falle, en este orden:
 
 ### 6. Compromisos vigentes (almacén, *Search records*)
 
-Busca los compromisos del agente que no están cumplidos, fallidos, liberados ni caducados, ordenados por momento. Como mucho trae 100. Si no hay ninguno, sigue igualmente (`continueWhenNoRes`).
+Busca los compromisos cuyos `agente` y `chat` son los de la llamada, ordenados por momento. Como mucho trae 100. Si no hay ninguno, sigue igualmente (`continueWhenNoRes`).
+
+No hace falta mirar el estado: en el almacén solo hay compromisos vigentes.
 
 ### 50. Compromisos de este chat (agregador de texto)
 
-Junta en un texto, uno por línea, los compromisos cuyo chat coincide con el de la llamada, con el formato `<clave> · <linea>`. El chat de cada compromiso se toma de `chat` o, en los registros antiguos, de `destinatario` o `comprometido_con`. Este texto sirve para tres cosas: el tope, los duplicados y las liberaciones.
+Junta en un texto los compromisos encontrados, uno por línea, con el formato `<clave> · <linea>`. Este texto sirve para tres cosas: el tope, los duplicados y las liberaciones.
 
 ### 7. Router por tipo de llamada
 
@@ -208,27 +213,23 @@ Petición del interlocutor para dejar de hacer algo:
 - contenido: {{contenido}}
 - condición: {{condicion}}
 - valores: {{simbolos}}
+- día: {{dia, o "no lo dice"}}
 </context>
 
 <instructions>
-¿Qué compromisos de <lista_vigentes> quedan anulados por esta petición?
+¿Qué compromisos de <lista_vigentes> quedan anulados por esta petición? Si la petición dice un día, solo los de ese día. En lineas, copia sus líneas tal como aparecen en la lista. Si no hay ninguno, deja la lista vacía.
 </instructions>
-
-<output_format>
-lineas:
-<copia aquí las líneas de esos compromisos tal como aparecen en la lista. Si no hay ninguno, deja este espacio totalmente en blanco>
-</output_format>
 ```
 
 Esquema de respuesta: `{"lineas": [<texto>, …]}`.
 
-### 62 → 63. Borrado de los liberados
+### 62 → 1064. Borrado de los liberados
 
-El iterador 62 recorre las líneas que devuelve Gemini. El módulo 63 borra el compromiso cuya clave es la parte de la línea anterior a `·`.
+El iterador 62 recorre las líneas que devuelve Gemini. El módulo 1064 borra el compromiso cuya clave es la parte de la línea anterior a `·`.
 
 **Filtro: «La línea está en la lista».** Solo se borra si la línea aparece literalmente en el texto del módulo 50. Así, una línea inventada por Gemini nunca borra nada.
 
-Un compromiso liberado se borra, en vez de marcarse, porque deja de importar al sistema.
+Un compromiso liberado se borra, en vez de marcarse, porque deja de importar al sistema. La decisión queda en la memoria: la guarda el Loop con el texto de la respuesta.
 
 ### 64. Respuesta LIBERADO o NADA
 
@@ -247,7 +248,7 @@ if(accion = abstenerse; "no"; if(get(remove(split(50.text; newline); ""); 10); "
 | 1 | Ya tiene 10 pendientes con este chat | La expresión da «si». |
 | 2 | Hay sitio | La expresión da «no». |
 
-Las abstenciones no cuentan para el tope.
+Una abstención se acepta aunque ya haya diez. Las que ya están apuntadas sí ocupan sitio en la lista.
 
 ### 71. Respuesta RECHAZADO (tope)
 
@@ -277,12 +278,9 @@ Nuevo compromiso recibido:
 </context>
 
 <instructions>
-¿Hay en <lista_vigentes> un compromiso que ya pide lo mismo que el nuevo, aunque esté dicho de otra forma? Es el mismo si coinciden la acción, a quién va dirigida, lo que hay que hacer y la condición o los valores de los que depende.
+¿Hay en <lista_vigentes> un compromiso que ya pide lo mismo que el nuevo, aunque esté dicho de otra forma? Es el mismo si coinciden la acción, a quién va dirigida, lo que hay que hacer y la condición o los valores de los que depende. Sin condición, además tiene que ser para el mismo día: lo mismo para dos días distintos son dos compromisos. Con condición, el día no cuenta.
+En duplicado, copia su línea tal como aparece en la lista. Solo puede haber uno. Si no lo hay, déjalo vacío.
 </instructions>
-
-<output_format>
-duplicado: <si lo hay, copia aquí su línea tal como aparece en la lista. Solo puede haber uno. Si no lo hay, déjalo totalmente en blanco>
-</output_format>
 ```
 
 Esquema de respuesta: `{"duplicado": <texto>}`.
@@ -313,7 +311,7 @@ Monta el texto a partir de la línea, el momento, el aplazamiento, la condición
 | 3 | 903 → 1003 | `Comprometer › preparación del compromiso (código)` |
 | 6 | 906 → 1006 | `Comprometer › lectura de los compromisos (almacén Compromisos)` |
 | 60 | 960 → 1060 | `Comprometer › compromisos a liberar (Gemini)` |
-| 63 | 963 → 1063 | `Comprometer › liberación de compromisos (almacén Compromisos)` |
+| 1064 | 1065 → 1066 | `Comprometer › liberación de compromisos (almacén Compromisos)` |
 | 43 | 943 → 1043 | `Comprometer › comprobación de duplicados (Gemini)` |
 | 33 | 933 → 1033 | `Comprometer › alta del compromiso (almacén Compromisos)` |
 | 81, 64, 71, 34, 35 | 981, 964, 971, 934, 935 | Solo Commit. |
@@ -325,7 +323,7 @@ En todos los casos con cuerpo, el manejador responde 500 con ese cuerpo y hace C
 | Marcador | Qué poner |
 |---|---|
 | `__HOOK_COMPROMETER__` | Un webhook nuevo. Su URL es `__WEBHOOK_COMPROMETER__` en los escenarios que lo llaman. |
-| `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 6, 63 y 33), con los campos descritos arriba. |
+| `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 6, 1064 y 33), con los campos descritos arriba. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 60 y 43). |
 
 Después de importar hay que fijar la programación en *Immediately*.

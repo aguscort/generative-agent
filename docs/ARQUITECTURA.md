@@ -31,7 +31,7 @@ A continuación se reescribe la arquitectura del agente integrando las bases te�
 
 ### 3\. **Módulo de Planificación y Gestión de Compromisos (** **Task Planning** **)**
 
-* **Diseño actual**: Sigue el principio de que **«planificar es comprometerse»**, derivado de la *Agent-Oriented Programming* (Shoham, 1993)[10]. Clasifica los mensajes entrantes en actos de habla (`REQUEST`, `UNREQUEST`, `INFORM`, `NINGUNO`) y registra compromisos rígidos con metadatos explícitos (acción, fecha/hora, fin, condición, símbolos y vetos)[10].
+* **Diseño actual**: Sigue el principio de que **«planificar es comprometerse»**, derivado de la *Agent-Oriented Programming* (Shoham, 1993)[10]. Clasifica los mensajes entrantes en actos de habla (`REQUEST`, `UNREQUEST`, `INFORM`, `NINGUNO`) y registra compromisos rígidos con metadatos explícitos (acción, fecha/hora, fin, condición y símbolos)[10].
 * **Fundamentación teórica**: El marco estándar de planificación exige desacoplar formalmente el **Planificador de Tareas** (*Task Planner*), el **Ejecutor del Plan** (*Plan Executor*) y el **Entorno**[8]. La literatura clasifica la planificación en cinco direcciones estratégicas[39][40]:
 
 ```
@@ -71,7 +71,7 @@ Task Decomposition   Multi-Plan      External Planners      Reflection &amp;    
 
 ### 5\. **Orquestación y Arquitectura Multi-Agente (** **Multi-Agent Systems** **)**
 
-* **Diseño actual**: SISTEMA Monolítico/Centralizado basado en 18 escenarios de Make.com organizados de forma secuencial mediante *webhooks*[11][59].
+* **Diseño actual**: SISTEMA Monolítico/Centralizado basado en 20 escenarios de Make.com organizados de forma secuencial mediante *webhooks*[11][59].
 * **Fundamentación teórica**: Los sistemas multi-agente basados en LLM se estructuran según cuatro patrones de comunicación: *Jerárquico/Layered*, *Descentralizado*, *Centralizado* y *Pool de Mensajes Compartido* (*Shared Message Pool*)[59].
 
 ```

@@ -42,7 +42,7 @@ Así la memoria no crece sin límite, y no se pierde nada que sostenga una concl
 
 ### 1. Webhook
 
-Recibe el agente. Atiende las llamadas de una en una.
+Recibe el agente.
 
 ### 1007. Olvido (Supabase, *Make an API Call*)
 

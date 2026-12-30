@@ -50,7 +50,7 @@ erDiagram
 | `ultimo_acceso` | timestamptz | sí | ahora | Última vez que Recuperar la devolvió. De aquí sale la recencia |
 | `plan_ubicacion`, `plan_inicio`, `plan_duracion_min` | text, timestamptz, integer | no | | Datos de un plan. Hoy no las escribe ningún escenario; conservan lo que tenían 174 recuerdos |
 
-**Tipos de recuerdo.** Los escenarios escriben tres: `observacion` (lo que pasa en un chat, y los errores), `reflexion` (las conclusiones del agente) y `conocimiento` (lo que averigua). En los datos hay además recuerdos antiguos de tipo `plan`, `evento` y `compromiso`.
+**Tipos de recuerdo.** Los escenarios publicados escriben dos: `observacion` (lo que pasa en un chat, y los errores) y `reflexion` (las conclusiones del agente). La ejecución, que está en construcción, escribe un tercero, `conocimiento` (lo que averigua). En los datos hay además recuerdos antiguos de tipo `plan`, `evento` y `compromiso`.
 
 **Recuerdos sin importancia ni vector.** Son los que no pasan por Escribir: los registros de error que un escenario guarda directamente y la nota que deja Olvidar. Compiten en la búsqueda con importancia y relevancia cero, y Olvidar nunca los borra.
 
@@ -85,7 +85,7 @@ Devuelve los recuerdos que mejor responden a una o varias consultas.
 | `p_agente`, `p_chat_id` | | De quién y de qué chat. Siempre se añaden los recuerdos de `GLOBAL` |
 | `p_consultas` | | Lista de vectores, uno por consulta: `[[768 números], …]` |
 | `p_k` | 10 | Cuántos recuerdos devolver por consulta |
-| `p_marcar` | `true` | Si anota el acceso de los recuerdos devueltos |
+| `p_marcar` | `true` | Si anota el acceso de los recuerdos devueltos. Resumen pide que no, para que rehacer el resumen no cuente como un uso |
 | `p_ahora` | ahora | Momento desde el que se mide la recencia. Sirve para las pruebas |
 | `p_recientes`, `p_importantes` | 300 y 1.000 | Cuántos candidatos se consideran de cada grupo |
 
@@ -154,14 +154,14 @@ Make se conecta con el módulo oficial de Supabase. Para escribir una fila nueva
 | Reflexionar | 974, 975 | `POST /rest/v1/rpc/marcar_reflejadas` |
 | Olvidar | 1007 | `POST /rest/v1/rpc/olvidar` |
 | Despertador | 1120 | `GET /rest/v1/memory_stream`: chats con observaciones sin reflejar |
-| Interpelar | 908, 909 | `GET /rest/v1/memory_stream`: preguntas del agente en los últimos 30 minutos y en el día |
-| Despertador, Noticias, Cumplir, Actuar, Observar, Refinar | 1118 y 1119, 1113 y 1114, 1205, 1141, 1017, 1015 | *Create a Row* con un registro de error |
+| Despertador, Noticias, Cumplir | 1118 y 1119, 1113 y 1114, 1205, 1221 y 1222 | *Create a Row* con un registro de error |
 
 El cuerpo de la llamada a `recuperar`:
 
 ```
 {"p_agente": "{{escapeJSON(1.agente)}}", "p_chat_id": "{{escapeJSON(1.chat_id)}}",
- "p_consultas": [{{10.text}}], "p_k": {{ifempty(1.k; 10)}}}
+ "p_consultas": [{{10.text}}], "p_k": {{ifempty(1.k; 10)}},
+ "p_marcar": {{if(1.marcar = "no"; "false"; "true")}}}
 ```
 
 ### Reglas para no tropezar

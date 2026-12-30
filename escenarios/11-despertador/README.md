@@ -2,7 +2,7 @@
 
 **Escenario:** `[Human_proxy]:[03-Planning] (11/20) | Despertador`
 **Blueprint:** [`11-despertador.blueprint.json`](11-despertador.blueprint.json)
-**Disparador:** programado. Según su nota, cada día a las 5:00.
+**Disparador:** programado. Cada día a las 5:00.
 
 ## Función
 
@@ -52,7 +52,7 @@ Junta el `agente` de cada registro, uno por línea.
 
 ### 117. Noticias (Make, *Run a scenario*)
 
-Lanza el escenario Noticias sin esperar a que termine.
+Lanza el escenario Noticias sin esperar a que termine. Noticias tiene que estar activo y con la programación *On demand*.
 
 ### 3 y 4. Iteradores de agentes
 
@@ -111,6 +111,7 @@ Si falla también el registro del error, ese segundo fallo tiene su propio Ignor
 | `__ALMACEN_CACHE__` | El almacén Caché. |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 1118, 1119 y 1120). |
 | `__CONEXION_MAKE__` | La conexión con Make que lanza Noticias (módulo 117). |
+| `__ID_ESCENARIO_NOTICIAS__` | El escenario Noticias. Se elige en la lista del módulo 117, así que Noticias tiene que estar importado antes. |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
 | `__WEBHOOK_REFLEXIONAR__`, `__WEBHOOK_OLVIDAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. |
 

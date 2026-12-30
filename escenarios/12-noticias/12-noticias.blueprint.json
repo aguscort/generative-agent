@@ -1,5 +1,5 @@
 {
-    "name": "[Human_proxy]:[Skills] (12/17) | Noticias",
+    "name": "[Human_proxy]:[Skills] (12/20) | Noticias",
     "flow": [
         {
             "id": 1,
@@ -17,7 +17,7 @@
             "metadata": {
                 "designer": {
                     "x": 0,
-                    "y": 600
+                    "y": 0
                 }
             }
         },
@@ -35,7 +35,7 @@
             "metadata": {
                 "designer": {
                     "x": 300,
-                    "y": 600
+                    "y": 0
                 }
             }
         },
@@ -71,7 +71,7 @@
             "metadata": {
                 "designer": {
                     "x": 600,
-                    "y": 600
+                    "y": 0
                 }
             },
             "onerror": [
@@ -93,8 +93,8 @@
                     },
                     "metadata": {
                         "designer": {
-                            "x": 900,
-                            "y": 900
+                            "x": 600,
+                            "y": 300
                         }
                     },
                     "onerror": [
@@ -106,8 +106,8 @@
                             "mapper": {},
                             "metadata": {
                                 "designer": {
-                                    "x": 900,
-                                    "y": 1200
+                                    "x": 750,
+                                    "y": 450
                                 }
                             }
                         }
@@ -121,8 +121,8 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 1200,
-                            "y": 900
+                            "x": 600,
+                            "y": 750
                         }
                     }
                 }
@@ -153,7 +153,7 @@
             "metadata": {
                 "designer": {
                     "x": 900,
-                    "y": 600
+                    "y": 0
                 }
             },
             "onerror": [
@@ -181,8 +181,8 @@
                     },
                     "metadata": {
                         "designer": {
-                            "x": 1200,
-                            "y": 900
+                            "x": 900,
+                            "y": 300
                         },
                         "restore": {
                             "expect": {
@@ -247,8 +247,8 @@
                             "mapper": {},
                             "metadata": {
                                 "designer": {
-                                    "x": 1200,
-                                    "y": 1200
+                                    "x": 1050,
+                                    "y": 450
                                 }
                             }
                         }
@@ -262,8 +262,8 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 1500,
-                            "y": 900
+                            "x": 900,
+                            "y": 750
                         }
                     }
                 }
@@ -306,7 +306,7 @@
             "metadata": {
                 "designer": {
                     "x": 1200,
-                    "y": 600
+                    "y": 0
                 }
             },
             "onerror": [
@@ -334,8 +334,8 @@
                     },
                     "metadata": {
                         "designer": {
-                            "x": 1500,
-                            "y": 900
+                            "x": 1200,
+                            "y": 300
                         },
                         "restore": {
                             "expect": {
@@ -400,8 +400,8 @@
                             "mapper": {},
                             "metadata": {
                                 "designer": {
-                                    "x": 1500,
-                                    "y": 1200
+                                    "x": 1350,
+                                    "y": 450
                                 }
                             }
                         }
@@ -415,8 +415,8 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 1800,
-                            "y": 900
+                            "x": 1200,
+                            "y": 750
                         }
                     }
                 }
@@ -435,7 +435,7 @@
             "metadata": {
                 "designer": {
                     "x": 1500,
-                    "y": 600
+                    "y": 0
                 }
             },
             "onerror": [
@@ -463,8 +463,8 @@
                     },
                     "metadata": {
                         "designer": {
-                            "x": 1800,
-                            "y": 900
+                            "x": 1500,
+                            "y": 300
                         },
                         "restore": {
                             "expect": {
@@ -529,8 +529,8 @@
                             "mapper": {},
                             "metadata": {
                                 "designer": {
-                                    "x": 1800,
-                                    "y": 1200
+                                    "x": 1650,
+                                    "y": 450
                                 }
                             }
                         }
@@ -544,8 +544,8 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 2100,
-                            "y": 900
+                            "x": 1500,
+                            "y": 750
                         }
                     }
                 }
@@ -562,7 +562,7 @@
             "metadata": {
                 "designer": {
                     "x": 1800,
-                    "y": 600
+                    "y": 0
                 }
             }
         },
@@ -606,7 +606,7 @@
             "metadata": {
                 "designer": {
                     "x": 2100,
-                    "y": 600
+                    "y": 0
                 },
                 "restore": {
                     "parameters": {
@@ -645,8 +645,8 @@
                     },
                     "metadata": {
                         "designer": {
-                            "x": 2400,
-                            "y": 900
+                            "x": 2100,
+                            "y": 300
                         }
                     },
                     "onerror": [
@@ -658,8 +658,8 @@
                             "mapper": {},
                             "metadata": {
                                 "designer": {
-                                    "x": 2400,
-                                    "y": 1200
+                                    "x": 2250,
+                                    "y": 450
                                 }
                             }
                         }
@@ -673,8 +673,8 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 2700,
-                            "y": 900
+                            "x": 2100,
+                            "y": 750
                         }
                     }
                 }
@@ -705,17 +705,7 @@
                 "moduleIds": [
                     1
                 ],
-                "content": "<p><strong>Noticias</strong></p><p>Lo lanza el Despertador los días laborables a las 5:00. Lee en Google News los titulares económicos del último día que aún no ha leído, como mucho 20 por ejecución, del más antiguo al más reciente.</p>",
-                "isFilterNote": false,
-                "metadata": {
-                    "color": "#9138FE"
-                }
-            },
-            {
-                "moduleIds": [
-                    8
-                ],
-                "content": "<h2>Compromisos</h2><p>Para cada chat, Gemini elige como máximo 3 titulares según la cartera y lo que Borja sabe de su interlocutor, y de cada uno saca un compromiso: escribirle, adquirir conocimiento o actuar más adelante. Puede no sacar ninguno.</p>",
+                "content": "<p><strong>Lanzamiento de escenario</strong></p><p>Origen: (11) Despertador, módulo 117, los laborables a las 5:00.</p><p>Destino: este escenario, (12) Noticias. Lee en Google News los titulares económicos que aún no ha leído, 20 como mucho, y de ellos saca compromisos.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
@@ -725,7 +715,7 @@
                 "moduleIds": [
                     11
                 ],
-                "content": "<h2>Alta</h2><p>Envía cada compromiso a Comprometer, que decide si lo acepta. Noticias no lo cumple ni guarda nada en la memoria.</p>",
+                "content": "<p><strong>Llamada a webhook</strong></p><p>Origen: (12) Noticias, módulo 11.</p><p>Destino: (08) Comprometer.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"

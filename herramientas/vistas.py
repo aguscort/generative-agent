@@ -4,7 +4,7 @@ Uso:  python3 herramientas/vistas.py [raíz del repositorio]
 
 Genera:
   assets/escenarios/<escenario>.png   el flujo de cada escenario (módulos, rutas, filtros y manejadores de error)
-  assets/mapa.png                     qué escenario llama a cuál, sacado de las URL de los módulos HTTP
+  assets/mapa.png                     qué escenario llama a cuál, sacado de los módulos HTTP y de los que lanzan escenarios
 
 Solo usa la biblioteca estándar de Python para escribir los SVG; para pasarlos a PNG necesita
 rsvg-convert (librsvg: `brew install librsvg` en Mac, `apt install librsvg2-bin` en Linux).
@@ -22,10 +22,11 @@ FAMILIAS = {
     "webhook":  ("Webhook", "#E5484D"),
     "http":     ("HTTP → otro escenario", "#3E63DD"),
     "telegram": ("Telegram", "#229ED9"),
-    "airtable": ("Airtable", "#FCB400"),
+    "make":     ("Make → otro escenario", "#6D28D9"),
+    "supabase": ("Supabase", "#3ECF8E"),
     "gemini":   ("Gemini", "#8E4EC6"),
     "almacen":  ("Almacén de datos", "#12A594"),
-    "flujo":    ("Control de flujo", "#30A46C"),
+    "flujo":    ("Control de flujo", "#5B8C2A"),
     "util":     ("Herramientas", "#687076"),
     "codigo":   ("Código", "#1B1B1F"),
     "json":     ("JSON", "#8D8D86"),
@@ -39,7 +40,7 @@ def familia(tipo):
     app, _, accion = tipo.partition(":")
     if app == "gateway": return "webhook"
     if app == "http": return "http"
-    if app in ("telegram", "airtable", "json", "rss"): return app
+    if app in ("telegram", "supabase", "make", "json", "rss"): return app
     if app.startswith("gemini"): return "gemini"
     if app == "datastore": return "almacen"
     if app == "builtin": return "flujo"
@@ -50,20 +51,20 @@ def familia(tipo):
 
 def etiqueta(m):
     tipo = m["module"]; app, _, accion = tipo.partition(":")
-    if app == "http":
+    if app in ("http", "make"):
         destino = webhook_de(m)
-        return f"→ {destino}" if destino else "HTTP"
+        return f"→ {destino}" if destino else {"http": "HTTP", "make": "Make"}[app]
     return {
         "gateway:CustomWebHook": "Webhook", "gateway:WebhookRespond": "Respuesta",
         "builtin:BasicRouter": "Router", "builtin:BasicFeeder": "Iterador", "builtin:BasicAggregator": "Agregador",
         "builtin:Commit": "Commit", "util:TextAggregator": "Agregador", "util:FunctionAggregator2": "Agregador",
         "util:SetVariables": "Variables", "code:ExecuteCode": "Código", "json:ParseJSON": "JSON",
         "gemini-ai:generateEmbeddings": "Embedding",
-    }.get(tipo, {"telegram": "Telegram", "airtable": "Airtable", "datastore": "Almacén", "gemini-ai": "Gemini", "rss": "RSS"}.get(app, app))
+    }.get(tipo, {"telegram": "Telegram", "supabase": "Supabase", "datastore": "Almacén", "gemini-ai": "Gemini", "rss": "RSS"}.get(app, app))
 
 
 def webhook_de(m):
-    t = re.search(r"__WEBHOOK_([A-Z0-9_]+)__", json.dumps(m.get("mapper", {}), ensure_ascii=False))
+    t = re.search(r"__(?:WEBHOOK|ID_ESCENARIO)_([A-Z0-9_]+)__", json.dumps(m.get("mapper", {}), ensure_ascii=False))
     return t.group(1).replace("_", " ").title() if t else None
 
 
@@ -101,7 +102,7 @@ def leer(raiz):
                 cuando = f"Lo lanza el {disparo}"
         escenarios.append(dict(carpeta=carpeta.name, cuando=cuando, num=num.strip(), nombre=re.sub(r"\s*\(.*\)$", "", nombre).strip(),
                                grupo=grupo, bp=bp, hook=hook.group(1) if hook else None, disparo=disparo,
-                               llama=sorted(set(re.findall(r"__WEBHOOK_([A-Z0-9_]+)__", crudo)))))
+                               llama=sorted(set(re.findall(r"__(?:WEBHOOK|ID_ESCENARIO)_([A-Z0-9_]+)__", crudo)))))
     return escenarios
 
 
@@ -238,7 +239,7 @@ def cruces(orden_a, orden_b, aristas):
 
 def svg_mapa(escenarios):
     from itertools import permutations
-    por_hook = {e["hook"]: e for e in escenarios if e["hook"]}
+    por_hook = {e["hook"] or e["carpeta"].partition("-")[2].upper(): e for e in escenarios}
     nodos = {e["carpeta"]: dict(e, externo=False) for e in escenarios}
     aristas = []
     for e in escenarios:
@@ -312,7 +313,7 @@ def svg_mapa(escenarios):
            f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>',
            f'<rect x="{M}" y="{M}" width="{W - 2 * M}" height="{H - 2 * M}" fill="none" stroke="{TINTA}" stroke-width="1.4"/>',
            f'<text x="{M + 34}" y="{M + 58}" font-size="30" font-weight="700" fill="{TINTA}">Quién llama a quién</text>',
-           f'<text x="{M + 34}" y="{M + 86}" font-size="15" fill="{GRIS}">Cada flecha es un módulo HTTP que llama al webhook de otro escenario, sacada de los blueprints.</text>',
+           f'<text x="{M + 34}" y="{M + 86}" font-size="15" fill="{GRIS}">Cada flecha es una llamada de un escenario a otro, sacada de los blueprints.</text>',
            '<defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
            f'<path d="M0,0 L10,5 L0,10 z" fill="{TINTA}"/></marker></defs>']
     for (a, b), paso in cadenas.items():
@@ -331,7 +332,7 @@ def svg_mapa(escenarios):
         out.append(f'<path d="{d}" fill="none" stroke="{GRIS if externo else TINTA}" stroke-width="1.6" {estilo}'
                    f'stroke-opacity="0.8" marker-end="url(#f)"/>')
     for k, n in nodos.items():
-        if n["externo"] or n["disparo"] == "Webhook": continue
+        if n["externo"] or n["disparo"] == "Webhook" or any(b == k for _, b in aristas): continue
         x, y = pos[k]
         texto = "Usuario de Telegram" if n["disparo"] == "Telegram" else (n.get("cuando") or "Programado")
         out.append(f'<path d="M{x - bw / 2 - 74},{y} L{x - bw / 2 - 6},{y}" stroke="{TINTA}" stroke-width="1.6" marker-end="url(#f)"/>')
