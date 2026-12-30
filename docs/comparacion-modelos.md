@@ -238,11 +238,13 @@ No se ha probado a Gemini con el razonamiento limitado, ni a Haiku y Luna con un
 
 ## Las opciones
 
-La propuesta es empezar por contestar antes de guardar. Quita unos 11 segundos de los 21 de un mensaje normal, no toca la calidad y sirve con cualquier modelo.
+La propuesta era empezar por contestar antes de guardar. Quita unos 11 segundos de los 21 de un mensaje normal, no toca la calidad y sirve con cualquier modelo.
+
+> **Aplicado el 30 de diciembre de 2026, después de esta prueba.** Borja contesta ya antes de guardar. En cuatro mensajes de prueba, con Gemini, la respuesta tardó entre 8 y 24 segundos, y el guardado, que dura entre 8 y 14 segundos más, dejó de contar en la espera. El caso de 8 segundos es el de un mensaje normal, con el resumen ya hecho; el de 24, el de un encargo que además tuvo que rehacerlo.
 
 | Opción | Espera del modelo | Coste de 1.000 mensajes | Qué se gana | Qué se arriesga |
 | --- | --- | --- | --- | --- |
-| Dejarlo como está | 16,6 s | 14,21 $ | La mejor calidad y el personaje | La espera actual |
+| Como estaba en la prueba | 16,6 s | 14,21 $ | La mejor calidad y el personaje | La espera actual |
 | Gemini, contestando antes de guardar | 9,9 s | 14,21 $ | La misma calidad con mucha menos espera | Si falla el guardado, la respuesta ya ha salido y no te enteras en el momento |
 | Haiku pone las notas y Gemini contesta | 11,7 s | 10,64 $ | Menos espera, y el personaje se mantiene | Hay que ajustar la escala de importancia y mantener dos proveedores |
 | Gemini con menos razonamiento | Sin medir | Entre 5 y 14 $ | Menos espera y menos coste con el mismo proveedor | No se sabe cuánta calidad pierde |
@@ -253,7 +255,7 @@ La propuesta es empezar por contestar antes de guardar. Quita unos 11 segundos d
 
 Si Borja contesta antes de guardar, las notas de importancia dejan de hacerte esperar, y solo cuenta lo que tarde en clasificar. Con Gemini, el mensaje de prueba habría salido en unos 10 segundos en lugar de 21, sin contar el resumen.
 
-El riesgo se puede reducir: si el guardado falla, Borja puede avisarte después por Telegram. En los encargos, la decisión de aceptar o rechazar seguiría haciéndose antes de contestar.
+El riesgo se reduce con un aviso: si el guardado falla, Borja te lo dice después por Telegram. En los encargos, la decisión de aceptar o rechazar se sigue haciendo antes de contestar.
 
 ### El segundo paso
 
@@ -261,7 +263,7 @@ Después conviene medir a Gemini con el razonamiento limitado, con estos mismos 
 
 ### Lo que falta por decidir
 
-Cuántos segundos de espera son aceptables en Telegram. Cuánto importa que Borja suene a Borja, frente a que conteste rápido. Y si se acepta que conteste antes de haber guardado.
+Cuántos segundos de espera son aceptables en Telegram. Y cuánto importa que Borja suene a Borja, frente a que conteste rápido.
 
 ## Anexo A. Las 20 notas de importancia
 

@@ -5,7 +5,7 @@ Si eres Claude y el usuario te pidió desplegar este agente, haz esto. Funciona 
 Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en Make, Supabase y Telegram, porque son sus cuentas. Guíale paso a paso y espera a que te confirme cada uno antes de seguir. No le pidas contraseñas, tokens ni claves de API: esos los pone él en las conexiones de Make.
 
 > [!WARNING]
-> Los blueprints publicados, y las imágenes que se dibujan a partir de ellos, son todavía anteriores al cambio de la memoria a Supabase. La documentación ya describe la versión nueva. Hasta que se actualicen, los módulos de memoria de Telegram, Escribir, Reflexionar, Recuperar, Olvidar, Cumplir y Despertador no coinciden con su ficha, y con estos blueprints no se puede desplegar la versión con Supabase. Díselo al usuario antes de empezar.
+> Los blueprints publicados, y las imágenes que se dibujan a partir de ellos, son todavía anteriores al cambio de la memoria a Supabase. La documentación ya describe la versión nueva. Hasta que se actualicen, los módulos de Telegram, el Loop, Escribir, Reflexionar, Recuperar, Olvidar, Cumplir y Despertador no coinciden con su ficha, y con estos blueprints no se puede desplegar la versión con Supabase. Díselo al usuario antes de empezar.
 
 1. Clona el repositorio en una carpeta temporal:
    - Mac / Linux: `git clone --depth 1 https://github.com/aguscort/generative-agent /tmp/generative-agent`
