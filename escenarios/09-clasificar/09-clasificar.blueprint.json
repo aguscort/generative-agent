@@ -122,6 +122,70 @@
             }
         },
         {
+            "id": 956,
+            "module": "supabase:makeAnApiCall",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": "__CONEXION_SUPABASE__"
+            },
+            "mapper": {
+                "qs": [],
+                "url": "/rest/v1/rpc/catalogo_leer",
+                "body": "{}",
+                "method": "POST",
+                "headers": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ]
+            },
+            "metadata": {
+                "designer": {
+                    "x": 900,
+                    "y": 0,
+                    "name": "Leer lo que sabe hacer"
+                }
+            },
+            "onerror": [
+                {
+                    "id": 958,
+                    "module": "gateway:WebhookRespond",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {
+                        "body": "{\"error\": \"Clasificar › lectura de lo que sabe hacer (Supabase)\"}",
+                        "status": "500",
+                        "headers": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ]
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 900,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 960,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 900,
+                            "y": 600
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "id": 50,
             "module": "gemini-ai:createACompletionGeminiPro",
             "version": 1,
@@ -135,7 +199,7 @@
                         "role": "user",
                         "parts": [
                             {
-                                "text": "<task_instructions>\nLee el mensaje que el interlocutor acaba de enviar a {{1.agente}} y decide qué curso de acción debe seguir {{1.agente}} y qué acto de habla es, según el modelo de compromisos de Shoham.\n\nPrimero examina el mensaje: qué dice el interlocutor, qué quiere o necesita, a qué se refiere en la conversación reciente y qué datos concretos aporta. Después propón el curso de acción de {{1.agente}} y clasifícalo en uno de los actos siguientes.\n</task_instructions>\n\n<agent_capabilities>\n{{1.agente}} solo puede comprometerse a estas acciones:\n- informar: escribir más adelante al interlocutor por iniciativa propia, por ejemplo para avisarle de algo o darle un dato, con cotizaciones si hacen falta;\n- preguntar: hacerle más adelante una pregunta;\n- investigar: buscar información sobre un tema;\n- cotizar: consultar precios de valores para sí mismo, sin escribir a nadie;\n- estudiar: analizar un evento o un dato económico cuando se publique;\n- abstenerse: no hacer algo que el interlocutor no quiere (informar o preguntar).\n\n{{1.agente}} trabaja los laborables de 8:00 a 20:30. Lo que le pidan para otro momento lo hará el siguiente laborable a las 8:00, o ese mismo día a las 8:00 si se lo piden para antes de esa hora.\n</agent_capabilities>\n\n<speech_acts_definitions>\nActos posibles:\n- REQUEST: el curso de acción es comprometerse a una de esas acciones más adelante, a una hora, en una fecha o cuando se cumpla una condición, porque el interlocutor se lo pide o acepta algo que {{1.agente}} le ofreció en su último mensaje. Si el interlocutor le pide que no le escriba o no le pregunte por algo, el compromiso es abstenerse.\n- UNREQUEST: el curso de acción es dejar de ocuparse de algo, porque el interlocutor le libera de lo que le había pedido («ya no hace falta que me avises», «olvida lo de Inditex») o retira una prohibición anterior; en ese caso la acción es abstenerse.\n- INFORM: el curso de acción es contestar ahora y nada más, porque el interlocutor le comunica un hecho, le saluda, le comenta algo, le hace una pregunta que puede contestar en este mismo momento o le pide algo que no está entre las acciones a las que puede comprometerse, y entonces {{1.agente}} le dice que no puede.\n- NINGUNO: el curso de acción es no hacer nada, ni siquiera contestar.\n</speech_acts_definitions>\n\n<field_definitions>\nCampos:\n- examen: el examen del mensaje, en dos o tres frases: qué dice, qué quiere o necesita el interlocutor y qué datos aporta.\n- curso_accion: lo que {{1.agente}} debe hacer ante este mensaje, descrito con libertad y con los datos concretos que haya: qué haría, cuándo y por qué.\n- acto: el acto que corresponde a ese curso de acción.\n- accion: una de las acciones anteriores; en UNREQUEST, vacía si le libera de todo.\n- dia (AAAA-MM-DD) y hora (HH:mm), en hora de Madrid; vacíos si es para ahora o no se dice.\n- fin (AAAA-MM-DD): hasta cuándo vale el encargo si el interlocutor lo dice; si no, vacío.\n- condicion: la condición de la que depende, escrita de forma que se pueda comprobar con datos (por ejemplo «Inditex por debajo de 50 euros»); si no hay, vacía.\n- simbolos: símbolos de Yahoo Finance de los valores implicados, separados por comas (por ejemplo ITX.MC, SAN.MC, ^IBEX); si no hay, vacío.\n- contenido: qué hará {{1.agente}}, en una frase y con los datos concretos que haya en la conversación; en abstenerse, solo la acción de la que se abstiene (informar o preguntar); en UNREQUEST, de qué le libera.\n- respuesta: el mensaje que {{1.agente}} envía ahora al interlocutor, conforme a curso_accion; en REQUEST, a qué se compromete, cuándo y con qué condición; en UNREQUEST, de qué deja de ocuparse.\n\nEn una abstención sobre valores concretos, pon sus símbolos; sobre un tema sin valores, escribe el tema en condicion; si es sobre todo, deja ambos vacíos.\n\nPara escribir respuesta, eres {{1.agente}} hablando por Telegram: mantente en tu personaje, responde en el idioma del interlocutor, en una o dos frases y sin pasar de 20 palabras, y no inventes recuerdos, precios ni cotizaciones que no aparezcan en la información que tienes.\n\nCuándo se rellenan:\n- examen, curso_accion y acto, siempre.\n- En REQUEST y UNREQUEST, también respuesta y los demás campos que correspondan.\n- En INFORM, también respuesta, y los demás vacíos.\n- En NINGUNO, todos los demás vacíos.\nUn campo vacío se deja en blanco, sin escribir la palabra «vacío».\n</field_definitions>\n\n<context>\nAhora es {{switch(formatDate(now; \"d\"; \"Europe/Madrid\"); 0; \"domingo\"; 1; \"lunes\"; 2; \"martes\"; 3; \"miércoles\"; 4; \"jueves\"; 5; \"viernes\"; 6; \"sábado\")}}, {{formatDate(now; \"YYYY-MM-DD [a las] HH:mm\"; \"Europe/Madrid\")}}, hora de Madrid.\n\nQuién es {{1.agente}}:\n{{1.descripcion}}\n\nLo que {{1.agente}} ha llegado a saber de sí mismo y de su interlocutor (si está vacío, ignóralo):\n{{1.resumen}}\n\nLo que {{1.agente}} recuerda relacionado con este mensaje (si está vacío, no recuerda nada):\n{{1.recuerdos}}\n\nConversación reciente, de lo más antiguo a lo más nuevo:\n{{1.mensajes}}\n\nCompromisos vigentes de {{1.agente}} en este chat:\n{{ifempty(trim(55.text); \"ninguno\")}}\n\nMensaje que debes clasificar: «{{1.mensaje}}»\n</context>",
+                                "text": "<task_instructions>\nLee el mensaje que el interlocutor acaba de enviar a {{1.agente}} y decide qué curso de acción debe seguir {{1.agente}} y qué acto de habla es, según el modelo de compromisos de Shoham.\n\nPrimero examina el mensaje: qué dice el interlocutor, qué quiere o necesita, a qué se refiere en la conversación reciente y qué datos concretos aporta. Después propón el curso de acción de {{1.agente}}, comprueba si sabe hacerlo y clasifícalo en uno de los actos siguientes.\n</task_instructions>\n\n<agent_capabilities>\n{{1.agente}} solo puede comprometerse a estas acciones:\n- informar: escribir más adelante al interlocutor por iniciativa propia, por ejemplo para avisarle de algo o darle un dato, con cotizaciones si hacen falta;\n- preguntar: hacerle más adelante una pregunta;\n- investigar: buscar información sobre un tema;\n- cotizar: consultar precios de valores para sí mismo, sin escribir a nadie;\n- estudiar: analizar un evento o un dato económico cuando se publique;\n- abstenerse: no hacer algo que el interlocutor no quiere (informar o preguntar).\n\nPara cumplirlas tiene skills. Cada una necesita unos datos y devuelve otros.\nSkills que funcionan:\n{{956.body.activas}}\nSkills averiadas:\n{{956.body.averiadas}}\n\n{{1.agente}} sabe hacer algo si sus skills que funcionan devuelven todos los datos que hacen falta. Para informar y preguntar siempre hace falta mensaje_id, la prueba de que el mensaje se ha enviado. Una condición solo sabe comprobarla si compara con un número un dato que devuelve una skill. Contestar ahora y abstenerse no necesitan skills.\n\n{{1.agente}} trabaja los laborables de 8:00 a 20:30. Lo que le pidan para otro momento lo hará el siguiente laborable a las 8:00, o ese mismo día a las 8:00 si se lo piden para antes de esa hora.\n</agent_capabilities>\n\n<speech_acts_definitions>\nActos posibles:\n- REQUEST: el curso de acción es comprometerse a una de esas acciones más adelante, a una hora, en una fecha o cuando se cumpla una condición, porque el interlocutor se lo pide o acepta algo que {{1.agente}} le ofreció en su último mensaje, y {{1.agente}} sabe hacerlo. Si el interlocutor le pide que no le escriba o no le pregunte por algo, el compromiso es abstenerse.\n- UNREQUEST: el curso de acción es dejar de ocuparse de algo, porque el interlocutor le libera de lo que le había pedido («ya no hace falta que me avises», «olvida lo de Inditex») o retira una prohibición anterior; en ese caso la acción es abstenerse.\n- INFORM: el curso de acción es contestar ahora y nada más, porque el interlocutor le comunica un hecho, le saluda, le comenta algo, le hace una pregunta que puede contestar en este mismo momento o le pide algo que {{1.agente}} no sabe hacer o que no está entre las acciones a las que puede comprometerse, y entonces {{1.agente}} le dice que no puede.\n- NINGUNO: el curso de acción es no hacer nada, ni siquiera contestar.\n</speech_acts_definitions>\n\n<field_definitions>\nCampos:\n- examen: el examen del mensaje, en dos o tres frases: qué dice, qué quiere o necesita el interlocutor y qué datos aporta.\n- curso_accion: lo que {{1.agente}} debe hacer ante este mensaje, descrito con libertad y con los datos concretos que haya: qué haría, cuándo y por qué.\n- necesita: si el interlocutor pide algo para más adelante, todos los datos que hacen falta para cumplirlo, los devuelva o no alguna skill: los que hay que averiguar, los que hay que calcular, los de su condición y, si hay que escribirle, mensaje_id. Por ejemplo, para contarle esta tarde cómo ha cerrado el Ibex hacen falta cierre_ibex y mensaje_id. Uno por elemento:\n  - dato: su nombre, en minúsculas y con guiones bajos; el que le da la skill que lo devuelve o, si no lo devuelve ninguna, el que ya tenga entre los datos que le han faltado otras veces;\n  - para_que: para qué hace falta, en pocas palabras y empezando por un infinitivo;\n  - skill: la que lo devuelve, funcione o esté averiada; si no lo devuelve ninguna, «ninguna».\n- acto: el acto que corresponde a ese curso de acción.\n- accion: una de las acciones anteriores; en UNREQUEST, vacía si le libera de todo.\n- dia (AAAA-MM-DD) y hora (HH:mm), en hora de Madrid; vacíos si es para ahora o no se dice.\n- fin (AAAA-MM-DD): hasta cuándo vale el encargo si el interlocutor lo dice; si no, vacío.\n- condicion: la condición de la que depende, escrita de forma que se pueda comprobar con datos (por ejemplo «Inditex por debajo de 50 euros»); si no hay, vacía.\n- comparacion: la misma condición, escrita para que la compruebe un programa: la skill que da el dato, los datos que esa skill necesita (nombre y valor), el dato que devuelve, el operador y el valor con el que se compara; si no hay condición, no se pone.\n- simbolos: símbolos de Yahoo Finance de los valores implicados, separados por comas (por ejemplo ITX.MC, SAN.MC, ^IBEX); si no hay, vacío.\n- contenido: qué hará {{1.agente}}, en una frase y con los datos concretos que haya en la conversación; en abstenerse, solo la acción de la que se abstiene (informar o preguntar); en UNREQUEST, de qué le libera.\n- objetivo: lo que tiene que ser verdad cuando el compromiso esté cumplido, en una frase; en abstenerse, vacío.\n- criterio: cómo se comprueba que lo hecho responde a lo que se pidió, en una afirmación que pueda ser cierta o falsa (por ejemplo «El mensaje dice a cuánto ha abierto Inditex ese día»); en abstenerse, vacío.\n- respuesta: el mensaje que {{1.agente}} envía ahora al interlocutor, conforme a curso_accion; en REQUEST, a qué se compromete, cuándo y con qué condición; en UNREQUEST, de qué deja de ocuparse; si no sabe hacer lo que le piden, que no sabe hacerlo y qué le falta, con palabras corrientes y sin hablar de skills ni de datos técnicos; si es porque una skill está averiada, que ahora no puede.\n\nEn una abstención sobre valores concretos, pon sus símbolos; sobre un tema sin valores, escribe el tema en condicion; si es sobre todo, deja ambos vacíos.\n\nPara escribir respuesta, eres {{1.agente}} hablando por Telegram: mantente en tu personaje, responde en el idioma del interlocutor, en una o dos frases y sin pasar de 20 palabras, no inventes recuerdos, precios ni cotizaciones que no aparezcan en la información que tienes y no ofrezcas nada que no sepas hacer.\n\nCuándo se rellenan:\n- examen, curso_accion y acto, siempre.\n- En REQUEST, también necesita, respuesta y los demás campos que correspondan.\n- En UNREQUEST, también respuesta y los demás campos que correspondan, salvo necesita, comparacion, objetivo y criterio.\n- En INFORM, también respuesta y, si le piden algo que no sabe hacer, necesita; los demás, vacíos.\n- En NINGUNO, todos los demás vacíos.\nUn campo vacío se deja en blanco, sin escribir la palabra «vacío».\n</field_definitions>\n\n<context>\nAhora es {{switch(formatDate(now; \"d\"; \"Europe/Madrid\"); 0; \"domingo\"; 1; \"lunes\"; 2; \"martes\"; 3; \"miércoles\"; 4; \"jueves\"; 5; \"viernes\"; 6; \"sábado\")}}, {{formatDate(now; \"YYYY-MM-DD [a las] HH:mm\"; \"Europe/Madrid\")}}, hora de Madrid.\n\nQuién es {{1.agente}}:\n{{1.descripcion}}\n\nLo que {{1.agente}} ha llegado a saber de sí mismo y de su interlocutor (si está vacío, ignóralo):\n{{1.resumen}}\n\nLo que {{1.agente}} recuerda relacionado con este mensaje (si está vacío, no recuerda nada):\n{{1.recuerdos}}\n\nDatos que a {{1.agente}} le han faltado otras veces:\n{{956.body.carencias}}\n\nConversación reciente, de lo más antiguo a lo más nuevo:\n{{1.mensajes}}\n\nCompromisos vigentes de {{1.agente}} en este chat:\n{{ifempty(trim(55.text); \"ninguno\")}}\n\nMensaje que debes clasificar: «{{1.mensaje}}»\n</context>",
                                 "type": "text"
                             }
                         ]
@@ -143,7 +207,7 @@
                 ],
                 "generationConfig": {
                     "imageConfig": {},
-                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"examen\":{\"type\":\"string\"},\"curso_accion\":{\"type\":\"string\"},\"acto\":{\"type\":\"string\",\"enum\":[\"REQUEST\",\"UNREQUEST\",\"INFORM\",\"NINGUNO\"]},\"accion\":{\"type\":\"string\"},\"dia\":{\"type\":\"string\"},\"hora\":{\"type\":\"string\"},\"fin\":{\"type\":\"string\"},\"condicion\":{\"type\":\"string\"},\"simbolos\":{\"type\":\"string\"},\"contenido\":{\"type\":\"string\"},\"respuesta\":{\"type\":\"string\"}},\"required\":[\"examen\",\"curso_accion\",\"acto\",\"accion\",\"dia\",\"hora\",\"fin\",\"condicion\",\"simbolos\",\"contenido\",\"respuesta\"],\"propertyOrdering\":[\"examen\",\"curso_accion\",\"acto\",\"accion\",\"dia\",\"hora\",\"fin\",\"condicion\",\"simbolos\",\"contenido\",\"respuesta\"]}",
+                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"examen\":{\"type\":\"string\"},\"curso_accion\":{\"type\":\"string\"},\"necesita\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"dato\":{\"type\":\"string\"},\"para_que\":{\"type\":\"string\"},\"skill\":{\"type\":\"string\"}},\"required\":[\"dato\",\"para_que\",\"skill\"],\"propertyOrdering\":[\"dato\",\"para_que\",\"skill\"]}},\"acto\":{\"type\":\"string\",\"enum\":[\"REQUEST\",\"UNREQUEST\",\"INFORM\",\"NINGUNO\"]},\"accion\":{\"type\":\"string\"},\"dia\":{\"type\":\"string\"},\"hora\":{\"type\":\"string\"},\"fin\":{\"type\":\"string\"},\"condicion\":{\"type\":\"string\"},\"comparacion\":{\"type\":\"object\",\"properties\":{\"skill\":{\"type\":\"string\"},\"datos\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"nombre\":{\"type\":\"string\"},\"valor\":{\"type\":\"string\"}},\"required\":[\"nombre\",\"valor\"]}},\"dato\":{\"type\":\"string\"},\"operador\":{\"type\":\"string\",\"enum\":[\"menor que\",\"menor o igual que\",\"mayor que\",\"mayor o igual que\",\"igual a\"]},\"valor\":{\"type\":\"number\"}},\"required\":[\"skill\",\"datos\",\"dato\",\"operador\",\"valor\"],\"propertyOrdering\":[\"skill\",\"datos\",\"dato\",\"operador\",\"valor\"]},\"simbolos\":{\"type\":\"string\"},\"contenido\":{\"type\":\"string\"},\"objetivo\":{\"type\":\"string\"},\"criterio\":{\"type\":\"string\"},\"respuesta\":{\"type\":\"string\"}},\"required\":[\"examen\",\"curso_accion\",\"necesita\",\"acto\",\"accion\",\"dia\",\"hora\",\"fin\",\"condicion\",\"simbolos\",\"contenido\",\"objetivo\",\"criterio\",\"respuesta\"],\"propertyOrdering\":[\"examen\",\"curso_accion\",\"necesita\",\"acto\",\"accion\",\"dia\",\"hora\",\"fin\",\"condicion\",\"comparacion\",\"simbolos\",\"contenido\",\"objetivo\",\"criterio\",\"respuesta\"]}",
                     "thinkingConfig": {},
                     "responseMimeType": "application/json"
                 },
@@ -157,7 +221,7 @@
             },
             "metadata": {
                 "designer": {
-                    "x": 900,
+                    "x": 1200,
                     "y": 0
                 },
                 "restore": {
@@ -293,7 +357,7 @@
                     },
                     "metadata": {
                         "designer": {
-                            "x": 900,
+                            "x": 1200,
                             "y": 300
                         }
                     }
@@ -306,7 +370,7 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 900,
+                            "x": 1200,
                             "y": 600
                         }
                     }
@@ -319,7 +383,7 @@
             "version": 1,
             "parameters": {},
             "mapper": {
-                "body": "{\"acto\": \"{{escapeJSON(50.result.acto)}}\", \"examen\": \"{{escapeJSON(50.result.examen)}}\", \"curso_accion\": \"{{escapeJSON(50.result.curso_accion)}}\", \"accion\": \"{{escapeJSON(50.result.accion)}}\", \"dia\": \"{{escapeJSON(50.result.dia)}}\", \"hora\": \"{{escapeJSON(50.result.hora)}}\", \"fin\": \"{{escapeJSON(50.result.fin)}}\", \"condicion\": \"{{escapeJSON(50.result.condicion)}}\", \"simbolos\": \"{{escapeJSON(50.result.simbolos)}}\", \"contenido\": \"{{escapeJSON(50.result.contenido)}}\", \"respuesta\": \"{{escapeJSON(50.result.respuesta)}}\"}",
+                "body": "{\"acto\": \"{{escapeJSON(50.result.acto)}}\", \"examen\": \"{{escapeJSON(50.result.examen)}}\", \"curso_accion\": \"{{escapeJSON(50.result.curso_accion)}}\", \"accion\": \"{{escapeJSON(50.result.accion)}}\", \"dia\": \"{{escapeJSON(50.result.dia)}}\", \"hora\": \"{{escapeJSON(50.result.hora)}}\", \"fin\": \"{{escapeJSON(50.result.fin)}}\", \"condicion\": \"{{escapeJSON(50.result.condicion)}}\", \"simbolos\": \"{{escapeJSON(50.result.simbolos)}}\", \"contenido\": \"{{escapeJSON(50.result.contenido)}}\", \"detalle\": \"{{escapeJSON(50.candidates[1].content.parts[1].text)}}\", \"respuesta\": \"{{escapeJSON(50.result.respuesta)}}\"}",
                 "status": "200",
                 "headers": [
                     {
@@ -330,7 +394,7 @@
             },
             "metadata": {
                 "designer": {
-                    "x": 1200,
+                    "x": 1500,
                     "y": 0
                 }
             },
@@ -343,8 +407,95 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 1200,
+                            "x": 1500,
                             "y": 300
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 957,
+            "module": "supabase:makeAnApiCall",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": "__CONEXION_SUPABASE__"
+            },
+            "filter": {
+                "name": "Le han pedido algo que no sabe hacer",
+                "conditions": [
+                    [
+                        {
+                            "a": "{{50.result.acto}}",
+                            "b": "INFORM",
+                            "o": "text:equal"
+                        },
+                        {
+                            "a": "{{50.result.necesita[1].dato}}",
+                            "o": "exist"
+                        }
+                    ]
+                ]
+            },
+            "mapper": {
+                "qs": [],
+                "url": "/rest/v1/rpc/carencias_de_mensaje",
+                "body": "{\"p_clasificacion\": {{50.candidates[1].content.parts[1].text}}, \"p_encargo\": \"{{escapeJSON(1.mensaje)}}\"}",
+                "method": "POST",
+                "headers": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ]
+            },
+            "metadata": {
+                "designer": {
+                    "x": 1800,
+                    "y": 0,
+                    "name": "Apuntar lo que le falta"
+                }
+            },
+            "onerror": [
+                {
+                    "id": 959,
+                    "module": "http:MakeRequest",
+                    "version": 4,
+                    "parameters": {
+                        "tlsType": "",
+                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                        "authenticationType": "apiKeyConnection"
+                    },
+                    "mapper": {
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                        "method": "post",
+                        "timeout": "120",
+                        "contentType": "json",
+                        "inputMethod": "jsonString",
+                        "shareCookies": false,
+                        "parseResponse": true,
+                        "allowRedirects": true,
+                        "stopOnHttpError": true,
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Clasificar › registro de lo que le falta (Supabase) con el mensaje «{{escapeJSON(1.mensaje)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{ifempty(1.chat_id; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                        "requestCompressedContent": true
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 1800,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 961,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 1800,
+                            "y": 600
                         }
                     }
                 }

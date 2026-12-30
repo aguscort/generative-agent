@@ -11,12 +11,12 @@ Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en 
 2. Crea una carpeta de trabajo donde el usuario la encuentre, por ejemplo `Documentos/borja-despliegue`, y copia en ella los blueprints de los doce primeros escenarios, de `01-telegram` a `12-noticias`. Trabaja siempre sobre esas copias: van a llevar las URL de sus webhooks, así que no las subas a ningún repositorio. Si trabajas dentro de un clon, usa la carpeta `despliegue/`, que está en `.gitignore`.
 3. Comprueba con el usuario los requisitos del README y prepara con él la memoria en Supabase:
    - Que cree un proyecto en [supabase.com](https://supabase.com). El plan gratuito basta.
-   - Que abra el **SQL Editor** del proyecto y ejecute, en orden, los tres bloques de SQL de la sección *Implementación* de `docs/base-de-datos.md`. Crean la tabla `memory_stream` y las funciones `recuperar`, `marcar_reflejadas` y `olvidar`.
+   - Que abra el **SQL Editor** del proyecto y ejecute, en orden, los cuatro bloques de SQL de la sección *Implementación* de `docs/base-de-datos.md`. Los tres primeros crean la memoria: la tabla `memory_stream` y sus funciones. El cuarto crea las tablas `skills`, `planes` y `carencias` y las suyas, que Clasificar y Comprometer necesitan para saber qué sabe hacer el agente.
    - Que localice, en **Project Settings**, los dos datos que le pedirá Make: el **Project ID** y una clave de **API Keys › Secret keys**. La clave publicable no sirve. La secreta da acceso completo a la base de datos: que la pegue solo en Make, no en el chat.
 4. Que prepare en Make:
    - Las conexiones con Supabase (Project ID y clave secreta), con Gemini (clave de la API de Google AI Studio) y con Telegram (token de `@BotFather`).
    - Un almacén de datos **Caché** con los campos `agente`, `chat_id`, `resumen` y `ventana` (texto) y `actualizado` (fecha). Dentro, a mano, un registro con clave `perfil|Borja`, `agente` = `Borja` y en `resumen` la descripción del personaje. Si no la tiene, propónsela tú y que la apruebe.
-   - Un almacén **Compromisos** con los campos de la sección *El almacén Compromisos* de `escenarios/08-comprometer/README.md`: `momento`, `fin` y `creado` son fechas; `nivel` e `intentos`, números; el resto, texto. Que no active ninguna validación estricta: Comprometer guarda las fechas como texto en ISO 8601 y así tiene que admitirlas.
+   - Un almacén **Compromisos** con los campos de la sección *El almacén Compromisos* de `escenarios/08-comprometer/README.md`: `momento`, `fin` y `creado` son fechas; `nivel`, `intentos` y `gastadas`, números; el resto, texto. Que no active ninguna validación estricta: Comprometer guarda las fechas como texto en ISO 8601 y así tiene que admitirlas.
    - Una conexión con el propio Make (**Make › My Make (OAuth2)**), con la que el Despertador lanza Noticias.
    - Un almacén **Cartera** con los campos de texto `agente`, `chat_id` y `cartera`. Lo lee Noticias y puede quedarse vacío: ningún escenario publicado lo rellena todavía.
    - Una clave secreta para que los escenarios se llamen entre sí. Va en dos sitios: en la *API Key authentication* de cada webhook que cree y en una credencial de tipo API key para los módulos HTTP, que la envía en la cabecera `x-make-apikey`.
@@ -33,7 +33,7 @@ Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en 
    | `https://hook.eu1.make.com/__WEBHOOK_<ESCENARIO>__` | La URL del webhook de ese escenario. Sustituye la URL entera: el dominio depende de la zona de la cuenta. |
    | `__ID_USUARIO_TELEGRAM_AUTORIZADO__` | Su ID numérico de Telegram |
 
-   `__HOOK_…__`, `__CONEXION_…__`, `__ALMACEN_…__` y `__ID_ESCENARIO_NOTICIAS__` se resuelven en Make al elegirlos. El último es el escenario Noticias, en el módulo 117 del Despertador. `__WEBHOOK_ACTUAR__`, en Cumplir, se queda como está: Actuar, Observar y Refinar (`13`, `14` y `15`) están publicados, pero todavía no se despliegan: necesitan unas tablas y unas skills que aún no están en el repositorio. `__IMTCONN__`, `__IMTHOOK__`, `__IMTINDEX__` y `__IMTLENGTH__` no son marcadores, sino claves del propio formato de Make: no los toques.
+   `__HOOK_…__`, `__CONEXION_…__`, `__ALMACEN_…__` y `__ID_ESCENARIO_NOTICIAS__` se resuelven en Make al elegirlos. El último es el escenario Noticias, en el módulo 117 del Despertador. `__WEBHOOK_ACTUAR__`, en Cumplir, se queda como está: Actuar, Observar y Refinar (`13`, `14` y `15`) están publicados, pero todavía no se despliegan: sin skills, que aún no están en el repositorio, no pueden cumplir nada. `__IMTCONN__`, `__IMTHOOK__`, `__IMTINDEX__` y `__IMTLENGTH__` no son marcadores, sino claves del propio formato de Make: no los toques.
 
    | Escenario | Programación (hora de Madrid) |
    | --- | --- |

@@ -17,7 +17,7 @@ Recibe la clave del compromiso, de Cumplir, de Observar, de Refinar o de sí mis
 El objetivo, los criterios, los límites y las skills se explican en la [sección 4 de ARQUITECTURA.md](../../docs/ARQUITECTURA.md#41-las-cinco-piezas).
 
 > [!IMPORTANT]
-> Necesita las tablas `skills`, `planes` y `carencias` de Supabase y sus funciones, que todavía no están en [base-de-datos.md](../../docs/base-de-datos.md). El catálogo de skills está vacío: hoy Actuar solo sabe reconocer lo que le falta.
+> Necesita las tablas `skills`, `planes` y `carencias` de Supabase y sus funciones, que se crean con el último bloque de SQL de [base-de-datos.md](../../docs/base-de-datos.md#7-implementación). El catálogo de skills está vacío: hoy Actuar solo sabe reconocer lo que le falta.
 
 ## Flujo
 

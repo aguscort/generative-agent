@@ -17,12 +17,13 @@ Es la puerta de entrada al almacén de compromisos. Sigue la idea de AGENT0 (Sho
 
 Las reglas para aceptar un compromiso nuevo, en el orden en que se comprueban:
 
-1. **Capacidad.** El agente sabe hacer esa acción.
+1. **Acción.** Es una de las seis a las que el agente puede comprometerse.
 2. **Contenido.** Está claro qué hay que hacer: hay contenido.
 3. **Destinatario.** Si la acción es escribir al chat, hay un chat real al que escribir (no GLOBAL).
 4. **Cadena.** El nivel es 0, 1 o 2. Un compromiso que nace de otro sube un nivel, y así se cortan las cadenas largas.
-5. **Tope.** El agente no tiene ya 10 compromisos pendientes con ese chat.
-6. **Duplicado.** No tiene ya apuntado uno que pida lo mismo para el mismo día o con la misma condición. Lo juzga Gemini por el significado, no por las palabras.
+5. **Capacidad.** Sus skills dan todo lo que hace falta para cumplirlo y para probarlo. Si no, no sabe hacerlo, y queda apuntado qué le ha faltado. Las abstenciones no necesitan ninguna.
+6. **Tope.** El agente no tiene ya 10 compromisos pendientes con ese chat.
+7. **Duplicado.** No tiene ya apuntado uno que pida lo mismo para el mismo día o con la misma condición. Lo juzga Gemini por el significado, no por las palabras.
 
 Además, el momento se ajusta al horario de trabajo del agente: laborables de 8:00 a 20:30, hora de Madrid.
 
@@ -44,6 +45,10 @@ Aquí nacen todos los compromisos y aquí se liberan. El recorrido completo, has
 | `fin` | `AAAA-MM-DD`. Fecha límite; vence ese día a las 20:30. |
 | `nivel` | Longitud de la cadena de compromisos. Por defecto, 0. |
 | `origen` | De dónde viene el compromiso. Si falta, se guarda el acto en minúsculas. |
+| `detalle` | El JSON que devuelve [Clasificar](../09-clasificar): objetivo, criterio, lo que hace falta y la condición escrita como comparación. Opcional. |
+| `peticion` | Lo que dijo el usuario, literal. Opcional. |
+
+Hoy nadie envía los dos últimos: el Loop todavía no los pasa ([issue 34](https://github.com/aguscort/generative-agent/issues/34)). Sin `detalle` se usan los criterios fijos, y se rechazan los encargos con condición.
 
 ## Respuesta
 
@@ -53,6 +58,8 @@ Siempre 200, en texto plano (`text/plain; charset=utf-8`). El texto empieza por 
 |---|---|---|
 | `ACEPTADO.` | Se da de alta. | `ACEPTADO. Borja se ha comprometido: (DO 17/11 09:00 cotizar «…»). Lo hará el 17/11 a las 09:00.` |
 | `RECHAZADO.` | No cumple alguna regla. | `RECHAZADO. Borja no se compromete porque ya lo tenía apuntado.` |
+| | No sabe hacerlo. | `RECHAZADO. Borja no sabe hacerlo. Le falta: escribir a su interlocutor.` |
+| | Lo haría una skill averiada. | `RECHAZADO. Borja ahora no puede. No funciona: cotizar.` |
 | `LIBERADO.` | Se borran compromisos. | `LIBERADO. Borja queda libre de estos compromisos con este chat: …` |
 | `NADA.` | Una liberación que no anula nada. | `NADA. Borja no tenía ningún compromiso así con este chat.` |
 
@@ -69,15 +76,20 @@ Cada compromiso es un registro del almacén, con clave generada por Make. Solo e
 | `agente` | Nombre del agente. |
 | `chat` | Chat del compromiso o `GLOBAL`. |
 | `accion` | Acción. |
-| `contenido`, `condicion`, `simbolos` | Datos de la acción. |
+| `contenido`, `simbolos` | Datos de la acción. |
+| `condicion` | La condición, como comparación en JSON. En las abstenciones, el tema del que se abstiene, en texto. |
+| `peticion` | Lo que dijo el usuario, literal. Vacío si no llega. |
+| `objetivo` | Lo que tiene que ser verdad al final. |
+| `criterios` | Cómo se comprueba el objetivo, en JSON. Vacío en las abstenciones. |
 | `momento` | Cuándo hacerlo (ISO 8601, UTC). |
-| `fin` | Cuándo caduca, si caduca. |
+| `fin` | Cuándo caduca. Solo las abstenciones pueden no tenerlo. |
 | `linea` | El compromiso en una línea legible (ver abajo). |
 | `nivel` | Longitud de la cadena. |
 | `origen` | De dónde viene. |
 | `estado` | `pendiente` al darse de alta; `en_curso` desde que Cumplir lo reserva y lo envía a Actuar. |
 | `intentos` | Veces que Cumplir lo ha enviado a Actuar sin que se haya completado. |
-| `plan` | El plan de ejecución. Lo escribe Actuar; Comprometer no lo toca. |
+| `gastadas` | Acciones hechas hasta ahora. Las suma Actuar. |
+| `motivo` | Por qué no se ha podido cumplir. Lo escribe Refinar. |
 | `creado` | Fecha del alta. |
 | `destinatario` | Chat al que escribir, en las acciones que escriben al chat. |
 | `comprometido_con` | El chat, si es una petición del usuario; `yo`, si es una decisión propia. |
@@ -109,14 +121,19 @@ Donde `<TIPO>` es `DO` para las tareas propias, `INFORM` para informar, `REQUEST
            │  61 Router
            │  ├─ Ruta 1: 62 Iterador → 1064 Almacén: borrado  [La línea está en la lista]
            │  └─ Ruta 2: 64 Respuesta LIBERADO o NADA
-           └─ Ruta 2: 70 Router  [Es un compromiso nuevo]
+           └─ Ruta 2: 1067 Supabase: el catálogo de skills  [Es un compromiso nuevo]
+              1068 Código: ¿sabe hacerlo?
+              70 Router
               ├─ Ruta 1: 71 Respuesta RECHAZADO (tope)  [Ya tiene 10 pendientes con este chat]
-              └─ Ruta 2  [Hay sitio]
-                 43 Gemini: duplicados
-                 32 Router
-                 ├─ Ruta 1: 33 Almacén: alta  [No está duplicado]
-                 │          34 Respuesta ACEPTADO
-                 └─ Ruta 2: 35 Respuesta RECHAZADO (duplicado)  [Está duplicado]
+              ├─ Ruta 2  [Sabe hacerlo y hay sitio]
+              │  43 Gemini: duplicados
+              │  32 Router
+              │  ├─ Ruta 1: 33 Almacén: alta  [No está duplicado]
+              │  │          34 Respuesta ACEPTADO
+              │  └─ Ruta 2: 35 Respuesta RECHAZADO (duplicado)  [Está duplicado]
+              └─ Ruta 3  [No sabe hacerlo, o ahora no puede]
+                 1072 Respuesta RECHAZADO (no sabe)
+                 1075 Supabase: apunta lo que le falta  [Le falta algo que no sabe hacer]
 ```
 
 ## Módulos
@@ -140,8 +157,8 @@ Recibe los datos del webhook y la hora actual, y hace cuatro cosas:
    - si llega `fin`, ese día a las 20:30;
    - si es una abstención, no tiene fin;
    - si hay condición, una semana después del momento;
-   - si es un estudio, el mismo día a las 20:30;
-   - en los demás casos, sin fin.
+   - si es investigar o estudiar, dos días después a las 20:30;
+   - si es informar, preguntar o cotizar, el mismo día a las 20:30, y nunca antes de dos horas.
 
    Además escribe la `linea` y el momento legible (`DD/MM a las HH:mm`).
 
@@ -153,7 +170,7 @@ Calcula cuatro respuestas de sí o no, que usa el router 80:
 
 | Variable | Pregunta | Regla |
 |---|---|---|
-| `cm_ok_accion` | ¿Sabe hacerlo? | La acción es informar, preguntar, estudiar, investigar, cotizar o abstenerse. |
+| `cm_ok_accion` | ¿Es una de sus acciones? | La acción es informar, preguntar, estudiar, investigar, cotizar o abstenerse. |
 | `cm_ok_dest` | ¿Hay a quién escribir? | Si la acción es informar, preguntar o abstenerse, tiene que haber destinatario. En otro caso, sí. |
 | `cm_ok_nivel` | ¿La cadena es corta? | El nivel es 0, 1 o 2. |
 | `cm_ok_cont` | ¿Hay contenido? | El contenido no está vacío. |
@@ -235,9 +252,30 @@ Un compromiso liberado se borra, en vez de marcarse, porque deja de importar al 
 
 LIBERADO, con las líneas liberadas separadas por ` / `, o NADA si Gemini no ha devuelto ninguna.
 
-### 70. Router del tope
+### 1067. El catálogo (Supabase)
 
-La expresión de los filtros comprueba si existe una décima línea en el texto del módulo 50:
+Lee las skills con la función `ejecucion_leer` de la base de datos. Las liberaciones no pasan por aquí.
+
+### 1068. ¿Sabe hacerlo? (código JavaScript)
+
+Hace cuatro cosas:
+
+1. **Pone los criterios.** El fijo de cada clase de encargo y el propio que llega en `detalle`. Si no llega ninguno, pone uno general: que lo hecho responda a lo que se pidió.
+2. **Reúne lo que hace falta.** Lo que Clasificar ha escrito en `detalle` y el dato que prueba el criterio fijo, que se mira siempre, aunque Gemini no lo mencione.
+3. **Comprueba la condición.** Tiene que ser una comparación con un número que el código pueda hacer con el dato de una skill. La guarda en JSON.
+4. **Lo compara con el catálogo.**
+
+| `sabe` | Cuándo |
+|---|---|
+| `si` | Todo lo da alguna skill que funciona. También en las abstenciones |
+| `no_sabe` | Algo no lo da ninguna skill. En `faltan` va qué, y para qué |
+| `no_puede` | Lo que falta lo daría una skill averiada |
+
+Las reglas se explican en la [sección 4 de ARQUITECTURA.md](../../docs/ARQUITECTURA.md#43-las-skills).
+
+### 70. Router del compromiso nuevo
+
+Primero mira si sabe hacerlo; después, si hay sitio. La expresión del tope comprueba si existe una décima línea en el texto del módulo 50:
 
 ```
 if(accion = abstenerse; "no"; if(get(remove(split(50.text; newline); ""); 10); "si"; "no"))
@@ -245,10 +283,15 @@ if(accion = abstenerse; "no"; if(get(remove(split(50.text; newline); ""); 10); "
 
 | Ruta | Filtro | Condición |
 |---|---|---|
-| 1 | Ya tiene 10 pendientes con este chat | La expresión da «si». |
-| 2 | Hay sitio | La expresión da «no». |
+| 1 | Ya tiene 10 pendientes con este chat | Sabe hacerlo y la expresión da «si». |
+| 2 | Sabe hacerlo y hay sitio | Sabe hacerlo y la expresión da «no». |
+| 3 | No sabe hacerlo, o ahora no puede | `sabe` no es `si`. |
 
 Una abstención se acepta aunque ya haya diez. Las que ya están apuntadas sí ocupan sitio en la lista.
+
+### 1072 y 1075. No sabe hacerlo
+
+Responde RECHAZADO con la razón. Después, con la respuesta ya enviada, apunta en la tabla `carencias` lo que ha faltado, con la función `carencias_apuntar`. Si solo falla una skill averiada, no apunta nada: sabe hacerlo, pero ahora no puede.
 
 ### 71. Respuesta RECHAZADO (tope)
 
@@ -294,7 +337,7 @@ Esquema de respuesta: `{"duplicado": <texto>}`.
 
 ### 33. Alta (almacén, *Add a record*)
 
-Guarda el compromiso con los campos descritos en «El almacén Compromisos», con estado `pendiente` y 0 intentos.
+Guarda el compromiso con los campos descritos en «El almacén Compromisos», con estado `pendiente`, 0 intentos y 0 acciones gastadas. El objetivo, los criterios y la condición salen del módulo 1068.
 
 ### 34. Respuesta ACEPTADO
 
@@ -312,11 +355,15 @@ Monta el texto a partir de la línea, el momento, el aplazamiento, la condición
 | 6 | 906 → 1006 | `Comprometer › lectura de los compromisos (almacén Compromisos)` |
 | 60 | 960 → 1060 | `Comprometer › compromisos a liberar (Gemini)` |
 | 1064 | 1065 → 1066 | `Comprometer › liberación de compromisos (almacén Compromisos)` |
+| 1067 | 1069 → 1070 | `Comprometer › lectura de lo que sabe hacer (Supabase)` |
+| 1068 | 1071 → 1073 | `Comprometer › comprobación de lo que sabe hacer (código)` |
 | 43 | 943 → 1043 | `Comprometer › comprobación de duplicados (Gemini)` |
 | 33 | 933 → 1033 | `Comprometer › alta del compromiso (almacén Compromisos)` |
-| 81, 64, 71, 34, 35 | 981, 964, 971, 934, 935 | Solo Commit. |
+| 81, 64, 71, 34, 35, 1072 | 981, 964, 971, 934, 935, 1074 | Solo Commit. |
 
 En todos los casos con cuerpo, el manejador responde 500 con ese cuerpo y hace Commit.
+
+El 1075 es distinto, porque cuando falla ya se ha respondido. Su manejador (1076 → 1077) deja el error en la memoria, a través de Escribir: `Error en Comprometer › registro de lo que le falta (Supabase) con el encargo «…».`
 
 ## Configuración al importar
 
@@ -325,5 +372,7 @@ En todos los casos con cuerpo, el manejador responde 500 con ese cuerpo y hace C
 | `__HOOK_COMPROMETER__` | Un webhook nuevo. Su URL es `__WEBHOOK_COMPROMETER__` en los escenarios que lo llaman. |
 | `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 6, 1064 y 33), con los campos descritos arriba. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 60 y 43). |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 1067 y 1075). |
+| `__CONEXION_API_KEY_MAKE__`, `__WEBHOOK_ESCRIBIR__` | La conexión de API key y la URL de Escribir, para el aviso de error del módulo 1076. |
 
 Después de importar hay que fijar la programación en *Immediately*.

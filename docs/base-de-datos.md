@@ -2,6 +2,8 @@
 
 La memoria de Borja es una base de datos PostgreSQL 17 alojada en Supabase, en el proyecto `human_proxy`. Tiene una tabla, `memory_stream`, y tres funciones que hacen dentro de la base de datos lo que antes hacían los escenarios de Make: buscar, marcar y olvidar.
 
+En la misma base de datos están las tres tablas de la ejecución: `skills`, `planes` y `carencias`. Su diseño se explica en la [sección 4.5 de ARQUITECTURA.md](ARQUITECTURA.md#45-qué-se-guarda); aquí está el SQL para crearlas, en el último bloque de la [implementación](#7-implementación).
+
 Este documento describe el diseño, las razones de cada decisión y cómo está implementado. Cómo se llegó a él está en [migracion-supabase.md](migracion-supabase.md).
 
 ## 1. Qué guarda
@@ -133,12 +135,12 @@ Si borra alguno, guarda en `GLOBAL` una observación que dice cuántos. Si no bo
 
 ## 5. Seguridad
 
-- **La tabla está cerrada por defecto.** Tiene activada la seguridad por filas (RLS) sin ninguna política, y los roles públicos de Supabase, `anon` y `authenticated`, no tienen permisos. Con la clave publicable no se puede leer nada.
+- **Las tablas están cerradas por defecto.** Tienen activada la seguridad por filas (RLS) sin ninguna política, y los roles públicos de Supabase, `anon` y `authenticated`, no tienen permisos. Con la clave publicable no se puede leer nada.
 - **Las funciones solo las ejecuta `service_role`**, el rol de la clave secreta. Se ejecutan con los permisos de quien las llama.
 - **La clave secreta solo está en la conexión de Make.** Quien la tenga puede leer y borrar toda la memoria. Si se filtra, hay que revocarla en Supabase y crear otra.
 - **`search_path` vacío.** Las funciones nombran siempre el esquema de lo que usan, para que nadie pueda sustituir una tabla o un operador por otro con el mismo nombre.
 
-El revisor de seguridad de Supabase da un único aviso, informativo: que la tabla tiene RLS sin políticas. Es lo que se busca.
+El revisor de seguridad de Supabase da un solo tipo de aviso, informativo: que las tablas tienen RLS sin políticas. Es lo que se busca.
 
 ## 6. Cómo la usa cada escenario
 
@@ -154,6 +156,10 @@ Make se conecta con el módulo oficial de Supabase. Para escribir una fila nueva
 | Reflexionar | 974, 975 | `POST /rest/v1/rpc/marcar_reflejadas` |
 | Olvidar | 1007 | `POST /rest/v1/rpc/olvidar` |
 | Despertador | 1120 | `GET /rest/v1/memory_stream`: chats con observaciones sin reflejar |
+| Clasificar | 956 y 957 | `POST /rest/v1/rpc/catalogo_leer` y `carencias_de_mensaje` |
+| Comprometer | 1067 y 1075 | `POST /rest/v1/rpc/ejecucion_leer` y `carencias_apuntar` |
+| Actuar, Observar y Refinar | 1143, 1019 y 1017 | `POST /rest/v1/rpc/ejecucion_leer` |
+| Actuar, Observar y Refinar | 1145, 1147, 1150 y 1154; 1021; 1018 y 1019 | `POST /rest/v1/rpc/plan_guardar` |
 | Despertador, Noticias, Cumplir | 1118 y 1119, 1113 y 1114, 1205, 1221 y 1222 | *Create a Row* con un registro de error |
 
 El cuerpo de la llamada a `recuperar`:
@@ -369,6 +375,151 @@ revoke all on function public.marcar_reflejadas(text) from public, anon, authent
 revoke all on function public.olvidar(text, timestamptz) from public, anon, authenticated;
 grant execute on function public.marcar_reflejadas(text) to service_role;
 grant execute on function public.olvidar(text, timestamptz) to service_role;
+```
+
+</details>
+
+<details>
+<summary><b>Tablas y funciones de la ejecución</b></summary>
+
+Reúne el resultado de las migraciones de la ejecución. Se ha ensayado entero en un esquema aparte y coincide con lo aplicado, salvo dos columnas de `skills`, `creado` y `actualizado`, que ya no se usan y aquí no se crean.
+
+```sql
+-- Lo que el agente sabe hacer: una fila por skill
+create table public.skills (
+  nombre     text primary key check (nombre ~ '^[a-z_]+$'),
+  sirve_para text not null check (sirve_para <> ''),
+  necesita   jsonb not null default '{}' check (jsonb_typeof(necesita) = 'object'),                       -- {dato: descripción}
+  devuelve   jsonb not null check (jsonb_typeof(devuelve) = 'object' and devuelve <> '{}'),               -- {dato: descripción}
+  efecto     text not null check (efecto in ('lee', 'escribe')),
+  estado     text not null default 'averiada' check (estado in ('activa', 'averiada', 'retirada')),
+  webhook    text check (webhook ~ '^https://'),
+  constraint activa_con_webhook check (estado <> 'activa' or webhook is not null)
+);
+
+-- Un plan por fila. No se borran al terminar: son el histórico de la ejecución
+create table public.planes (
+  id         uuid primary key default gen_random_uuid(),
+  compromiso text not null check (compromiso <> ''),
+  agente     text not null,
+  chat_id    text not null,
+  objetivo   text not null default '',
+  numero     smallint not null check (numero > 0),
+  pasos      jsonb not null default '[]' check (jsonb_typeof(pasos) = 'array'),
+  estado     text not null default 'en_curso' check (estado in ('en_curso', 'cumplido', 'sustituido', 'fallido')),
+  motivo     text not null default '',
+  creado     timestamptz not null default now(),
+  cerrado    timestamptz,
+  unique (compromiso, numero)
+);
+create unique index planes_uno_en_curso on public.planes (compromiso) where estado = 'en_curso';
+
+-- Lo que el agente ha echado en falta para cumplir un encargo
+create table public.carencias (
+  dato       text primary key check (dato ~ '^[a-z0-9_]+$'),
+  para_que   text not null,
+  encargo    text not null,
+  compromiso text not null,
+  veces      integer not null default 1 check (veces > 0),
+  desde      timestamptz not null default now(),
+  ultima     timestamptz not null default now()
+);
+
+alter table public.skills enable row level security;
+alter table public.planes enable row level security;
+alter table public.carencias enable row level security;
+revoke all on public.skills, public.planes, public.carencias from anon, authenticated;
+grant all on public.skills, public.planes, public.carencias to service_role;
+
+-- Comprometer, Actuar, Observar y Refinar: el último plan, los anteriores, las skills y las carencias, de una vez
+create or replace function public.ejecucion_leer(p_compromiso text)
+returns jsonb language sql stable set search_path to '' as $$
+  select jsonb_build_object(
+    'plan', (select to_jsonb(p) - 'id' - 'creado' - 'cerrado' from public.planes p
+             where p.compromiso = p_compromiso order by p.numero desc limit 1),
+    'anteriores', coalesce((select jsonb_agg(jsonb_build_object('numero', p.numero, 'estado', p.estado, 'motivo', p.motivo, 'pasos', p.pasos) order by p.numero)
+                            from public.planes p where p.compromiso = p_compromiso
+                              and p.numero < (select max(q.numero) from public.planes q where q.compromiso = p_compromiso)), '[]'::jsonb),
+    'skills', coalesce((select jsonb_agg(to_jsonb(s) order by s.nombre) from public.skills s where s.estado <> 'retirada'), '[]'::jsonb),
+    'carencias', coalesce((select jsonb_agg(jsonb_build_object('dato', c.dato, 'para_que', c.para_que) order by c.dato) from public.carencias c), '[]'::jsonb)
+  );
+$$;
+
+-- Clasificar: las skills y las carencias, escritas para el prompt
+create or replace function public.catalogo_leer()
+returns jsonb language sql stable set search_path to '' as $$
+  with fichas as (
+    select s.estado, s.nombre,
+      format('%s: %s. Necesita: %s. Devuelve: %s.', s.nombre, s.sirve_para,
+        coalesce((select string_agg(format('%s (%s)', e.key, e.value), ', ' order by e.key) from jsonb_each_text(s.necesita) e), 'nada'),
+        (select string_agg(format('%s (%s)', e.key, e.value), ', ' order by e.key) from jsonb_each_text(s.devuelve) e)) as ficha
+    from public.skills s
+  )
+  select jsonb_build_object(
+    'activas', coalesce((select string_agg(ficha, E'\n' order by nombre) from fichas where estado = 'activa'), 'Ninguna.'),
+    'averiadas', coalesce((select string_agg(ficha, E'\n' order by nombre) from fichas where estado = 'averiada'), 'Ninguna.'),
+    'carencias', coalesce((select string_agg(format('%s: %s', c.dato, c.para_que), E'\n' order by c.dato) from public.carencias c), 'Ninguna.')
+  );
+$$;
+
+-- Comprometer: apunta lo que ha faltado. Un mismo compromiso no cuenta dos veces; un encargo rechazado cuenta siempre
+create or replace function public.carencias_apuntar(p_faltan jsonb, p_encargo text, p_compromiso text default null)
+returns integer language plpgsql set search_path to '' as $$
+declare
+  f jsonb;
+  n integer := 0;
+  clave text := coalesce(nullif(p_compromiso, ''), 'rechazado ' || gen_random_uuid());
+begin
+  for f in select * from jsonb_array_elements(coalesce(p_faltan, '[]'::jsonb)) loop
+    insert into public.carencias as c (dato, para_que, encargo, compromiso)
+    values (f->>'dato', f->>'para_que', coalesce(p_encargo, ''), clave)
+    on conflict (dato) do update
+      set veces = c.veces + case when c.compromiso = excluded.compromiso then 0 else 1 end,
+          encargo = excluded.encargo, compromiso = excluded.compromiso, ultima = now();
+    n := n + 1;
+  end loop;
+  return n;
+end;
+$$;
+
+-- Clasificar: apunta lo que faltaba para un encargo que ha contestado que no sabe hacer
+create or replace function public.carencias_de_mensaje(p_clasificacion jsonb, p_encargo text)
+returns integer language sql set search_path to '' as $$
+  select public.carencias_apuntar(coalesce(jsonb_agg(jsonb_build_object('dato', n.dato, 'para_que', n.para_que)), '[]'::jsonb), p_encargo)
+  from (
+    select distinct on (d.dato) d.dato, d.para_que
+    from jsonb_array_elements(case when jsonb_typeof(p_clasificacion->'necesita') = 'array' then p_clasificacion->'necesita' else '[]'::jsonb end) e
+    cross join lateral (select
+      left(trim(both '_' from regexp_replace(translate(lower(e->>'dato'), 'áéíóúüñ', 'aeiouun'), '[^a-z0-9]+', '_', 'g')), 60) as dato,
+      coalesce(e->>'para_que', '') as para_que) d
+    where d.dato <> '' and d.para_que <> ''
+      and not exists (select 1 from public.skills s where s.estado <> 'retirada' and (s.nombre = e->>'skill' or s.devuelve ? d.dato))
+    order by d.dato
+  ) n;
+$$;
+
+-- Actuar, Observar y Refinar: guarda un plan y apunta lo que ha faltado
+create or replace function public.plan_guardar(p_plan jsonb)
+returns jsonb language plpgsql set search_path to '' as $$
+declare
+  fila public.planes;
+begin
+  insert into public.planes as p (compromiso, agente, chat_id, objetivo, numero, pasos, estado, motivo, cerrado)
+  values (p_plan->>'compromiso', p_plan->>'agente', p_plan->>'chat_id', coalesce(p_plan->>'objetivo', ''), (p_plan->>'numero')::smallint,
+          coalesce(p_plan->'pasos', '[]'::jsonb), p_plan->>'estado', coalesce(p_plan->>'motivo', ''),
+          case when p_plan->>'estado' = 'en_curso' then null else now() end)
+  on conflict (compromiso, numero) do update
+    set pasos = excluded.pasos, estado = excluded.estado, motivo = excluded.motivo, cerrado = excluded.cerrado
+  returning p.* into fila;
+  perform public.carencias_apuntar(p_plan->'faltan', p_plan->>'encargo', fila.compromiso);
+  return jsonb_build_object('numero', fila.numero, 'estado', fila.estado);
+end;
+$$;
+
+revoke all on function public.ejecucion_leer(text), public.catalogo_leer(), public.carencias_apuntar(jsonb, text, text),
+  public.carencias_de_mensaje(jsonb, text), public.plan_guardar(jsonb) from public, anon, authenticated;
+grant execute on function public.ejecucion_leer(text), public.catalogo_leer(), public.carencias_apuntar(jsonb, text, text),
+  public.carencias_de_mensaje(jsonb, text), public.plan_guardar(jsonb) to service_role;
 ```
 
 </details>

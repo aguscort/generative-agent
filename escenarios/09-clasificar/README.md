@@ -21,7 +21,9 @@ Interpreta el mensaje del usuario y redacta la respuesta del agente. En una sola
 
 3. **Extrae los datos del compromiso y redacta la respuesta,** en el papel del agente, que es la que recibe el usuario.
 
-Clasificar no decide si el compromiso se acepta: eso lo hace Comprometer, y si lo rechaza, el Loop cambia la respuesta por el motivo. Lo que sí hace Clasificar es dar a Gemini todo el contexto que el Loop ha reunido, más los compromisos vigentes con este usuario, para que la clasificación y la respuesta sean coherentes con lo que el agente ya sabe y ya ha prometido.
+Antes de contestar mira lo que el agente sabe hacer, que son sus skills. Si el usuario pide para más adelante algo que no sabe hacer, el acto es `INFORM`: la respuesta lo dice y explica qué le falta, y queda apuntado.
+
+Clasificar no tiene la última palabra sobre si el compromiso se acepta: la tiene Comprometer, que lo comprueba con código, y si lo rechaza, el Loop cambia la respuesta por el motivo. Lo que sí hace Clasificar es dar a Gemini todo el contexto que el Loop ha reunido, más los compromisos vigentes con este usuario, para que la clasificación y la respuesta sean coherentes con lo que el agente ya sabe y ya ha prometido.
 
 ## Entrada
 
@@ -43,8 +45,10 @@ Clasificar no decide si el compromiso se acepta: eso lo hace Comprometer, y si l
 ```json
 {"acto": "REQUEST", "examen": "…", "curso_accion": "…", "accion": "informar",
  "dia": "2026-11-17", "hora": "09:00", "fin": "", "condicion": "…", "simbolos": "SAN.MC",
- "contenido": "…", "respuesta": "…"}
+ "contenido": "…", "detalle": "{…}", "respuesta": "…"}
 ```
+
+`detalle` es la respuesta entera de Gemini, en JSON y como texto. Lleva además `necesita`, `comparacion`, `objetivo` y `criterio`, que son los que usa Comprometer para comprobar si el agente sabe hacerlo y para fijar los criterios de cumplimiento. El Loop todavía no se lo pasa ([issue 34](https://github.com/aguscort/generative-agent/issues/34)).
 
 Si falla un paso, responde 500 con `{"error": "Clasificar › <paso> (<servicio>)"}`.
 
@@ -54,8 +58,10 @@ Si falla un paso, responde 500 con `{"error": "Clasificar › <paso> (<servicio>
 1 Webhook
 54 Almacén Compromisos: compromisos vigentes con este chat
 55 Agregador de texto: lista de compromisos
+956 Supabase: lo que el agente sabe hacer
 50 Gemini: clasificación y respuesta
 3 Respuesta 200
+957 Supabase: apunta lo que le falta  [Le han pedido algo que no sabe hacer]
 ```
 
 ## Módulos
@@ -72,6 +78,10 @@ Busca los compromisos cuyos `agente` y `chat` son los de la llamada: los que ha 
 
 Una línea por compromiso, en notación AGENT0. Gemini los ve para no prometer dos veces lo mismo y para entender a qué se refiere el usuario.
 
+### 956. Lo que el agente sabe hacer (Supabase)
+
+Llama a la función `catalogo_leer`, que devuelve tres textos listos para el prompt: las skills que funcionan, las averiadas y los datos que ya le han faltado otras veces. Cada skill dice para qué sirve, qué necesita y qué devuelve.
+
 ### 50. Clasificación y respuesta (Gemini 3.8 Flash, salida JSON)
 
 Instrucción de sistema:
@@ -80,7 +90,7 @@ Instrucción de sistema:
 
 El prompt tiene cinco bloques.
 
-**`<task_instructions>`.** Pide examinar el mensaje y, después, proponer el curso de acción y clasificarlo en un acto.
+**`<task_instructions>`.** Pide examinar el mensaje y, después, proponer el curso de acción, comprobar si el agente sabe hacerlo y clasificarlo en un acto.
 
 **`<agent_capabilities>`.** Las únicas acciones a las que el agente puede comprometerse:
 
@@ -93,15 +103,17 @@ El prompt tiene cinco bloques.
 | estudiar | Analizar un evento o un dato económico cuando se publique. |
 | abstenerse | No hacer algo que el interlocutor no quiere (informar o preguntar). |
 
+Después van las skills que funcionan y las averiadas (módulo 956), y la regla: el agente sabe hacer algo si las que funcionan devuelven todos los datos que hacen falta. Para informar y preguntar siempre hace falta `mensaje_id`, la prueba de que el mensaje se ha enviado. Una condición solo sabe comprobarla si compara con un número un dato que devuelve una skill. Contestar ahora y abstenerse no necesitan ninguna.
+
 El bloque dice también el horario de trabajo del agente, laborables de 8:00 a 20:30, y qué pasa con lo que se le pide para otro momento. Así la respuesta promete la fecha que Comprometer va a apuntar.
 
 **`<speech_acts_definitions>`.** Cuándo corresponde cada acto:
 
 | Acto | Cuándo |
 |---|---|
-| REQUEST | El interlocutor pide algo para más adelante (a una hora, en una fecha o cuando se cumpla una condición), o acepta algo que el agente le ofreció. Si pide que no le escriba o no le pregunte por algo, el compromiso es abstenerse. |
+| REQUEST | El interlocutor pide algo para más adelante (a una hora, en una fecha o cuando se cumpla una condición), o acepta algo que el agente le ofreció, y el agente sabe hacerlo. Si pide que no le escriba o no le pregunte por algo, el compromiso es abstenerse. |
 | UNREQUEST | El interlocutor libera al agente de algo que le había pedido, o retira una prohibición; en este último caso, la acción es abstenerse. |
-| INFORM | El interlocutor comunica un hecho, saluda, comenta, hace una pregunta que se puede contestar en el momento, o pide algo que no está entre las capacidades del agente, que entonces le dice que no puede. |
+| INFORM | El interlocutor comunica un hecho, saluda, comenta, hace una pregunta que se puede contestar en el momento, o pide algo que el agente no sabe hacer o que no está entre sus acciones, y entonces le dice que no puede. |
 | NINGUNO | No hay que hacer nada, ni siquiera contestar. |
 
 **`<field_definitions>`.** Los campos de la salida y las reglas para rellenarlos:
@@ -110,20 +122,25 @@ El bloque dice también el horario de trabajo del agente, laborables de 8:00 a 2
 |---|---|
 | `examen` | Qué dice, qué quiere y qué datos aporta el interlocutor, en dos o tres frases. |
 | `curso_accion` | Lo que debe hacer el agente, con libertad y con datos. |
+| `necesita` | Si pide algo para más adelante, todos los datos que hacen falta para cumplirlo, los dé o no una skill. De cada uno, su nombre, para qué sirve y la skill que lo da, o `ninguna`. |
 | `acto` | REQUEST, UNREQUEST, INFORM o NINGUNO. |
-| `accion` | Una de las capacidades. En UNREQUEST, vacía si le libera de todo. |
+| `accion` | Una de las acciones. En UNREQUEST, vacía si le libera de todo. |
 | `dia`, `hora` | AAAA-MM-DD y HH:mm, hora de Madrid. |
 | `fin` | AAAA-MM-DD, si el interlocutor dice hasta cuándo vale. |
 | `condicion` | Comprobable con datos («Inditex por debajo de 50 euros»). |
+| `comparacion` | La misma condición, escrita para un programa: skill, datos con los que se le pide, dato que devuelve, operador y valor. |
 | `simbolos` | Tickers de Yahoo Finance separados por comas. |
 | `contenido` | Qué hará el agente, en una frase y con datos. |
-| `respuesta` | El mensaje que el agente envía ahora: en su personaje, en el idioma del interlocutor, en una o dos frases y sin pasar de 20 palabras, sin inventar recuerdos ni cotizaciones. |
+| `objetivo` | Lo que tiene que ser verdad cuando el compromiso esté cumplido. |
+| `criterio` | Cómo se comprueba que lo hecho responde a lo que se pidió, en una afirmación que pueda ser cierta o falsa. |
+| `respuesta` | El mensaje que el agente envía ahora: en su personaje, en el idioma del interlocutor, en una o dos frases y sin pasar de 20 palabras, sin inventar recuerdos ni cotizaciones y sin ofrecer nada que no sepa hacer. Si no sabe hacer lo que le piden, dice qué le falta, con palabras corrientes. |
 
 Además, el prompt fija qué campos se rellenan en cada acto:
 
 - `examen`, `curso_accion` y `acto` se rellenan siempre.
-- En INFORM, se rellena además `respuesta`.
-- En REQUEST y UNREQUEST, se rellenan además `respuesta` y los datos del compromiso que correspondan.
+- En INFORM, se rellena además `respuesta`, y `necesita` si le piden algo que no sabe hacer.
+- En REQUEST, se rellenan además `respuesta`, `necesita` y los datos del compromiso que correspondan.
+- En UNREQUEST, lo mismo, salvo `necesita`, `comparacion`, `objetivo` y `criterio`.
 - En NINGUNO, todo lo demás va vacío.
 
 **`<context>`.** Todo el contexto que recibe Gemini:
@@ -132,25 +149,35 @@ Además, el prompt fija qué campos se rellenan en cada acto:
 - quién es el agente (`descripcion`);
 - lo que sabe de sí mismo y del interlocutor (`resumen`);
 - lo que recuerda relacionado con el mensaje (`recuerdos`);
+- los datos que le han faltado otras veces (módulo 956), para que llame igual a lo mismo;
 - la conversación reciente (`mensajes`);
 - los compromisos vigentes en este chat (módulo 55), o «ninguno»;
 - el mensaje que hay que clasificar.
 
-El módulo tiene fijado un esquema de respuesta JSON con los 11 campos, todos obligatorios y en el orden de la tabla. `acto` está limitado a los cuatro valores posibles. El orden de los campos hace que Gemini examine y razone el curso de acción antes de clasificar y de redactar.
+El módulo tiene fijado un esquema de respuesta JSON con los 15 campos, en el orden de la tabla. Todos son obligatorios salvo `comparacion`, que solo se pone si hay condición. `acto` está limitado a los cuatro valores posibles. El orden de los campos hace que Gemini examine y razone el curso de acción antes de clasificar y de redactar.
 
 ### 3. Respuesta
 
-Devuelve los 11 campos de Gemini en JSON, escapados.
+Devuelve en JSON, escapados, once campos de Gemini sueltos y su respuesta entera en `detalle`.
+
+### 957. Lo que le falta (Supabase)
+
+**Filtro: «Le han pedido algo que no sabe hacer».** El acto es INFORM y `necesita` trae algún dato.
+
+Con la respuesta ya enviada, pasa la clasificación a la función `carencias_de_mensaje`, que apunta en la tabla `carencias` lo que no da ninguna skill. Lo que daría una skill averiada no se apunta.
 
 ## Gestión de errores
 
 | Módulo | Manejador | Cuerpo |
 |---|---|---|
 | 54 | 954 → 955 | `Clasificar › lectura de los compromisos (almacén Compromisos)` |
+| 956 | 958 → 960 | `Clasificar › lectura de lo que sabe hacer (Supabase)` |
 | 50 | 950 → 951 | `Clasificar › clasificación del mensaje (Gemini)` |
 | 3 | 903 | Solo Commit. |
 
-En los dos casos con cuerpo, el manejador responde 500 con ese cuerpo y hace Commit.
+En los tres casos con cuerpo, el manejador responde 500 con ese cuerpo y hace Commit.
+
+El 957 es distinto, porque cuando falla ya se ha respondido. Su manejador (959 → 961) deja el error en la memoria, a través de Escribir: `Error en Clasificar › registro de lo que le falta (Supabase) con el mensaje «…».`
 
 ## Configuración al importar
 
@@ -159,5 +186,7 @@ En los dos casos con cuerpo, el manejador responde 500 con ese cuerpo y hace Com
 | `__HOOK_CLASIFICAR__` | Un webhook nuevo. Su URL es `__WEBHOOK_CLASIFICAR__` en el Loop. |
 | `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulo 54). |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 50). |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 956 y 957). |
+| `__CONEXION_API_KEY_MAKE__`, `__WEBHOOK_ESCRIBIR__` | La conexión de API key y la URL de Escribir, para el aviso de error del módulo 959. |
 
 Después de importar hay que fijar la programación en *Immediately*.
