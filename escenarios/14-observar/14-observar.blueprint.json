@@ -1,0 +1,1182 @@
+{
+    "name": "[Human_proxy]:[Ejecución] (14/20) | Observar",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": "__HOOK_OBSERVAR__",
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "data": {
+                                "editable": "true"
+                            },
+                            "label": "[Human_proxy] Observar"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": 2,
+            "module": "datastore:GetRecord",
+            "version": 1,
+            "parameters": {
+                "datastore": "__ALMACEN_COMPROMISOS__"
+            },
+            "filter": {
+                "name": "Llega un compromiso",
+                "conditions": [
+                    [
+                        {
+                            "a": "{{1.clave}}",
+                            "o": "exist"
+                        }
+                    ]
+                ]
+            },
+            "mapper": {
+                "key": "{{1.clave}}",
+                "returnWrapped": false
+            },
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                }
+            },
+            "onerror": [
+                {
+                    "id": 1017,
+                    "module": "supabase:createARow",
+                    "version": 1,
+                    "parameters": {
+                        "__IMTCONN__": "__CONEXION_SUPABASE__"
+                    },
+                    "mapper": {
+                        "tipo": "observacion",
+                        "autor": "sistema",
+                        "table": "memory_stream",
+                        "agente": "",
+                        "chat_id": "GLOBAL",
+                        "memoria": "Error en Observar › lectura del compromiso {{1.clave}} (almacén Compromisos).",
+                        "ultimo_acceso": "{{now}}"
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 300,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 902,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 300,
+                            "y": 600
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 1019,
+            "module": "supabase:makeAnApiCall",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": "__CONEXION_SUPABASE__"
+            },
+            "filter": {
+                "name": "El compromiso existe",
+                "conditions": [
+                    [
+                        {
+                            "a": "{{2.agente}}",
+                            "o": "exist"
+                        }
+                    ]
+                ]
+            },
+            "mapper": {
+                "qs": [],
+                "url": "/rest/v1/rpc/ejecucion_leer",
+                "body": "{\"p_compromiso\": \"{{escapeJSON(1.clave)}}\"}",
+                "method": "POST",
+                "headers": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ]
+            },
+            "metadata": {
+                "designer": {
+                    "x": 600,
+                    "y": 0,
+                    "name": "Leer el plan"
+                }
+            },
+            "onerror": [
+                {
+                    "id": 1024,
+                    "module": "http:MakeRequest",
+                    "version": 4,
+                    "parameters": {
+                        "tlsType": "",
+                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                        "authenticationType": "apiKeyConnection"
+                    },
+                    "mapper": {
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                        "method": "post",
+                        "timeout": "120",
+                        "contentType": "json",
+                        "inputMethod": "jsonString",
+                        "shareCookies": false,
+                        "parseResponse": true,
+                        "allowRedirects": true,
+                        "stopOnHttpError": true,
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › lectura del plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                        "requestCompressedContent": true
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 600,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 1033,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 600,
+                            "y": 600
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 1018,
+            "module": "code:ExecuteCode",
+            "version": 1,
+            "parameters": {},
+            "mapper": {
+                "input": [
+                    {
+                        "name": "agente",
+                        "value": "{{2.agente}}"
+                    },
+                    {
+                        "name": "contenido",
+                        "value": "{{2.contenido}}"
+                    },
+                    {
+                        "name": "estado",
+                        "value": "{{2.estado}}"
+                    },
+                    {
+                        "name": "criterios",
+                        "value": "{{2.criterios}}"
+                    },
+                    {
+                        "name": "gastadas",
+                        "value": "{{2.gastadas}}"
+                    },
+                    {
+                        "name": "destinatario",
+                        "value": "{{2.destinatario}}"
+                    },
+                    {
+                        "name": "simbolos",
+                        "value": "{{2.simbolos}}"
+                    },
+                    {
+                        "name": "lectura",
+                        "value": "{{1019.body}}"
+                    },
+                    {
+                        "name": "hoy",
+                        "value": "{{formatDate(now; \"DD/MM/YYYY\"; \"Europe/Madrid\")}}"
+                    }
+                ],
+                "language": "javascript",
+                "inputFormat": "editor",
+                "dependencies": [],
+                "codeEditorJavascript": "// [Human_proxy] Observar · Comprobación y decisión\n// Da valor a los criterios fijos con los datos que han devuelto las skills. Los propios se los deja a Gemini.\n// Cuando no queda nada que juzgar, decide: cumplido, continuar o refinar.\nconst { agente, contenido, estado, criterios, gastadas, destinatario, simbolos, lectura, hoy } = input;\nconst ACCIONES = 8;\nconst txt = x => (x === undefined || x === null) ? '' : String(x).trim();\nconst json = x => { try { return typeof x === 'string' ? JSON.parse(x) : (x ?? null); } catch (e) { return null; } };\nconst l = json(lectura), cs = json(criterios) || [];\nif (!l || !l.skills) throw new Error('La lectura de Supabase no ha llegado completa');\nif (txt(estado) !== 'en_curso' || !l.plan) return { modo: 'nada' };\nconst pasos = l.plan.pasos, hechos = pasos.filter(p => p.estado === 'hecho');\nconst lista = txt(simbolos).toUpperCase().split(/[\\s,]+/).filter(Boolean);\n\n// Cada criterio fijo se comprueba con el dato que lo prueba, venga de la skill que venga\nconst COMPROBAR = {\n  mensaje_id: p => txt(p.resultado.chat_id) === txt(destinatario) ? '' : 'el mensaje ha ido a otro chat',\n  precio: p => typeof p.resultado.precio !== 'number' ? 'el precio no es un número'\n    : lista.length && !lista.includes(txt(p.datos.simbolo).toUpperCase()) ? 'el precio es de otro valor'\n    : !txt(p.resultado.hora).startsWith(txt(hoy)) ? `el precio es de otro día (${txt(p.resultado.hora) || 'sin fecha'})` : '',\n  respuesta: p => txt(p.resultado.fuente) ? '' : 'la respuesta no tiene fuente',\n};\nfor (const c of cs.filter(x => x.fijo && x.valor === 'sin comprobar')) {\n  const candidatos = hechos.filter(p => txt(p.resultado[c.dato]) !== '');\n  if (!candidatos.length) continue;\n  const pegas = candidatos.map(p => (COMPROBAR[c.dato] || (() => ''))(p)), i = pegas.indexOf('');\n  if (i >= 0) Object.assign(c, { valor: 'se cumple', prueba: candidatos[i].prueba });\n  else Object.assign(c, { valor: 'no se cumple', prueba: pegas[pegas.length - 1] });\n}\n\n// Un criterio propio se pregunta a Gemini cuando ya se han hecho los pasos que lo prueban\nconst abierto = p => p.estado === 'pendiente' || p.estado === 'en_marcha';\nconst roto = l.plan.estado !== 'en_curso' || pasos.some(p => p.estado === 'fallo' || p.estado === 'sin_confirmar');\nconst propios = roto ? [] : cs.filter(c => !c.fijo && c.valor === 'sin comprobar'\n  && hechos.some(p => p.criterios.includes(c.id)) && !pasos.some(p => abierto(p) && p.criterios.includes(c.id)));\nif (propios.length) return {\n  modo: 'evaluar', criterios: JSON.stringify(cs), ids: propios.map(c => c.id).join(','),\n  preguntas: propios.map(c => `${c.id}. ${c.texto}`).join('\\n'),\n  resultados: hechos.map(p => `Paso ${p.n}, ${p.skill}: ${JSON.stringify(p.resultado)}. Prueba: ${p.prueba}`).join('\\n'),\n};\n\nconst sabido = hechos.filter(p => txt(p.resultado.respuesta)).map(p => `${txt(p.resultado.respuesta)} (${txt(p.resultado.fuente) || 'sin fuente'})`);\nconst cumplido = cs.length > 0 && cs.every(c => c.valor === 'se cumple');\nconst quedan = !roto && (Number(gastadas) || 0) < ACCIONES && !cs.some(c => c.valor === 'no se cumple') && pasos.some(p => p.estado === 'pendiente');\nreturn {\n  modo: cumplido ? 'cumplido' : quedan ? 'continuar' : 'refinar', criterios: JSON.stringify(cs),\n  plan: JSON.stringify({ ...l.plan, estado: cumplido ? 'cumplido' : l.plan.estado }),\n  memoria: `${txt(agente)} cumplió su compromiso «${txt(contenido)}». Pruebas: ${[...new Set(cs.map(c => c.prueba.replace(/\\.$/, '')))].join('; ')}.${sabido.length ? ` Lo que ha averiguado: ${sabido.join(' ')}` : ''}`,\n};\n"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 900,
+                    "y": 0,
+                    "name": "Comprobar y decidir"
+                }
+            },
+            "onerror": [
+                {
+                    "id": 1025,
+                    "module": "http:MakeRequest",
+                    "version": 4,
+                    "parameters": {
+                        "tlsType": "",
+                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                        "authenticationType": "apiKeyConnection"
+                    },
+                    "mapper": {
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                        "method": "post",
+                        "timeout": "120",
+                        "contentType": "json",
+                        "inputMethod": "jsonString",
+                        "shareCookies": false,
+                        "parseResponse": true,
+                        "allowRedirects": true,
+                        "stopOnHttpError": true,
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › comprobación de los criterios (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                        "requestCompressedContent": true
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 900,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 1034,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 900,
+                            "y": 600
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 8,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 1200,
+                    "y": 0
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 1020,
+                            "module": "gemini-ai:createACompletionGeminiPro",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_GEMINI__"
+                            },
+                            "filter": {
+                                "name": "Hay criterios que juzgar",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1018.result.modo}}",
+                                            "b": "evaluar",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "model": "gemini-3.8-flash",
+                                "contents": [
+                                    {
+                                        "role": "user",
+                                        "parts": [
+                                            {
+                                                "text": "Comprueba si se cumplen estos criterios, solo con los resultados que se te dan.\n\nLo que se pidió: «{{2.contenido}}»\n\nCriterios:\n{{1018.result.preguntas}}\n\nResultados:\n{{1018.result.resultados}}\n\nPara cada criterio:\nid: su número.\nse_cumple: si o no.\ncita: la frase o el valor más corto de los resultados que lo demuestra, copiado letra por letra, sin el nombre del dato ni las comillas. Si nada lo demuestra, se_cumple es no y la cita va vacía.\nmotivo: la razón, en una frase.\n\nAhora es {{formatDate(now; \"YYYY-MM-DD [a las] HH:mm\"; \"Europe/Madrid\")}}, hora de Madrid.",
+                                                "type": "text"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "generationConfig": {
+                                    "imageConfig": {},
+                                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"criterios\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"integer\"},\"se_cumple\":{\"type\":\"string\",\"enum\":[\"si\",\"no\"]},\"cita\":{\"type\":\"string\"},\"motivo\":{\"type\":\"string\"}},\"required\":[\"id\",\"se_cumple\",\"cita\",\"motivo\"]}}},\"required\":[\"criterios\"]}",
+                                    "thinkingConfig": {},
+                                    "responseMimeType": "application/json"
+                                },
+                                "system_instruction": {
+                                    "parts": [
+                                        {
+                                            "text": "Evalúas el trabajo de un agente que cumple un compromiso, solo con los datos que se te dan."
+                                        }
+                                    ]
+                                }
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 0,
+                                    "name": "Juzgar los criterios propios"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1035,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › juicio de los criterios (Gemini) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1039,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 600
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1028,
+                            "module": "code:ExecuteCode",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "input": [
+                                    {
+                                        "name": "criterios",
+                                        "value": "{{1018.result.criterios}}"
+                                    },
+                                    {
+                                        "name": "ids",
+                                        "value": "{{1018.result.ids}}"
+                                    },
+                                    {
+                                        "name": "resultados",
+                                        "value": "{{1018.result.resultados}}"
+                                    },
+                                    {
+                                        "name": "evaluacion",
+                                        "value": "{{1020.candidates[].content.parts[].text}}"
+                                    }
+                                ],
+                                "language": "javascript",
+                                "inputFormat": "editor",
+                                "dependencies": [],
+                                "codeEditorJavascript": "// [Human_proxy] Observar · Juicio de los criterios propios\n// Un criterio propio solo se cumple si Gemini cita un trozo literal de los resultados. Lo que Gemini no conteste no se cumple.\nconst { criterios, ids, resultados, evaluacion } = input;\nconst txt = x => (x === undefined || x === null) ? '' : String(x).trim();\nconst llano = x => txt(x).replace(/\\\\\"/g, '\"').replace(/\\s+/g, ' ').toLowerCase();\nconst cs = JSON.parse(criterios);\nlet g;\ntry { g = JSON.parse(txt(evaluacion).replace(/^```(json)?/, '').replace(/```$/, '').trim()); } catch (e) { throw new Error('La evaluación de Gemini no es un JSON válido'); }\nconst juicios = Array.isArray(g.criterios) ? g.criterios : [];\nfor (const id of String(ids).split(',')) {\n  const c = cs.find(x => String(x.id) === id), v = juicios.find(x => String(x.id) === id) || { se_cumple: 'no', cita: '', motivo: 'no se ha podido juzgar' };\n  const cita = txt(v.cita), literal = llano(cita).length >= 3 && llano(resultados).includes(llano(cita));\n  if (v.se_cumple === 'si' && literal) Object.assign(c, { valor: 'se cumple', prueba: cita });\n  else Object.assign(c, { valor: 'no se cumple', prueba: v.se_cumple === 'si' ? 'no hay ninguna prueba en los resultados' : txt(v.motivo) || 'sin motivo' });\n}\nreturn { criterios: JSON.stringify(cs) };\n"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1800,
+                                    "y": 0,
+                                    "name": "Exigir la prueba"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1043,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › exigencia de la prueba (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1050,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 600
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1027,
+                            "module": "datastore:UpdateRecord",
+                            "version": 1,
+                            "parameters": {
+                                "datastore": "__ALMACEN_COMPROMISOS__"
+                            },
+                            "mapper": {
+                                "key": "{{1.clave}}",
+                                "data": {
+                                    "criterios": "{{1028.result.criterios}}"
+                                },
+                                "upsert": false,
+                                "overwriteArrays": false
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 2100,
+                                    "y": 0,
+                                    "name": "Guardar los criterios"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1044,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › guardado del juicio (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 2100,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1051,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 2100,
+                                            "y": 600
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1026,
+                            "module": "http:MakeRequest",
+                            "version": 4,
+                            "parameters": {
+                                "tlsType": "",
+                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                "authenticationType": "apiKeyConnection"
+                            },
+                            "mapper": {
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_OBSERVAR__",
+                                "method": "post",
+                                "timeout": "40",
+                                "contentType": "json",
+                                "inputMethod": "jsonString",
+                                "shareCookies": false,
+                                "parseResponse": false,
+                                "allowRedirects": true,
+                                "stopOnHttpError": true,
+                                "jsonStringBodyContent": "{\"clave\": \"{{escapeJSON(1.clave)}}\"}",
+                                "requestCompressedContent": true
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 2400,
+                                    "y": 0,
+                                    "name": "Volver a decidir"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1045,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › llamada para decidir tras el juicio (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 2400,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1052,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 2400,
+                                            "y": 600
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 1021,
+                            "module": "supabase:makeAnApiCall",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_SUPABASE__"
+                            },
+                            "filter": {
+                                "name": "Cumplido",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1018.result.modo}}",
+                                            "b": "cumplido",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "qs": [],
+                                "url": "/rest/v1/rpc/plan_guardar",
+                                "body": "{\"p_plan\": {{1018.result.plan}}}",
+                                "method": "POST",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 900,
+                                    "name": "Cerrar el plan como cumplido"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1036,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › cierre del plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 1200
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1040,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 1500
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1030,
+                            "module": "datastore:DeleteRecord",
+                            "version": 1,
+                            "parameters": {
+                                "datastore": "__ALMACEN_COMPROMISOS__"
+                            },
+                            "mapper": {
+                                "key": "{{1.clave}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1800,
+                                    "y": 900,
+                                    "name": "Borrar el compromiso"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1046,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › borrado del compromiso cumplido (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 1200
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1053,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 1500
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1029,
+                            "module": "http:MakeRequest",
+                            "version": 4,
+                            "parameters": {
+                                "tlsType": "",
+                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                "authenticationType": "apiKeyConnection"
+                            },
+                            "mapper": {
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                "method": "post",
+                                "timeout": "120",
+                                "contentType": "json",
+                                "inputMethod": "jsonString",
+                                "shareCookies": false,
+                                "parseResponse": true,
+                                "allowRedirects": true,
+                                "stopOnHttpError": true,
+                                "jsonStringBodyContent": "{\"memoria\": \"{{escapeJSON(1018.result.memoria)}}\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                "requestCompressedContent": true
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 2100,
+                                    "y": 900,
+                                    "name": "Recordar que lo ha cumplido"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1047,
+                                    "module": "supabase:createARow",
+                                    "version": 1,
+                                    "parameters": {
+                                        "__IMTCONN__": "__CONEXION_SUPABASE__"
+                                    },
+                                    "mapper": {
+                                        "tipo": "observacion",
+                                        "autor": "sistema",
+                                        "table": "memory_stream",
+                                        "agente": "{{2.agente}}",
+                                        "chat_id": "{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}",
+                                        "memoria": "Error en Observar › recuerdo del compromiso cumplido (Escribir). {{1018.result.memoria}}",
+                                        "ultimo_acceso": "{{now}}"
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 2100,
+                                            "y": 1200
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1054,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 2100,
+                                            "y": 1500
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 1022,
+                            "module": "datastore:UpdateRecord",
+                            "version": 1,
+                            "parameters": {
+                                "datastore": "__ALMACEN_COMPROMISOS__"
+                            },
+                            "filter": {
+                                "name": "Continuar",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1018.result.modo}}",
+                                            "b": "continuar",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "key": "{{1.clave}}",
+                                "data": {
+                                    "criterios": "{{1018.result.criterios}}"
+                                },
+                                "upsert": false,
+                                "overwriteArrays": false
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 1800,
+                                    "name": "Guardar los criterios"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1037,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › guardado de los criterios antes de continuar (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 2100
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1041,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 2400
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1031,
+                            "module": "http:MakeRequest",
+                            "version": 4,
+                            "parameters": {
+                                "tlsType": "",
+                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                "authenticationType": "apiKeyConnection"
+                            },
+                            "mapper": {
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_ACTUAR__",
+                                "method": "post",
+                                "timeout": "40",
+                                "contentType": "json",
+                                "inputMethod": "jsonString",
+                                "shareCookies": false,
+                                "parseResponse": false,
+                                "allowRedirects": true,
+                                "stopOnHttpError": true,
+                                "jsonStringBodyContent": "{\"clave\": \"{{escapeJSON(1.clave)}}\"}",
+                                "requestCompressedContent": true
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1800,
+                                    "y": 1800,
+                                    "name": "Llamar a Actuar"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1048,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › llamada a Actuar (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 2100
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1055,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 2400
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 1023,
+                            "module": "datastore:UpdateRecord",
+                            "version": 1,
+                            "parameters": {
+                                "datastore": "__ALMACEN_COMPROMISOS__"
+                            },
+                            "filter": {
+                                "name": "Refinar",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1018.result.modo}}",
+                                            "b": "refinar",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "key": "{{1.clave}}",
+                                "data": {
+                                    "criterios": "{{1018.result.criterios}}"
+                                },
+                                "upsert": false,
+                                "overwriteArrays": false
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 2700,
+                                    "name": "Guardar los criterios"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1038,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › guardado de los criterios antes de refinar (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 3000
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1042,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 3300
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 1032,
+                            "module": "http:MakeRequest",
+                            "version": 4,
+                            "parameters": {
+                                "tlsType": "",
+                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                "authenticationType": "apiKeyConnection"
+                            },
+                            "mapper": {
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_REFINAR__",
+                                "method": "post",
+                                "timeout": "40",
+                                "contentType": "json",
+                                "inputMethod": "jsonString",
+                                "shareCookies": false,
+                                "parseResponse": false,
+                                "allowRedirects": true,
+                                "stopOnHttpError": true,
+                                "jsonStringBodyContent": "{\"clave\": \"{{escapeJSON(1.clave)}}\"}",
+                                "requestCompressedContent": true
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1800,
+                                    "y": 2700,
+                                    "name": "Llamar a Refinar"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 1049,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Observar › llamada a Refinar (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 3000
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 1056,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 3300
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "eu1.make.com",
+        "notes": [
+            {
+                "moduleIds": [
+                    1
+                ],
+                "content": "<p><strong>Webhook de (14) Observar</strong></p><p>Origen: (13) Actuar, módulos 1148, 1152 y 1160, y (14) Observar, módulo 1026.</p><p>Destino: este escenario. Comprueba los criterios con los datos que han devuelto las skills y decide cómo seguir.</p>",
+                "isFilterNote": false,
+                "metadata": {
+                    "color": "#9138FE"
+                }
+            }
+        ]
+    }
+}
