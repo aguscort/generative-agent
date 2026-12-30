@@ -19,7 +19,7 @@ Este documento explica cómo encajan los doce escenarios publicados: qué pasa c
 | [11 · Despertador](../escenarios/11-despertador) | Planificación | Cada día a las 5:00 | Lanza las tareas diarias |
 | [12 · Noticias](../escenarios/12-noticias) | Habilidades | Lo lanza el Despertador | Saca compromisos de la prensa económica |
 
-La ejecución de los compromisos queda fuera, porque todavía no está construida. Su diseño está en [diseno-ejecucion.md](diseno-ejecucion.md).
+La ejecución de los compromisos queda fuera, porque todavía no está construida. Su diseño está en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#41-las-cinco-piezas).
 
 Los modelos son Gemini 3.8 Flash para el lenguaje y Gemini Embedding 2, con 768 dimensiones, para los vectores.
 
