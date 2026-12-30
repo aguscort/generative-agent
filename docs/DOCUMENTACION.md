@@ -19,7 +19,7 @@ La planificación y la ejecución quedan fuera de este documento.
 | `[Human_proxy]:[02-Memoria] (05/17) \| Resumen del agente` | Memoria | Webhook | Devuelve el resumen del agente, con caché de 7 días |
 | `[Human_proxy]:[02-Memoria] (03/17) \| Reflexionar` | Memoria | Webhook | Saca lecciones de la actuación reciente y las guarda |
 
-Los modelos son Gemini 3.8 Flash para el lenguaje y Gemini Embedding 2, con 768 dimensiones, para los vectores. Los cálculos de puntuación los hace el módulo Make Code, no el modelo. La memoria vive en Airtable; el perfil, la caché del resumen y la ventana de mensajes, en un almacén de datos de Make.
+Los modelos son Gemini 3.8 Flash para el lenguaje y Gemini Embedding 2, con 768 dimensiones, para los vectores. Los cálculos de puntuación los hace la base de datos, no el modelo. La memoria vive en Supabase; el perfil, la caché del resumen y la ventana de mensajes, en un almacén de datos de Make.
 
 ---
 
@@ -49,23 +49,26 @@ Reflexionar no forma parte de este recorrido: lo llama el Despertador cada día 
 
 ## 2. Datos
 
-### 2.1. La memoria: tabla de Airtable
+### 2.1. La memoria: tabla de Supabase
 
-Base `appZSaY9QBp9Kw8AA`, tabla `tblHjYljQ167ySe8M`. Cada registro es un recuerdo.
+Tabla `memory_stream` de una base de datos PostgreSQL. Cada fila es un recuerdo.
 
-| Campo | Contenido |
+| Columna | Contenido |
 | --- | --- |
-| Agente | Nombre del agente, por ejemplo «Borja» |
-| Chat_ID | Conversación a la que pertenece, o «GLOBAL» si vale para todas |
-| Memoria | El recuerdo en lenguaje natural, por ejemplo «Agus le dijo a Borja: «…»» |
-| Tipo | `observacion`, `reflexion` u otros tipos que escriben otros escenarios |
-| Autor | `usuario`, `agente` o `sistema` |
-| Importancia | Entero del 1 al 10 |
-| Embedding | Vector de 768 números, guardado como texto |
-| Creado | Fecha de creación |
-| Ultimo_acceso | Última vez que Recuperar lo devolvió |
-| Evidencias | En las reflexiones, los identificadores de los recuerdos en que se basan |
-| Reflejada | Casilla que marca Reflexionar en las observaciones ya tenidas en cuenta |
+| `id` | Identificador del recuerdo: `rec` y 14 caracteres |
+| `agente` | Nombre del agente, por ejemplo «Borja» |
+| `chat_id` | Conversación a la que pertenece, o «GLOBAL» si vale para todas |
+| `memoria` | El recuerdo en lenguaje natural, por ejemplo «Agus le dijo a Borja: «…»» |
+| `tipo` | `observacion`, `reflexion` u otros tipos que escriben otros escenarios |
+| `autor` | `usuario`, `agente` o `sistema` |
+| `importancia` | Entero del 1 al 10 |
+| `embedding` | Vector de 768 dimensiones |
+| `creado` | Fecha de creación |
+| `ultimo_acceso` | Última vez que Recuperar lo devolvió |
+| `evidencias` | En las reflexiones, los identificadores de los recuerdos en que se basan |
+| `reflejada` | Si la observación ya se ha tenido en cuenta en una reflexión |
+
+La búsqueda de recuerdos, el marcado de las observaciones reflejadas y el olvido los hacen tres funciones de la base de datos. El diseño completo está en [base-de-datos.md](base-de-datos.md).
 
 ### 2.2. El almacén de datos Caché
 
@@ -91,7 +94,7 @@ Las llamadas entre escenarios son peticiones HTTP POST a los webhooks de Make, a
 
 Todos los escenarios siguen la misma regla: si algo falla, se informa del origen y la ejecución se detiene.
 
-- **Escenarios llamados (Resumen, Recuperar, Escribir, Actuar y Reflexionar).** Cada módulo que puede fallar tiene un manejador que responde con un código 500 y un cuerpo como `{"error": "Recuperar › lectura de la memoria (Airtable)"}`, con el escenario, el paso y el servicio, y después hace Commit. Commit detiene la ejecución sin marcarla como fallida, de modo que el escenario no se desactiva.
+- **Escenarios llamados (Resumen, Recuperar, Escribir, Actuar y Reflexionar).** Cada módulo que puede fallar tiene un manejador que responde con un código 500 y un cuerpo como `{"error": "Recuperar › búsqueda en la memoria (Supabase)"}`, con el escenario, el paso y el servicio, y después hace Commit. Commit detiene la ejecución sin marcarla como fallida, de modo que el escenario no se desactiva.
 - **Loop.** Cuando una llamada falla, su manejador responde a Telegram con un 500 y un aviso de Borja que dice qué ha fallado (sección 5.3).
 - **Telegram.** Envía al usuario el texto que devuelva el Loop, sea respuesta o aviso. Si el Loop no contesta, envía su propio aviso.
 - **Fallos sin canal.** Si el fallo ocurre después de haber respondido, o si falla el propio envío por Telegram, el manejador solo hace Commit y el fallo queda en el historial de Make.
@@ -106,7 +109,7 @@ Un escenario con disparador instantáneo se desactiva en cuanto tiene un error n
 | Resumen | `agente`, `chat_id`, `modo` | 200 `{"resumen": "…", "estado": "cache" \| "regenerado" \| "OFF"}`, o 500 `{"error": "…"}` |
 | Recuperar | `agente`, `chat_id`, `consulta` o `consultas`, `k`, `n`, `usuario` | 200 con `memorias`, `texto`, `texto_ids`, `mensajes`, `total_evaluadas`, `resultados`, o 500 `{"error": "…"}` |
 | Actuar (ruta del Loop) | `agente`, `chat_id`, `usuario`, `mensaje`, `descripcion`, `resumen`, `recuerdos`, `mensajes` | 200 `{"respuesta": "…"}`, o 500 `{"error": "…"}` |
-| Escribir | `agente`, `chat_id`, `memoria`, `tipo`, `autor`, `evidencias` | 200 con `id`, `importancia` y `tipo` del registro, o 500 `{"error": "…"}` |
+| Escribir | `agente`, `chat_id`, `memoria`, `tipo`, `autor`, `evidencias` | 200 con `id`, `importancia` y `tipo` del recuerdo, o 500 `{"error": "…"}` |
 | Reflexionar | `agente`, `chat_id` | 200 `{"estado": "reflexion completada", "agente": "…", "reflexiones": N}`, o 500 `{"error": "…"}` |
 
 ### 3.4. Tiempos de espera
@@ -169,16 +172,15 @@ Medida del 11/11/2026, anterior a la segunda lectura de Recuperar y a la ventana
 ## 12. Limitaciones y pendientes
 
 - **Ventana de mensajes.** Hoy la ventana solo recibe los mensajes del usuario. Falta que Escribir añada las respuestas del agente cuando guarde una observación de autor agente.
-- **Importancias.** El criterio económico se aplica a lo guardado desde el 11/11/2026; lo anterior conserva la puntuación por intensidad emocional. Algún recuerdo antiguo con trascendencia económica puede no entrar en la segunda lectura de Recuperar.
-- **Segunda lectura de Recuperar.** Está limitada a 1.000 reflexiones o recuerdos importantes.
+- **Importancias.** El criterio económico se aplica a lo guardado desde el 11/11/2026; lo anterior conserva la puntuación por intensidad emocional. Algún recuerdo antiguo con trascendencia económica puede no entrar entre los importantes que considera Recuperar.
+- **Candidatos de Recuperar.** Considera los 300 recuerdos más recientes y, como mucho, 1.000 reflexiones o recuerdos importantes.
 - **Reflexionar:**
   - El paso de interpretación (9) espera texto JSON, mientras que Gemini con esquema entrega datos estructurados. Está pendiente comprobar si sobra o si falla.
-  - El marcado de reflejadas actualiza los registros de uno en uno, lo que alarga la ejecución con muchas observaciones pendientes.
   - La decisión de actuar pertenece a la planificación y está pendiente de decidir si sigue aquí. Su llamada a Comprometer todavía envía token.
 - **Disparo de la reflexión.** Está pendiente de definir si el Despertador llama a Reflexionar por chat o solo con el agente.
 - **Autenticación.** No se ha comprobado en la configuración de cada webhook que exija la clave API.
 - **Tiempos.** No se ha comprobado el tiempo máximo que Make mantiene abierta la respuesta de un webhook. Las esperas de Telegram y del Despertador deben ajustarse con medidas reales.
-- **Pruebas.** Los cambios de la ventana, la segunda lectura de Recuperar, los nuevos prompts de Reflexionar, su gestión de errores y la llamada del Despertador no se han ejecutado todavía.
+- **Pruebas.** Escribir, Recuperar y Reflexionar se probaron el 30/12/2026 con un agente de prueba. Falta ejecutar la llamada del Despertador. El detalle está en [migracion-supabase.md](migracion-supabase.md#4-comprobaciones).
 
 ---
 

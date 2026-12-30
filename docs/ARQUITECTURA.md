@@ -20,7 +20,7 @@ A continuación se reescribe la arquitectura del agente integrando las bases te�
 
 ### 2\. **Módulo de Memoria Persistente (** **Memory-Augmented Systems** **)**
 
-* **Diseño actual**: Implementa la arquitectura de **Stream de Memoria** (*Generative Agents*, Park et al., 2023) sobre Airtable[10][29]. Cada experiencia se almacena y se recupera calculando una puntuación combinada de **Recencia**, **Relevancia** (vía *embeddings*) e **Importancia** (evaluada de 1 a 10)[10]. Además, ejecuta un flujo periódico de **autorreflexión** para extraer conclusiones de alto nivel[10][31].
+* **Diseño actual**: Implementa la arquitectura de **Stream de Memoria** (*Generative Agents*, Park et al., 2023) sobre Supabase[10][29]. Cada experiencia se almacena y se recupera calculando una puntuación combinada de **Recencia**, **Relevancia** (vía *embeddings*) e **Importancia** (evaluada de 1 a 10)[10]. Además, ejecuta un flujo periódico de **autorreflexión** para extraer conclusiones de alto nivel[10][31].
 * **Fundamentación teórica**: Dentro de la taxonomía de planificación y arquitectura de agentes, este enfoque corresponde a los sistemas de **memoria augmentada basada en RAG** (*RAG-based Memory*)[32].
 * **Propuestas de expansión**:
   1. **Jerarquía estilo** **MemGPT**: Implementar una gestión de memoria inspirada en los sistemas operativos, distinguiendo entre memoria principal de contexto (RAM) y almacenamiento externo persistente (Disco), permitiendo al LLM decidir cuándo recuperar o guardar información de forma autónoma[31].
@@ -65,7 +65,7 @@ Task Decomposition   Multi-Plan      External Planners      Reflection &amp;    
 * **Fundamentación teórica**: El ciclo de refinamiento mediante retroalimentación verbal actúa como un aprendizaje por refuerzo cualitativo en el espacio de texto, donde el agente ajusta sus salidas sin modificar los pesos del modelo[33].
 * **Propuestas de expansión**:
   1. **Supervisión de Trazas de Razonamiento (** **CoT Monitoring** **)**: Al utilizar modelos de razonamiento (como DeepSeek-R1 u o3-mini), es fundamental auditar la traza interna (*Chain-of-Thought*) para verificar que las explicaciones intermedias coincidan con las acciones ejecutadas, previniendo justificaciones engañosas o sesgos de alineación emergente[54].
-  2. **Banco de Reflexiones Persistente (** **Long-Term Reflexion Pool** **)**: Guardar las instrucciones verbales de corrección generadas por el escenario *Refinar* en la base de datos de largo plazo de Airtable. De este modo, ante fallos recurrentes de cotización o búsqueda, el agente consultará sus errores pasados durante el paso *Actuar* y no repetirá el mismo intento fallido[31].
+  2. **Banco de Reflexiones Persistente (** **Long-Term Reflexion Pool** **)**: Guardar las instrucciones verbales de corrección generadas por el escenario *Refinar* en la base de datos de largo plazo de Supabase. De este modo, ante fallos recurrentes de cotización o búsqueda, el agente consultará sus errores pasados durante el paso *Actuar* y no repetirá el mismo intento fallido[31].
 
 ---
 

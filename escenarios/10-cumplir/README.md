@@ -108,7 +108,7 @@ La observación se guarda en el chat del compromiso, o en GLOBAL si no tiene cha
 
 | Módulo | Registro | Paso | Commit |
 |---|---|---|---|
-| 20 | 1120, directo en Airtable, sin agente, en GLOBAL | búsqueda de compromisos vencidos (almacén Compromisos) | 920 |
+| 20 | 1205, directo en Supabase, sin agente, en GLOBAL | búsqueda de compromisos vencidos (almacén Compromisos) | 920 |
 | 70 | 1170, por Escribir | borrado del compromiso caducado (almacén Compromisos) | 970 |
 | 71 | 1171, por Escribir | aviso de caducidad al chat (Comprometer) | 971 |
 | 72 | 1172, por Escribir | borrado del compromiso fallido (almacén Compromisos) | 972 |
@@ -116,7 +116,7 @@ La observación se guarda en el chat del compromiso, o en GLOBAL si no tiene cha
 | 80 | 1180, por Escribir | reserva del compromiso (almacén Compromisos) | 980 |
 | 1197 | 1198, por Escribir | envío del compromiso a Actuar (Actuar) | 1199 |
 
-Si falla la búsqueda inicial, todavía no se sabe de qué agente es el error. Por eso ese registro se escribe directamente en Airtable, sin agente.
+Si falla la búsqueda inicial, todavía no se sabe de qué agente es el error. Por eso ese registro se escribe directamente en Supabase, sin agente.
 
 Si falla también el registro del error, ese segundo fallo no tiene manejador: queda como error del escenario y cuenta para su desactivación.
 
@@ -129,6 +129,6 @@ Commit detiene la vuelta. Los compromisos que quedaban por tratar no se pierden:
 | `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 20, 70, 72 y 80). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
 | `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. |
-| `__CONEXION_AIRTABLE__`, `__BASE_AIRTABLE__`, `__TABLA_MEMORY_STREAM__`, `__CAMPO_<nombre>__` | Conexión, base, tabla y campos de la memoria, para el registro directo del módulo 1120. |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase, para el registro directo del módulo 1205. |
 
 Después de importar hay que programar el escenario: cada 30 minutos, los laborables entre las 8:00 y las 20:30. La programación no se guarda en el blueprint.

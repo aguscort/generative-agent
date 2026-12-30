@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/escenarios-11_de_20-EE4A30?style=flat-square&labelColor=0B0B0C" alt="11 de 20 escenarios publicados">
   <img src="https://img.shields.io/badge/Make.com-blueprints-0B0B0C?style=flat-square&logo=make&logoColor=white" alt="Make.com">
   <img src="https://img.shields.io/badge/Telegram-interfaz-0B0B0C?style=flat-square&logo=telegram&logoColor=26A5E4" alt="Telegram">
-  <img src="https://img.shields.io/badge/Airtable-memoria-0B0B0C?style=flat-square&logo=airtable&logoColor=18BFFF" alt="Airtable">
+  <img src="https://img.shields.io/badge/Supabase-memoria-0B0B0C?style=flat-square&logo=supabase&logoColor=3FCF8E" alt="Supabase">
   <img src="https://img.shields.io/badge/Gemini-lenguaje-0B0B0C?style=flat-square&logo=googlegemini&logoColor=8E75B2" alt="Gemini">
   <img src="https://img.shields.io/badge/Claude_Code-despliegue-0B0B0C?style=flat-square&logo=claude&logoColor=D97757" alt="Claude Code">
   <img src="https://img.shields.io/badge/licencia-MIT-EE4A30?style=flat-square&labelColor=0B0B0C" alt="Licencia MIT">
@@ -16,7 +16,7 @@
 
 <p align="center">
   Un asesor financiero hecho con escenarios de Make.com, como MVP de varias ideas clave en la creación de agentes de IA.<br>
-  La memoria vive en Airtable, los compromisos en un almacén de datos de Make y el lenguaje lo pone Gemini.
+  La memoria vive en Supabase, los compromisos en un almacén de datos de Make y el lenguaje lo pone Gemini.
 </p>
 
 ---
@@ -42,9 +42,12 @@
 > [!NOTE]
 > Están publicados 11 de los 20 escenarios. Cumplir entrega los compromisos a Actuar, que todavía no está en el repositorio: hasta que se publique, Borja conversa, recuerda y se compromete, pero no ejecuta lo que promete.
 
+> [!WARNING]
+> Los blueprints publicados, y las imágenes que se dibujan a partir de ellos, son todavía anteriores al cambio de la memoria a Supabase. La documentación ya describe la versión nueva. Hasta que se actualicen, los módulos de memoria de Telegram, Escribir, Reflexionar, Recuperar, Olvidar, Cumplir y Despertador no coinciden con su ficha, y con estos blueprints no se puede desplegar la versión con Supabase.
+
 ## Despliégalo con un prompt
 
-**Claude Code.** Copia este mensaje y Claude prepara los blueprints con tus datos y te guía, paso a paso, por lo que hay que hacer en Make, Airtable y Telegram:
+**Claude Code.** Copia este mensaje y Claude prepara los blueprints con tus datos y te guía, paso a paso, por lo que hay que hacer en Make, Supabase y Telegram:
 
 ```text
 Despliega el agente de este repositorio: https://github.com/aguscort/generative-agent
@@ -55,13 +58,13 @@ Sigue las instrucciones de INSTALAR.md.
 
 **A mano.**
 1. Descarga el repositorio (**Code › Download ZIP**) y descomprímelo.
-2. Prepara la tabla de Airtable, los almacenes de datos de Make y las conexiones como indica [INSTALAR.md](INSTALAR.md).
+2. Prepara la base de datos de Supabase, los almacenes de datos de Make y las conexiones como indica [INSTALAR.md](INSTALAR.md).
 3. Importa cada blueprint en un escenario nuevo de Make (**⋯ › Import blueprint**), en el orden de INSTALAR.md, y sustituye sus marcadores como explica la sección *Configuración al importar* de cada escenario.
 
 ## Requisitos
 
 - **Make.com con un plan de pago.** El gratuito solo permite 2 escenarios activos y no incluye Make Code, que usan Recuperar y Comprometer.
-- **Airtable**, para la memoria. El plan gratuito admite 1.000 registros por base y 1.000 llamadas a la API al mes, y cada mensaje a Borja hace varias.
+- **Supabase**, para la memoria. El plan gratuito da 500 MB, que llegan para unos 95.000 recuerdos, y pausa el proyecto tras una semana de poca actividad.
 - **Una clave de la API de Gemini.** Los escenarios usan `gemini-3.8-flash` para el lenguaje y `gemini-embedding-2` para los vectores.
 - **Un bot de Telegram**, creado con `@BotFather`, y tu ID numérico de Telegram.
 - **Claude Code, o Claude en la app con la ejecución de código activada**, solo si quieres que te lo prepare Claude.
@@ -94,7 +97,7 @@ Lo que dices y lo que contesta se guardan en la memoria antes de que te llegue l
 | [Planificación](docs/como-funciona.md#3-planificación) | ¿A qué se compromete y cuándo? | Shoham (1993), *Agent-oriented programming* |
 | [Ejecución](docs/como-funciona.md#4-ejecución) | ¿Cómo cumple lo que ha prometido? | Shinn *et al.* (2023), *Reflexion* |
 
-Más a fondo: [cómo funciona y Borja frente al estado del arte](docs/como-funciona.md), [documentación técnica del núcleo y la memoria](docs/DOCUMENTACION.md), [base de datos de la memoria](docs/base-de-datos.md), [migración de Airtable a Supabase](docs/migracion-supabase.md), [arquitectura](docs/ARQUITECTURA.md) y [hoja de ruta](docs/hoja-de-ruta.md).
+Más a fondo: [cómo funciona y Borja frente al estado del arte](docs/como-funciona.md), [documentación técnica del núcleo y la memoria](docs/DOCUMENTACION.md), [base de datos de la memoria](docs/base-de-datos.md), [migración de la memoria a Supabase](docs/migracion-supabase.md), [arquitectura](docs/ARQUITECTURA.md) y [hoja de ruta](docs/hoja-de-ruta.md).
 
 ## Qué trae cada escenario
 
@@ -111,7 +114,7 @@ escenarios/<escenario>/
 > [!CAUTION]
 > No publiques las URL de tus webhooks ni la clave API con la que se llaman entre sí. Si se filtra alguna, regenera el webhook o cambia la clave en todos los escenarios a la vez.
 
-- **Datos.** Airtable guarda literalmente lo que cada usuario dice al bot, y el almacén Compromisos, lo que el agente le ha prometido. Si el bot lo usan otras personas, deben saberlo.
+- **Datos.** Supabase guarda literalmente lo que cada usuario dice al bot, y el almacén Compromisos, lo que el agente le ha prometido. Si el bot lo usan otras personas, deben saberlo.
 - **Créditos.** Si Make se queda sin créditos, todos los escenarios se paran hasta que se renuevan o se compran más. Lo que se escriba al bot mientras tanto queda en cola y se procesa después.
 
 ## Licencia

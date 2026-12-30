@@ -117,5 +117,5 @@ La tabla de Airtable no se modificó y sirve como copia hasta el 26 de noviembre
 
 ## 6. Pendiente
 
-- Actualizar los blueprints y la documentación de este repositorio, que todavía describen la versión con Airtable.
+- Actualizar los blueprints de este repositorio y las imágenes que se dibujan a partir de ellos, que son todavía los de la versión con Airtable. La documentación ya describe la versión con Supabase.
 - Decidir si los compromisos pasan también a Supabase.
