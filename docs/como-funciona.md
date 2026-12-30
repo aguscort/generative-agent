@@ -98,7 +98,7 @@ Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a
 **La idea.** Cada compromiso tiene un objetivo, que es lo que tiene que ser verdad al final, con los criterios que lo comprueban. Para conseguirlo, Borja hace un plan con las skills que tiene, que son las cosas que sabe hacer. El plan puede cambiar; el objetivo, no. Ningún compromiso se da por cumplido por haber acabado los pasos: hace falta una prueba de cada criterio.
 
 > [!NOTE]
-> Esta parte no está construida. Lo que sigue resume su diseño, que está completo en [diseno-ejecucion.md](diseno-ejecucion.md).
+> Esta parte no está construida. Lo que sigue explica su diseño; el detalle técnico está en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#41-las-cinco-piezas).
 
 **Cómo funciona.** Cada media hora, (10) Cumplir toma los compromisos cuya hora ha llegado. Antes de nada reserva cada uno, para no hacerlo dos veces, y se lo pasa a tres escenarios que se llaman en cadena:
 
@@ -107,6 +107,8 @@ Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a
 | **Actuar** | Hace el plan y da un solo paso cada vez, con una skill: cotizar, recordar, buscar, calcular, consultar la cartera o enviar un mensaje | Primero cotiza Inditex; después te envía el mensaje |
 | **Observar** | Comprueba los criterios: con código los que se puedan, y con Gemini el resto | Ve que el precio es el de apertura y pide el paso siguiente; luego ve que Telegram aceptó el mensaje y lo cierra |
 | **Refinar** | Si algo falla, busca otro plan, sin repetir lo que ya falló | Si Yahoo Finance no contesta, busca la apertura en internet |
+
+Algunos compromisos llevan además una condición, como «avísame si Santander baja de 6 euros». Cuando llega su hora, Actuar mira primero si se da. Si todavía no, el compromiso vuelve a quedar pendiente y se mira otra vez dos horas después, durante una semana como máximo. Mirar no cuenta como acción.
 
 Cada compromiso admite como mucho ocho acciones, contando las de todos sus planes, y tiene un plazo. Los mensajes solo van al destinatario del compromiso, y ningún paso puede crear compromisos nuevos.
 
@@ -157,7 +159,7 @@ La investigación ha propuesto otras formas de organizar la memoria de un agente
 | --- | --- | --- |
 | **Memoria jerárquica** (MemGPT) | Trata el contexto del modelo como memoria de trabajo y el almacenamiento como disco. El propio agente decide, con llamadas a funciones, qué sube al contexto y qué guarda. | Bajo. Recuperar ya decide qué entra en cada llamada, con una fórmula fija. Ceder esa decisión al modelo añadiría llamadas y quitaría control. |
 | **Olvido según el uso** (MemoryBank) | Aplica la curva de olvido de Ebbinghaus: un recuerdo se debilita con el tiempo y se refuerza cada vez que se recupera. | Alto. Olvidar usa una regla fija de importancia y antigüedad. Como cada recuerdo ya registra cuándo se usó por última vez, que es lo que mide la recencia, se podría olvidar lo que no se usa, en vez de lo que es antiguo. |
-| **Biblioteca de habilidades** (Voyager) | Guarda como programas reutilizables las soluciones que han funcionado. | Medio. El [diseño de la ejecución](diseno-ejecucion.md) guarda los planes que han cumplido su objetivo, para reutilizarlos más adelante en encargos parecidos. |
+| **Biblioteca de habilidades** (Voyager) | Guarda como programas reutilizables las soluciones que han funcionado. | Medio. El [diseño de la ejecución](ARQUITECTURA.md#41-las-cinco-piezas) guarda los planes que han cumplido su objetivo, para reutilizarlos más adelante en encargos parecidos. |
 | **Grafos de conocimiento** (Zep) | Guarda entidades y relaciones con su vigencia en el tiempo. | Medio. Encajaría con la cartera y los valores que sigue el usuario, que son datos relacionados que cambian. Supone otra base de datos y otro proceso de extracción. |
 
 ### Planificación
