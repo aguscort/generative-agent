@@ -1,0 +1,442 @@
+# Base de datos de la memoria
+
+La memoria de Borja es una base de datos PostgreSQL 17 alojada en Supabase, en el proyecto `human_proxy`. Tiene una tabla, `memory_stream`, y tres funciones que hacen dentro de la base de datos lo que antes hacían los escenarios de Make: buscar, marcar y olvidar.
+
+Este documento describe el diseño, las razones de cada decisión y cómo está implementado. La historia del cambio desde Airtable está en [migracion-supabase.md](migracion-supabase.md).
+
+## 1. Qué guarda
+
+Guarda el *memory stream* de Park *et al.* (2023): una lista de recuerdos en lenguaje natural, cada uno con su fecha, su importancia y su vector. En la misma tabla conviven lo que se dice en cada chat, lo que el agente aprende, sus reflexiones y los registros de error de los escenarios.
+
+No guarda los compromisos, la caché del resumen ni la ventana de mensajes. Están en los almacenes de datos de Make.
+
+```mermaid
+erDiagram
+    memory_stream {
+        text id PK
+        text agente
+        text chat_id
+        text tipo
+        text autor
+        text memoria
+        smallint importancia
+        vector embedding "768 dimensiones"
+        text_array evidencias "id de otros recuerdos"
+        boolean reflejada
+        timestamptz creado
+        timestamptz ultimo_acceso
+        text plan_ubicacion
+        timestamptz plan_inicio
+        integer plan_duracion_min
+    }
+    memory_stream }o--o{ memory_stream : "evidencias"
+```
+
+## 2. La tabla `memory_stream`
+
+| Columna | Tipo | Obligatoria | Por defecto | Contenido |
+|---|---|---|---|---|
+| `id` | text, clave primaria | sí | `rec` y 14 caracteres al azar | Identificador del recuerdo |
+| `agente` | text | sí | vacío | Nombre del agente. Queda vacío en los errores de escenarios que no trabajan para un agente concreto |
+| `chat_id` | text | sí | | Conversación a la que pertenece, o `GLOBAL` si vale para todas |
+| `tipo` | text | sí | | Clase de recuerdo |
+| `autor` | text | no | | `usuario`, `agente` o `sistema` |
+| `memoria` | text | sí | | El recuerdo en lenguaje natural |
+| `importancia` | smallint | no | | Trascendencia económica, de 1 a 10. La pone Gemini en Escribir |
+| `embedding` | vector(768) | no | | Vector semántico, de `gemini-embedding-2` |
+| `evidencias` | text[] | sí | lista vacía | Identificadores de los recuerdos en los que se apoya una reflexión |
+| `reflejada` | boolean | sí | `false` | Si la observación ya ha pasado por una reflexión |
+| `creado` | timestamptz | sí | ahora | Cuándo se guardó |
+| `ultimo_acceso` | timestamptz | sí | ahora | Última vez que Recuperar la devolvió. De aquí sale la recencia |
+| `plan_ubicacion`, `plan_inicio`, `plan_duracion_min` | text, timestamptz, integer | no | | Datos de un plan. Hoy no las escribe ningún escenario; conservan lo que tenían 174 recuerdos |
+
+**Tipos de recuerdo.** Los escenarios escriben tres: `observacion` (lo que pasa en un chat, y los errores), `reflexion` (las conclusiones del agente) y `conocimiento` (lo que averigua, como las noticias). En los datos hay además recuerdos antiguos de tipo `plan`, `evento` y `compromiso`.
+
+**Recuerdos sin importancia ni vector.** Son los que no pasan por Escribir: los registros de error que un escenario guarda directamente y la nota que deja Olvidar. Compiten en la búsqueda con importancia y relevancia cero, y Olvidar nunca los borra.
+
+## 3. Decisiones de diseño
+
+**Una sola tabla.** Todos los recuerdos se buscan juntos y se puntúan con la misma fórmula. Separarlos por tipo o por agente obligaría a unirlos en cada búsqueda.
+
+**Se conservan los identificadores de Airtable.** Las reflexiones citan a sus evidencias por identificador, y así esas citas siguen valiendo. Los nuevos imitan el formato porque el prompt de Reflexionar pide copiar los identificadores que empiezan por `rec`. Además son cortos, lo que reduce el riesgo de que Gemini los copie mal.
+
+**`tipo` y `autor` son texto libre.** La base de datos no rechaza un valor nuevo, así que añadir un tipo no exige cambiarla. A cambio, una errata tampoco se detecta.
+
+**`importancia` se comprueba y puede faltar.** Un valor fuera del 1 al 10 se rechaza. La ausencia de valor significa «no puntuado», que no es lo mismo que poco importante: por eso Olvidar no toca esos recuerdos.
+
+**Las evidencias son una lista, no una tabla de relaciones.** Una reflexión cita pocos recuerdos, cuatro como máximo hasta ahora, y siempre se leen con ella. El coste es que PostgreSQL no comprueba que los identificadores existan. La función `olvidar` cubre el caso que importa, porque nunca borra un recuerdo citado. En la copia inicial, las 85 citas apuntaban a recuerdos que existen.
+
+**No se guarda quién cita a cada recuerdo.** Se calcula al olvidar. Guardarlo sería tener el mismo dato en dos sitios.
+
+**La distancia entre vectores se calcula de forma exacta, sin índice vectorial.** Un índice aproximado sirve para buscar entre cientos de miles de vectores y puede dejarse alguno. Aquí la fórmula necesita la relevancia de todos los candidatos para normalizarla, y nunca son más de 1.300 por búsqueda.
+
+**Un índice por agente, chat y fecha.** Es el orden en que se seleccionan los candidatos: los de un agente, en un chat y en `GLOBAL`, del más reciente al más antiguo.
+
+**Los cálculos van en funciones de la base de datos.** Así los datos no viajan a Make para ser procesados, y cada tarea es una sola operación. El inconveniente es que parte de la lógica del agente ya no se ve en el escenario, y para cambiarla hay que tocar SQL.
+
+## 4. Las funciones
+
+### 4.1. `recuperar`
+
+Devuelve los recuerdos que mejor responden a una o varias consultas.
+
+| Parámetro | Por defecto | Contenido |
+|---|---|---|
+| `p_agente`, `p_chat_id` | | De quién y de qué chat. Siempre se añaden los recuerdos de `GLOBAL` |
+| `p_consultas` | | Lista de vectores, uno por consulta: `[[768 números], …]` |
+| `p_k` | 10 | Cuántos recuerdos devolver por consulta |
+| `p_marcar` | `true` | Si anota el acceso de los recuerdos devueltos |
+| `p_ahora` | ahora | Momento desde el que se mide la recencia. Sirve para las pruebas |
+| `p_recientes`, `p_importantes` | 300 y 1.000 | Cuántos candidatos se consideran de cada grupo |
+
+Funciona en cuatro pasos:
+
+1. **Elige los candidatos.** Son los 300 recuerdos más recientes y, además, hasta 1.000 que sean reflexiones o tengan importancia 6 o más. Un recuerdo que esté en los dos grupos cuenta una vez.
+2. **Calcula tres valores** para cada candidato y consulta:
+   - recencia: 0,995 elevado a las horas que han pasado desde el último acceso;
+   - importancia: la que tenga, o 0 si no tiene;
+   - relevancia: la similitud coseno entre su vector y el de la consulta, o 0 si no tiene vector.
+3. **Normaliza cada valor entre 0 y 1** con el mínimo y el máximo de los candidatos, y los suma. La puntuación va de 0 a 3. Si todos los candidatos tienen el mismo valor, ese componente vale 0.
+4. **Ordena, recorta y marca.** Se queda con los `p_k` mejores de cada consulta y actualiza su `ultimo_acceso`. Los empates se resuelven a favor del más reciente.
+
+Responde con un JSON:
+
+```json
+{
+  "memorias": [{"id": "rec…", "memoria": "…", "tipo": "observacion", "creado": "…",
+                "score": 2.2218, "recencia": 0.9994, "importancia": 0.375, "relevancia": 0.8474}],
+  "texto": "1. …\n2. …",
+  "texto_ids": "(rec…) …\n(rec…) …",
+  "total_evaluadas": 312,
+  "resultados": [{"memorias": [], "texto": "", "texto_ids": ""}]
+}
+```
+
+`resultados` tiene un bloque por consulta, en el mismo orden. `memorias`, `texto` y `texto_ids` repiten el primero, para quien solo hace una.
+
+### 4.2. `marcar_reflejadas`
+
+Recibe `p_ids`, los identificadores separados por comas, y pone `reflejada` en `true`. Devuelve `{"marcadas": n}`. Marca exactamente lo que Reflexionar ha leído, de modo que una observación que llegue mientras reflexiona queda para la siguiente.
+
+### 4.3. `olvidar`
+
+Recibe `p_agente` y borra, hasta 1.000 por llamada, los recuerdos que cumplen todas estas condiciones:
+
+- son observaciones y ya se han reflejado;
+- tienen importancia, y es menor que 4;
+- ninguna reflexión los cita como evidencia;
+- se crearon antes de las 00:00 (UTC) de hace 15 días.
+
+Si borra alguno, guarda en `GLOBAL` una observación que dice cuántos. Si no borra ninguno, no escribe nada. Devuelve `{"borrados": n}`. El borrado y la nota van en la misma transacción: o se hacen los dos, o ninguno.
+
+`p_ahora` permite probarla con otra fecha.
+
+## 5. Seguridad
+
+- **La tabla está cerrada por defecto.** Tiene activada la seguridad por filas (RLS) sin ninguna política, y los roles públicos de Supabase, `anon` y `authenticated`, no tienen permisos. Con la clave publicable no se puede leer nada.
+- **Las funciones solo las ejecuta `service_role`**, el rol de la clave secreta. Se ejecutan con los permisos de quien las llama.
+- **La clave secreta solo está en la conexión de Make.** Quien la tenga puede leer y borrar toda la memoria. Si se filtra, hay que revocarla en Supabase y crear otra.
+- **`search_path` vacío.** Las funciones nombran siempre el esquema de lo que usan, para que nadie pueda sustituir una tabla o un operador por otro con el mismo nombre.
+
+El revisor de seguridad de Supabase da un único aviso, informativo: que la tabla tiene RLS sin políticas. Es lo que se busca.
+
+## 6. Cómo la usa cada escenario
+
+Make se conecta con el módulo oficial de Supabase. Para escribir una fila nueva se usa *Create a Row*; para lo demás, *Make an API Call*.
+
+| Escenario | Módulo | Llamada |
+|---|---|---|
+| Telegram | 981 | `GET /rest/v1/memory_stream`: mensajes del usuario en los últimos 10 minutos, 10 como máximo |
+| Escribir | 912 | *Create a Row* con el recuerdo, su importancia y su vector |
+| Recuperar | 917 | `POST /rest/v1/rpc/recuperar` |
+| Reflexionar | 972 | `GET /rest/v1/memory_stream`: observaciones del chat sin reflejar, 500 como máximo |
+| Reflexionar | 973 | `PATCH /rest/v1/memory_stream?id=eq.<id>`: evidencias de la conclusión |
+| Reflexionar | 974, 975 | `POST /rest/v1/rpc/marcar_reflejadas` |
+| Olvidar | 1007 | `POST /rest/v1/rpc/olvidar` |
+| Despertador | 1120 | `GET /rest/v1/memory_stream`: chats con observaciones sin reflejar |
+| Interpelar | 908, 909 | `GET /rest/v1/memory_stream`: preguntas del agente en los últimos 30 minutos y en el día |
+| Despertador, Noticias, Cumplir, Actuar, Observar, Refinar | 1118 y 1119, 1113 y 1114, 1205, 1141, 1017, 1015 | *Create a Row* con un registro de error |
+
+El cuerpo de la llamada a `recuperar`:
+
+```
+{"p_agente": "{{escapeJSON(1.agente)}}", "p_chat_id": "{{escapeJSON(1.chat_id)}}",
+ "p_consultas": [{{10.text}}], "p_k": {{ifempty(1.k; 10)}}}
+```
+
+### Reglas para no tropezar
+
+- **Los vectores se unen con `join`:** `[{{join(3.embedding.values; ",")}}]`. Si se mapea la lista directamente, Make la separa con un espacio de no separación y PostgreSQL la rechaza.
+- **Las evidencias se escriben con la sintaxis de listas de PostgreSQL:** `{ {{join(10.evidencias; ",")}} }`. Funciona también con la lista vacía.
+- **En `map`, el nombre del campo va entre comillas:** `map(972.body; "importancia")`.
+- **Las fechas de los filtros van en UTC y con la Z al final:** `formatDate(addMinutes(now; -10); "YYYY-MM-DDTHH:mm:ss[Z]"; "UTC")`.
+- **Una lectura devuelve una sola lista en `body`,** vacía si no hay nada. No hace falta agregador: basta `length(972.body)`.
+- **Los recuerdos nuevos se guardan a través de Escribir.** Es quien pone la importancia y el vector. *Create a Row* directo queda para los registros de error.
+
+## 7. Implementación
+
+La base de datos se construyó con cuatro migraciones, que Supabase conserva en su historial:
+
+| Migración | Qué hace |
+|---|---|
+| `crear_memory_stream` | Extensión `vector`, tabla, índice y permisos |
+| `crear_recuperar` | Función `recuperar` |
+| `crear_marcar_reflejadas_y_olvidar` | Extensión `pgcrypto`, formato de los identificadores nuevos, `agente` vacío por defecto y las otras dos funciones |
+| `olvidar_sin_registro_si_no_borra` | `olvidar` deja de escribir cuando no borra nada |
+
+Después de la primera se cargaron los 471 recuerdos de Airtable y se compararon las huellas de todos los campos y vectores.
+
+El SQL siguiente reúne el resultado de las cuatro y sirve para recrear la base de datos en un proyecto vacío, ejecutado en este orden. El de las funciones es copia literal del aplicado. La tabla se recreó aparte para comprobarlo, y coincidieron las columnas, los valores por defecto, las restricciones, el índice y los permisos.
+
+<details>
+<summary><b>Tabla, índice y permisos</b></summary>
+
+```sql
+create extension if not exists vector with schema extensions;
+create extension if not exists pgcrypto with schema extensions;
+
+create table public.memory_stream (
+  id                text primary key
+                    default ('rec' || substr(translate(encode(extensions.gen_random_bytes(24), 'base64'), '+/=', ''), 1, 14)),
+  agente            text not null default '',
+  chat_id           text not null,
+  tipo              text not null,
+  autor             text,
+  memoria           text not null,
+  importancia       smallint check (importancia between 1 and 10),
+  embedding         extensions.vector(768),
+  evidencias        text[] not null default '{}',
+  reflejada         boolean not null default false,
+  creado            timestamptz not null default now(),
+  ultimo_acceso     timestamptz not null default now(),
+  plan_ubicacion    text,
+  plan_inicio       timestamptz,
+  plan_duracion_min integer
+);
+
+create index memory_stream_agente_chat_creado on public.memory_stream (agente, chat_id, creado desc);
+
+alter table public.memory_stream enable row level security;
+revoke all on public.memory_stream from anon, authenticated;
+grant all on public.memory_stream to service_role;
+```
+
+</details>
+
+<details>
+<summary><b>Función <code>recuperar</code></b></summary>
+
+```sql
+create or replace function public.recuperar(
+  p_agente       text,
+  p_chat_id      text,
+  p_consultas    jsonb,                        -- lista de vectores: [[768 números], ...]
+  p_k            integer     default 10,
+  p_marcar       boolean     default true,     -- anota el último acceso de los recuerdos devueltos
+  p_ahora        timestamptz default now(),
+  p_recientes    integer     default 300,
+  p_importantes  integer     default 1000
+) returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_total      integer;
+  v_resultados jsonb;
+  v_ids        text[];
+begin
+  -- Park et al. (2023, §4.1): puntuación = recencia + importancia + relevancia, cada una normalizada min-max a [0,1]
+  with candidatos as materialized (
+    select m.id, m.memoria, m.tipo, m.creado, m.embedding,
+           coalesce(m.importancia, 0)::float8 as imp,
+           power(0.995::float8, greatest(0, extract(epoch from (p_ahora - m.ultimo_acceso))::float8 / 3600)) as rec
+    from public.memory_stream m
+    where m.id in (
+      (select a.id from public.memory_stream a
+        where a.agente = p_agente and a.chat_id in (p_chat_id, 'GLOBAL')
+        order by a.creado desc, a.id limit p_recientes)
+      union
+      (select b.id from public.memory_stream b
+        where b.agente = p_agente and b.chat_id in (p_chat_id, 'GLOBAL')
+          and (b.tipo = 'reflexion' or b.importancia >= 6)
+        order by b.creado desc, b.id limit p_importantes))
+  ),
+  consultas as (
+    select t.n, (t.v::text)::extensions.vector(768) as q
+    from jsonb_array_elements(p_consultas) with ordinality as t(v, n)
+  ),
+  crudos as (
+    select c.n, k.*, coalesce(1 - (k.embedding operator(extensions.<=>) c.q), 0) as rel
+    from consultas c cross join candidatos k
+  ),
+  limites as (
+    select crudos.*,
+           min(rec) over w as rec0, max(rec) over w as rec1,
+           min(imp) over w as imp0, max(imp) over w as imp1,
+           min(rel) over w as rel0, max(rel) over w as rel1
+    from crudos window w as (partition by n)
+  ),
+  normales as (
+    select n, id, memoria, tipo, creado,
+           case when rec1 > rec0 then (rec - rec0) / (rec1 - rec0) else 0 end as s_rec,
+           case when imp1 > imp0 then (imp - imp0) / (imp1 - imp0) else 0 end as s_imp,
+           case when rel1 > rel0 then (rel - rel0) / (rel1 - rel0) else 0 end as s_rel
+    from limites
+  ),
+  puestos as (
+    select normales.*, s_rec + s_imp + s_rel as score,
+           row_number() over (partition by n order by s_rec + s_imp + s_rel desc, creado desc, id) as puesto
+    from normales
+  ),
+  mejores as (
+    select * from puestos where puesto <= greatest(p_k, 0)
+  ),
+  bloques as (
+    select c.n,
+           jsonb_build_object(
+             'memorias', coalesce(jsonb_agg(jsonb_build_object(
+                'id', m.id, 'memoria', m.memoria, 'tipo', m.tipo, 'creado', m.creado,
+                'score', round(m.score::numeric, 4), 'recencia', round(m.s_rec::numeric, 4),
+                'importancia', round(m.s_imp::numeric, 4), 'relevancia', round(m.s_rel::numeric, 4)
+              ) order by m.puesto) filter (where m.id is not null), '[]'::jsonb),
+             'texto',     coalesce(string_agg(m.puesto || '. ' || m.memoria, E'\n' order by m.puesto), ''),
+             'texto_ids', coalesce(string_agg('(' || m.id || ') ' || m.memoria, E'\n' order by m.puesto), '')
+           ) as bloque
+    from consultas c left join mejores m on m.n = c.n
+    group by c.n
+  )
+  select (select count(*) from candidatos),
+         (select jsonb_agg(bloque order by n) from bloques),
+         (select array_agg(distinct id) from mejores)
+    into v_total, v_resultados, v_ids;
+
+  if p_marcar and v_ids is not null then
+    update public.memory_stream set ultimo_acceso = p_ahora where id = any(v_ids);
+  end if;
+
+  return coalesce(v_resultados -> 0, '{"memorias": [], "texto": "", "texto_ids": ""}'::jsonb)
+         || jsonb_build_object('total_evaluadas', v_total, 'resultados', coalesce(v_resultados, '[]'::jsonb));
+end
+$$;
+
+comment on function public.recuperar is 'Recuperación de memorias de Human_proxy. Misma fórmula que el módulo 5 del escenario Recuperar de Make.';
+revoke execute on function public.recuperar(text, text, jsonb, integer, boolean, timestamptz, integer, integer) from public, anon, authenticated;
+grant execute on function public.recuperar(text, text, jsonb, integer, boolean, timestamptz, integer, integer) to service_role;
+```
+
+</details>
+
+<details>
+<summary><b>Funciones <code>marcar_reflejadas</code> y <code>olvidar</code></b></summary>
+
+```sql
+-- Reflexionar: marca como reflejadas las observaciones que ha leído (identificadores separados por comas)
+create or replace function public.marcar_reflejadas(p_ids text)
+returns jsonb language sql set search_path to '' as $$
+  with marcadas as (
+    update public.memory_stream set reflejada = true
+     where id = any (string_to_array(replace(p_ids, ' ', ''), ','))
+    returning 1)
+  select jsonb_build_object('marcadas', count(*)) from marcadas;
+$$;
+
+create or replace function public.olvidar(p_agente text, p_ahora timestamptz default now())
+returns jsonb language plpgsql set search_path to '' as $$
+declare v_n integer;
+begin
+  -- Se olvidan las observaciones reflejadas, de importancia menor que 4, sin citar y de hace más de 15 días
+  with olvidables as (
+    select m.id from public.memory_stream m
+     where m.agente = p_agente and m.tipo = 'observacion' and m.reflejada and m.importancia < 4
+       and m.creado < (date_trunc('day', p_ahora at time zone 'UTC') - interval '15 days') at time zone 'UTC'
+       and not exists (select 1 from public.memory_stream r where m.id = any (r.evidencias))
+     order by m.creado limit 1000),
+  borradas as (
+    delete from public.memory_stream m using olvidables o where m.id = o.id returning 1)
+  select count(*) into v_n from borradas;
+
+  -- Si no hay nada que borrar, no se escribe nada en la memoria
+  if v_n > 0 then
+    insert into public.memory_stream (agente, chat_id, tipo, autor, memoria, ultimo_acceso)
+    values (p_agente, 'GLOBAL', 'observacion', 'sistema',
+            format('Olvido diario de %s: %s recuerdos de poca importancia borrados (observaciones ya reflejadas, sin citar en ninguna reflexión y de hace más de 15 días).', p_agente, v_n),
+            p_ahora);
+  end if;
+  return jsonb_build_object('borrados', v_n);
+end $$;
+
+revoke all on function public.marcar_reflejadas(text) from public, anon, authenticated;
+revoke all on function public.olvidar(text, timestamptz) from public, anon, authenticated;
+grant execute on function public.marcar_reflejadas(text) to service_role;
+grant execute on function public.olvidar(text, timestamptz) to service_role;
+```
+
+</details>
+
+## 8. Rendimiento y capacidad
+
+Medido el 30 de diciembre de 2026 con 471 recuerdos:
+
+| Medida | Valor |
+|---|---|
+| Búsqueda con una consulta, 312 candidatos | 9 ms |
+| Búsqueda con tres consultas, 312 candidatos | 22 ms |
+| Tamaño de un vector | 3 KB |
+| Tamaño medio de un recuerdo, con vector e índices | 5 KB |
+| Tamaño de la tabla | 2,3 MB |
+| Tamaño de la base de datos | 13 MB |
+
+Los tiempos son los de la base de datos, sin contar la red ni Make. Son la mediana de diez búsquedas.
+
+Con 500 MB en el plan gratuito caben unos 95.000 recuerdos. El tiempo de búsqueda depende sobre todo de los candidatos, que tienen un tope de 1.300. Con el tope lleno cabe esperar unas cuatro veces más que ahora, aunque no se ha medido.
+
+## 9. Mantenimiento
+
+**Copias de seguridad.** El plan gratuito no las hace. Hay que exportar la tabla a mano, desde el panel de Supabase o con `pg_dump`.
+
+**Pausa.** El plan gratuito pausa el proyecto tras una semana de poca actividad. Se puede [reactivar desde el panel durante un año](https://supabase.com/docs/guides/platform/upgrading); después solo queda descargar la copia.
+
+**Cambios de estructura.** Se hacen con una migración nueva, no a mano en el editor, para que quede registro.
+
+**Cambio del modelo de vectores.** Dos modelos distintos no producen vectores comparables. Si se cambia `gemini-embedding-2`, hay que recalcular todos los vectores y, si varía el número de dimensiones, modificar la columna.
+
+Consultas útiles para el editor SQL de Supabase:
+
+```sql
+-- Recuerdos por agente, chat y tipo
+select agente, chat_id, tipo, count(*), max(creado) as ultimo
+from memory_stream group by 1, 2, 3 order by 1, 2, 3;
+
+-- Importancia pendiente de reflejar en cada chat (Reflexionar actúa a partir de 30)
+select agente, chat_id, count(*) as observaciones, sum(importancia) as importancia
+from memory_stream where tipo = 'observacion' and not reflejada group by 1, 2 order by 4 desc nulls last;
+
+-- Errores registrados en los últimos 7 días
+select creado, agente, chat_id, memoria
+from memory_stream where autor = 'sistema' and memoria like 'Error en %' and creado > now() - interval '7 days'
+order by creado desc;
+
+-- Una reflexión con las evidencias que cita
+select r.memoria as reflexion, e.id, e.memoria as evidencia
+from memory_stream r join memory_stream e on e.id = any (r.evidencias)
+where r.id = 'rec…';
+
+-- Qué borraría Olvidar hoy, sin borrar nada
+select id, creado, importancia, memoria from memory_stream m
+where agente = 'Borja' and tipo = 'observacion' and reflejada and importancia < 4
+  and creado < (date_trunc('day', now() at time zone 'UTC') - interval '15 days') at time zone 'UTC'
+  and not exists (select 1 from memory_stream r where m.id = any (r.evidencias));
+```
+
+## 10. Límites conocidos
+
+- **Los registros de error entran en la búsqueda.** Los que llevan agente ocupan sitio entre los 300 recuerdos recientes. Si se guardaron a través de Escribir, tienen importancia y vector, y compiten como cualquier otro recuerdo.
+- **Lo que está en `GLOBAL` no se olvida.** Reflexionar trabaja por chat, así que esas observaciones nunca quedan marcadas como reflejadas.
+- **Nada impide borrar a mano un recuerdo citado.** La protección está en `olvidar`, no en la tabla.
+- **Un chat con más de 500 observaciones pendientes** se refleja en varias veces, empezando por las más recientes.
+
+## Referencias
+
+- Park, J. S. *et al.* (2023). *Generative Agents: Interactive Simulacra of Human Behavior*. [arXiv:2304.03442](https://arxiv.org/abs/2304.03442)
+- [Extensión `pgvector`](https://github.com/pgvector/pgvector)
+- [Límites del plan gratuito de Supabase](https://supabase.com/kb/faqs/platform/database-only-cost)

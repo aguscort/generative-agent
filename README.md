@@ -94,7 +94,7 @@ Lo que dices y lo que contesta se guardan en la memoria antes de que te llegue l
 | [Planificación](docs/como-funciona.md#3-planificación) | ¿A qué se compromete y cuándo? | Shoham (1993), *Agent-oriented programming* |
 | [Ejecución](docs/como-funciona.md#4-ejecución) | ¿Cómo cumple lo que ha prometido? | Shinn *et al.* (2023), *Reflexion* |
 
-Más a fondo: [cómo funciona y Borja frente al estado del arte](docs/como-funciona.md), [documentación técnica del núcleo y la memoria](docs/DOCUMENTACION.md), [arquitectura](docs/ARQUITECTURA.md) y [hoja de ruta](docs/hoja-de-ruta.md).
+Más a fondo: [cómo funciona y Borja frente al estado del arte](docs/como-funciona.md), [documentación técnica del núcleo y la memoria](docs/DOCUMENTACION.md), [base de datos de la memoria](docs/base-de-datos.md), [migración de Airtable a Supabase](docs/migracion-supabase.md), [arquitectura](docs/ARQUITECTURA.md) y [hoja de ruta](docs/hoja-de-ruta.md).
 
 ## Qué trae cada escenario
 
