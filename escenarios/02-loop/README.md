@@ -158,13 +158,13 @@ Cada fallo se convierte en un aviso para el usuario, y la forma de avisar depend
 | 80 | 117 → 118 | «… ha fallado la clasificación de tu mensaje (escenario Clasificar) …» |
 | 96 | 135 → 136 | «… ha fallado la decisión sobre lo que me pides (escenario Comprometer) …» |
 
-**Después de la respuesta.** La respuesta solo se puede enviar una vez, así que el manejador manda el aviso aparte, con un mensaje directo de Telegram al chat. Commit detiene también los guardados que quedaban.
+**Después de la respuesta.** La respuesta solo se puede enviar una vez, así que el manejador manda otro mensaje de Telegram al chat, en el que Borja pide al usuario que repita lo que ha dicho. Commit detiene también los guardados que quedaban.
 
 | Módulo | Manejador | Aviso |
 |---|---|---|
-| 97, 93 | 964 → 138, 962 → 132 | «Perdona, te he contestado, pero no he podido guardar lo que me has dicho (escenario Escribir). Si es importante, repítemelo en un momento.» |
-| 98, 94 | 965 → 140, 963 → 134 | «Perdona, no he podido guardar lo que acabo de contestarte (escenario Escribir). Puede que más adelante no lo recuerde.» |
-| 100 | 966 → 142 | «Perdona, no he podido guardar en mi memoria lo que he decidido sobre tu petición (escenario Escribir). Puede que más adelante no lo recuerde.» |
+| 97, 93 | 964 → 138, 962 → 132 | «Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Escribir).» |
+| 98, 94 | 965 → 140, 963 → 134 | «Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Escribir).» |
+| 100 | 966 → 142 | «Perdona, ¿me repites lo que me has pedido? No he podido guardar lo que he decidido (escenario Escribir).» |
 
 Si falla también ese envío, un manejador anidado hace Commit (967 a 971) y el fallo queda solo en el historial de ejecuciones de Make.
 

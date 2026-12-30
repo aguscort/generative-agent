@@ -42,7 +42,7 @@ Telegram ──► Loop del bot ──► Resumen del agente
 5. El Loop devuelve la respuesta a Telegram, que te la envía.
 6. Con la respuesta ya enviada, el Loop guarda en la memoria tu mensaje y la respuesta, a través de Escribir.
 
-Se guarda después de responder para no hacerte esperar. Si falla el guardado, Borja te avisa con otro mensaje.
+Se guarda después de responder para no hacerte esperar. Si falla el guardado, Borja te pregunta en otro mensaje qué le has dicho, para que se lo repitas.
 
 Reflexionar no forma parte de este recorrido: lo llama el Despertador cada día a las 5:00.
 
