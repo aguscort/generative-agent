@@ -255,7 +255,7 @@ La propuesta era empezar por contestar antes de guardar. Quita unos 11 segundos 
 
 Si Borja contesta antes de guardar, las notas de importancia dejan de hacerte esperar, y solo cuenta lo que tarde en clasificar. Con Gemini, el mensaje de prueba habría salido en unos 10 segundos en lugar de 21, sin contar el resumen.
 
-El riesgo se reduce con un aviso: si el guardado falla, Borja te lo dice después por Telegram. En los encargos, la decisión de aceptar o rechazar se sigue haciendo antes de contestar.
+El riesgo se reduce así: si el guardado falla, Borja te pregunta después por Telegram qué le has dicho. En los encargos, la decisión de aceptar o rechazar se sigue haciendo antes de contestar.
 
 ### El segundo paso
 
