@@ -98,7 +98,7 @@ Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a
 **La idea.** Cada compromiso tiene un objetivo, que es lo que tiene que ser verdad al final, con los criterios que lo comprueban. Para conseguirlo, Borja hace un plan con las skills que tiene, que son las cosas que sabe hacer. El plan puede cambiar; el objetivo, no. Ningún compromiso se da por cumplido por haber acabado los pasos: hace falta una prueba de cada criterio.
 
 > [!NOTE]
-> Esta parte no está construida. Lo que sigue explica su diseño; el detalle técnico está en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#41-las-cinco-piezas).
+> Actuar, Observar y Refinar están construidos, pero todavía no hay ninguna skill. Hoy Borja reconoce que no sabe hacer lo que se le pide, lo apunta y cierra el compromiso. El detalle técnico está en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#41-las-cinco-piezas).
 
 **Cómo funciona.** Cada media hora, (10) Cumplir toma los compromisos cuya hora ha llegado. Antes de nada reserva cada uno, para no hacerlo dos veces, y se lo pasa a tres escenarios que se llaman en cadena:
 
@@ -106,7 +106,7 @@ Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a
 | --- | --- | --- |
 | **Actuar** | Hace el plan y da un solo paso cada vez, con una skill: cotizar, recordar, buscar, calcular, consultar la cartera o enviar un mensaje | Primero cotiza Inditex; después te envía el mensaje |
 | **Observar** | Comprueba los criterios: con código los que se puedan, y con Gemini el resto | Ve que el precio es el de apertura y pide el paso siguiente; luego ve que Telegram aceptó el mensaje y lo cierra |
-| **Refinar** | Si algo falla, busca otro plan, sin repetir lo que ya falló | Si Yahoo Finance no contesta, busca la apertura en internet |
+| **Refinar** | Si algo falla, reintenta, pide otro plan sin repetir lo que ya falló o cierra | Si Yahoo Finance no contesta, busca la apertura en internet |
 
 Algunos compromisos llevan además una condición, como «avísame si Santander baja de 6 euros». Cuando llega su hora, Actuar mira primero si se da. Si todavía no, el compromiso vuelve a quedar pendiente y se mira otra vez dos horas después, durante una semana como máximo. Mirar no cuenta como acción.
 
@@ -164,7 +164,7 @@ La investigación ha propuesto otras formas de organizar la memoria de un agente
 
 ### Planificación
 
-Borja planifica en dos niveles. Primero decide si se compromete, y unas reglas fijas, tomadas de Shoham (1993), establecen si acepta cada encargo y para cuándo. Después, cuando llega el momento de cumplirlo, Actuar escribirá un plan antes de dar ningún paso, con ocho acciones como máximo. Observar comprobará los criterios después de cada una y, si algo falla, Refinar buscará otro plan o dará el compromiso por fallido. Es una descomposición previa del problema con replanificación, en la línea de Plan-and-Solve (Wang *et al.*, 2023), y no una sucesión de pasos improvisados.
+Borja planifica en dos niveles. Primero decide si se compromete, y unas reglas fijas, tomadas de Shoham (1993), establecen si acepta cada encargo y para cuándo. Después, cuando llega el momento de cumplirlo, Actuar escribe un plan antes de dar ningún paso, con ocho acciones como máximo. Observar comprueba los criterios después de cada una y, si algo falla, Refinar pide otro plan o da el compromiso por fallido. Es una descomposición previa del problema con replanificación, en la línea de Plan-and-Solve (Wang *et al.*, 2023), y no una sucesión de pasos improvisados.
 
 Las técnicas que van más allá exploran varias soluciones a la vez o delegan el plan en un planificador formal. Ninguna de las dos encaja bien con encargos tan cortos como los de Borja.
 
