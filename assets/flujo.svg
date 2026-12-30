@@ -12,8 +12,10 @@
 <text x="265" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Memoria</text>
 <rect x="354" y="138" width="8" height="18" rx="2" fill="#30A46C"/>
 <text x="369" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Planificación</text>
-<rect x="492" y="139" width="26" height="16" rx="4" fill="none" stroke="#6B6F76" stroke-width="1.5" stroke-dasharray="4 3"/>
-<text x="526" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Aún no publicado</text>
+<rect x="492" y="138" width="8" height="18" rx="2" fill="#D98E04"/>
+<text x="507" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Habilidades</text>
+<rect x="614" y="139" width="26" height="16" rx="4" fill="none" stroke="#6B6F76" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="648" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Aún no publicado</text>
 <path d="M60,184 H940" stroke="#D9DBDF" stroke-width="1.6"/>
 <rect x="60" y="208" width="10" height="26" rx="2" fill="#EE4A30"/>
 <text x="82" y="230" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">Cuando le escribes</text>
@@ -117,16 +119,17 @@
 <circle cx="76" cy="1487" r="15" fill="#1B1B1F"/>
 <text x="76" y="1493" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">1</text>
 <path d="M93,1487 H118" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="126" y="1454" width="176" height="66" rx="12" fill="#FFF" stroke="#6B6F76" stroke-width="1.6" stroke-dasharray="6 5"/>
-<text x="144" y="1482" font-size="22" font-weight="700" fill="#6B6F76" text-anchor="start">Noticias</text>
-<text x="144" y="1505" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">aún no publicado</text>
+<rect x="126" y="1454" width="176" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M135,1454.8 H138 V1519.2 H135 A11,11 0 0 1 126.8,1508 V1466 A11,11 0 0 1 135,1454.8 z" fill="#D98E04"/>
+<text x="152" y="1482" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Noticias</text>
+<text x="152" y="1505" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">12 · Habilidades</text>
 <path d="M304,1487 H336" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="344" y="1454" width="156" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M353,1454.8 H356 V1519.2 H353 A11,11 0 0 1 344.8,1508 V1466 A11,11 0 0 1 353,1454.8 z" fill="#8E4EC6"/>
-<text x="370" y="1482" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Escribir</text>
-<text x="370" y="1505" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
-<text x="524" y="1483" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Lee la prensa económica</text>
-<text x="524" y="1507" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Solo los días laborables</text>
+<rect x="344" y="1454" width="186" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M353,1454.8 H356 V1519.2 H353 A11,11 0 0 1 344.8,1508 V1466 A11,11 0 0 1 353,1454.8 z" fill="#30A46C"/>
+<text x="370" y="1482" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
+<text x="370" y="1505" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
+<text x="554" y="1483" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Saca compromisos de la prensa</text>
+<text x="554" y="1507" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Solo los días laborables</text>
 <circle cx="76" cy="1583" r="15" fill="#1B1B1F"/>
 <text x="76" y="1589" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">2</text>
 <path d="M93,1583 H118" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>

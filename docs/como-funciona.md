@@ -23,7 +23,7 @@ La memoria vive en Supabase, los compromisos en un almacén de datos de Make y e
 | **Reflexiona** | De vez en cuando saca conclusiones de lo vivido y las guarda como recuerdos nuevos. |
 | **Se compromete** | Si le pides algo («avísame mañana de cómo abre Inditex») o le liberas de algo («olvida lo de Inditex»), decide con reglas fijas si acepta, y te lo dice. |
 | **Cumple** | Cada media hora, en su horario, hace lo que tiene pendiente. Si no puede cumplir algo que te prometió, te avisa. |
-| **Lee la prensa** | Dos veces al día guarda los titulares que afectan a tu cartera, con lo que implican. |
+| **Lee la prensa** | Cada día laborable, a las 5:00, lee los titulares económicos y se compromete a hacer algo por los que te interesan: escribirte, informarse mejor o actuar más adelante. |
 | **Lleva tu cartera, cotiza y calcula** | Apunta las posiciones que le cuentas, consulta precios en Yahoo Finance y resuelve las cuentas con código, no a ojo. |
 | **Estudia** | Si le haces una pregunta profesional que exige consultar datos, investiga en la web y guarda lo aprendido. |
 
