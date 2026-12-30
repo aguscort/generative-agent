@@ -40,7 +40,7 @@ Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en 
    | --- | --- |
    | Los que empiezan por un webhook o por Telegram | *Immediately* |
    | Despertador | Cada día a las 5:00 |
-   | Cumplir | Cada 30 minutos, laborables de 8:00 a 20:30. Déjalo desactivado hasta que se publique Actuar: si no, cada compromiso vencido acabará en error. |
+   | Cumplir | Cada 30 minutos: laborables de 8:00 a 22:30 y fines de semana de 8:00 a 20:30. Déjalo desactivado hasta que se publique Actuar: si no, cada compromiso vencido acabará en error. |
 
    Si la zona horaria de su cuenta de Make no es la de Madrid, convierte las horas.
 7. Prueba el despliegue: que el usuario escriba «hola» al bot desde su cuenta. Borja debe contestar, y en la tabla `memory_stream` de Supabase (**Table Editor**) deben aparecer dos observaciones nuevas, su mensaje y la respuesta, con importancia y embedding. Si no contesta, revisad el historial de Telegram y del Loop en Make: el aviso de error dice qué paso ha fallado.

@@ -52,9 +52,9 @@ flowchart LR
 
 **Cómo funciona.**
 
-1. **Escribir.** Todo entra por un único escenario, (2) Escribir: tus mensajes, las respuestas de Borja, sus reflexiones y lo que aprende. Cada recuerdo se guarda en Supabase con su importancia y su vector. Lo que Borja te escribe lo manda (18) Enviar, que lo memoriza en el mismo paso.
-2. **Recuperar.** Ante una pregunta, (4) Recuperar suma las tres medidas y devuelve los recuerdos con mejor puntuación. La cuenta la hace la base de datos, no el modelo.
-3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (3) Reflexionar se pregunta qué ha aprendido, busca los recuerdos que lo prueban y guarda cinco conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
+1. **Escribir.** Todo entra por un único escenario, (3) Escribir: tus mensajes, las respuestas de Borja, sus reflexiones y lo que aprende. Cada recuerdo se guarda en Supabase con su importancia y su vector. Lo que Borja te escribe lo manda (18) Enviar, que lo memoriza en el mismo paso.
+2. **Recuperar.** Ante una pregunta, (5) Recuperar suma las tres medidas y devuelve los recuerdos con mejor puntuación. La cuenta la hace la base de datos, no el modelo.
+3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (4) Reflexionar se pregunta qué ha aprendido, busca los recuerdos que lo prueban y guarda cinco conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
 4. **Resumir.** (7) Resumen del agente reconstruye quién es Borja a partir de su memoria.
 
 **Referencia.** Park, J. S., O'Brien, J. C., Cai, C. J., Morris, M. R., Liang, P. y Bernstein, M. S. (2023). *Generative Agents: Interactive Simulacra of Human Behavior*. UIST '23. [arXiv:2304.03442](https://arxiv.org/abs/2304.03442). Apartados 4.1 (memoria y recuperación) y 4.2 (reflexión).
@@ -69,9 +69,9 @@ flowchart LR
 
 | Fuente | Cómo |
 | --- | --- |
-| **Lo que pides** | Antes de contestarte, (6) Responder clasifica tu mensaje: petición, liberación o ninguna de las dos. Para hacerlo ve tus compromisos pendientes, cada uno con su clave, y señala de cuál te libera, cuál repites o qué veto choca con lo que pides. Después consulta a (14) Comprometer. |
-| **Sus reflexiones** | Si una conclusión le exige actuar, (3) Reflexionar le pide a Comprometer que se comprometa consigo mismo. |
-| **Rutinas** | Cada laborable, (10) Despertador le ordena preparar la agenda del día, y la agenda le ordena estudiar cada evento. |
+| **Lo que pides** | Antes de contestarte, (9) Clasificar decide qué es tu mensaje: petición, liberación o ninguna de las dos. Para hacerlo ve tus compromisos pendientes, cada uno con su clave, y señala de cuál te libera, cuál repites o qué veto choca con lo que pides. Después, el Loop consulta a (8) Comprometer. |
+| **Sus reflexiones** | Si una conclusión le exige actuar, (4) Reflexionar le pide a Comprometer que se comprometa consigo mismo. |
+| **Sus avisos** | Si un encargo caduca o falla tres veces, (10) Cumplir le pide a Comprometer el compromiso de avisarte. |
 
 **Las reglas.** Comprometer acepta un compromiso solo si se cumplen todas:
 
@@ -101,7 +101,7 @@ Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a
 
 **La idea.** Borja trabaja por pasos, como lo haría una persona: hace algo, mira el resultado y corrige si hace falta. Así un compromiso puede pedir cualquier cosa que sus herramientas resuelvan, y ninguno se da por cumplido sin comprobarlo.
 
-**Cómo funciona.** Cada media hora, en horario de trabajo, (11) Cumplir toma los compromisos vencidos. Antes de nada reserva cada uno, para no hacerlo dos veces. Las dos rutinas del agente, agendar el día y estudiar un evento, las resuelve él mismo. Todo lo demás se lo pasa a tres escenarios que se llaman en cadena:
+**Cómo funciona.** Cada media hora, en horario de trabajo, (10) Cumplir toma los compromisos vencidos. Antes de nada reserva cada uno, para no hacerlo dos veces, y se lo pasa a tres escenarios que se llaman en cadena:
 
 | Escenario | Papel | Ejemplo con «Mañana a las 10 dime cómo abre Inditex» |
 | --- | --- | --- |
