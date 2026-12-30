@@ -76,8 +76,8 @@ Almacén de Make con la estructura «[Human_proxy] Resumen agente». Guarda tres
 
 | Clave | Contenido | Quién lo escribe | Quién lo lee |
 | --- | --- | --- | --- |
-| `perfil\|Borja` | Descripción del agente, en el campo Resumen | Ningún escenario de este documento | Loop, Despertador |
-| `Borja\|<chat>` | Resumen del agente en esa conversación y su fecha de actualización | Resumen | Resumen |
+| `perfil\|Borja` | Descripción del agente, en el campo Resumen | Ningún escenario de este documento | Loop |
+| `Borja\|<chat>` | Resumen del agente en esa conversación y su fecha de actualización | Resumen | Resumen, Actuar, Despertador, Noticias |
 | `ventana\|Borja\|<chat>` | Ventana de los 6 últimos mensajes de la conversación, como texto JSON | Recuperar | Recuperar |
 
 Los campos de la estructura son Agente, Chat ID, Resumen, Actualizado, sistemas, token y ventana.
@@ -92,11 +92,12 @@ Las llamadas entre escenarios son peticiones HTTP POST a los webhooks de Make, a
 
 ### 3.2. Gestión de errores
 
-Todos los escenarios siguen la misma regla: si algo falla, se informa del origen y la ejecución se detiene.
+Todos los escenarios siguen la misma regla: si algo falla, se informa del origen. Después, la ejecución se detiene o, en los escenarios que recorren una lista, continúa con el elemento siguiente.
 
 - **Escenarios llamados (Resumen, Recuperar, Escribir, Actuar y Reflexionar).** Cada módulo que puede fallar tiene un manejador que responde con un código 500 y un cuerpo como `{"error": "Recuperar › búsqueda en la memoria (Supabase)"}`, con el escenario, el paso y el servicio, y después hace Commit. Commit detiene la ejecución sin marcarla como fallida, de modo que el escenario no se desactiva.
 - **Loop.** Cuando una llamada falla, su manejador responde a Telegram con un 500 y un aviso de Borja que dice qué ha fallado (sección 5.3).
 - **Telegram.** Envía al usuario el texto que devuelva el Loop, sea respuesta o aviso. Si el Loop no contesta, envía su propio aviso.
+- **Escenarios que recorren una lista (Despertador, Cumplir y Noticias).** Nadie espera su respuesta, así que guardan el error en la memoria. Después hacen Ignore, que descarta solo el elemento que ha fallado y sigue con los demás. Si falla la búsqueda inicial no queda nada que recorrer, y hacen Commit. El registro del error lleva también su propio Ignore, para que un segundo fallo no desactive el escenario.
 - **Fallos sin canal.** Si el fallo ocurre después de haber respondido, o si falla el propio envío por Telegram, el manejador solo hace Commit y el fallo queda en el historial de Make.
 
 Un escenario con disparador instantáneo se desactiva en cuanto tiene un error no gestionado. Por eso no hay ningún módulo de estos escenarios que pueda fallar sin manejador.
