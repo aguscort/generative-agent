@@ -15,7 +15,7 @@ Gemini es el que mejor trabaja y el que más hace esperar. Acertó todos los cas
 
 Qué significa exactamente cada fila está en el apartado «Los criterios».
 
-Una parte grande de la espera no depende del modelo, sino del orden de los pasos. Borja guarda en la memoria tu mensaje y su respuesta antes de contestarte. En un mensaje de prueba, eso fueron 11,3 de los 36,6 segundos.
+Una parte grande de la espera no depende del modelo, sino del orden de los pasos. El día de la prueba, Borja guardaba en la memoria tu mensaje y su respuesta antes de contestarte. En un mensaje, eso fueron 11,3 de los 36,6 segundos.
 
 Por eso la decisión no es solo qué modelo elegir. Las opciones, con lo que se gana y se arriesga en cada una, están en el último apartado antes de los anexos.
 
@@ -169,7 +169,7 @@ Este es el recorrido de un mensaje de prueba del mismo día, con Gemini. La resp
 
 Ese mensaje es el peor caso, porque coincidió con el resumen de los siete días. Sin él, habría tardado unos 21 segundos.
 
-Más de la mitad de esos 21 segundos se van en guardar. Borja ya sabe qué contestar, pero antes guarda tu mensaje y el suyo, y para cada uno pide a Gemini una nota y un vector.
+Más de la mitad de esos 21 segundos se iban en guardar. Borja ya sabía qué contestar, pero antes guardaba tu mensaje y el suyo, y para cada uno pedía a Gemini una nota y un vector. Desde ese mismo día contesta primero, como se explica en «Las opciones».
 
 En un encargo la espera es mayor: hay que decidir si se acepta y se guardan tres recuerdos en vez de dos.
 
