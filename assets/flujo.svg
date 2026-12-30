@@ -14,8 +14,8 @@
 <text x="369" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Planificación</text>
 <rect x="492" y="138" width="8" height="18" rx="2" fill="#D98E04"/>
 <text x="507" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Habilidades</text>
-<rect x="614" y="139" width="26" height="16" rx="4" fill="none" stroke="#6B6F76" stroke-width="1.5" stroke-dasharray="4 3"/>
-<text x="648" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Aún no publicado</text>
+<rect x="614" y="138" width="8" height="18" rx="2" fill="#EE4A30"/>
+<text x="629" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Ejecución</text>
 <path d="M60,184 H940" stroke="#D9DBDF" stroke-width="1.6"/>
 <rect x="60" y="208" width="10" height="26" rx="2" fill="#EE4A30"/>
 <text x="82" y="230" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">Cuando le escribes</text>
@@ -92,9 +92,10 @@
 <path d="M69,1093.8 H72 V1158.2 H69 A11,11 0 0 1 60.8,1147 V1105 A11,11 0 0 1 69,1093.8 z" fill="#30A46C"/>
 <text x="86" y="1121" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Cumplir</text>
 <text x="86" y="1144" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">10 · Planificación</text>
-<rect x="530" y="1048" width="220" height="66" rx="12" fill="#FFF" stroke="#6B6F76" stroke-width="1.6" stroke-dasharray="6 5"/>
-<text x="548" y="1076" font-size="22" font-weight="700" fill="#6B6F76" text-anchor="start">Actuar</text>
-<text x="548" y="1099" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">aún no publicado</text>
+<rect x="530" y="1048" width="220" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M539,1048.8 H542 V1113.2 H539 A11,11 0 0 1 530.8,1102 V1060 A11,11 0 0 1 539,1048.8 z" fill="#EE4A30"/>
+<text x="556" y="1076" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Actuar</text>
+<text x="556" y="1099" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">13 · Ejecución</text>
 <rect x="530" y="1138" width="160" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M539,1138.8 H542 V1203.2 H539 A11,11 0 0 1 530.8,1192 V1150 A11,11 0 0 1 539,1138.8 z" fill="#8E4EC6"/>
 <text x="556" y="1166" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Escribir</text>
@@ -104,7 +105,7 @@
 <text x="758" y="1166" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
 <text x="758" y="1189" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
 <path d="M692,1171 H724" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<path d="M272,1126 H300 V1081 H522" fill="none" stroke="#6B6F76" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#f)"/>
+<path d="M272,1126 H300 V1081 H522" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <path d="M272,1126 H300 V1171 H522" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <text x="316" y="1070" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">sigue en plazo</text>
 <text x="316" y="1160" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">caducado o 3 fallos</text>

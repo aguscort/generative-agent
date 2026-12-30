@@ -2,7 +2,7 @@
 
 Human_proxy es un agente conversacional hecho con escenarios de Make.com. Habla por Telegram, recuerda lo que se le cuenta y se compromete a hacer cosas. El agente de ejemplo es Borja, un asesor financiero ficticio.
 
-Este documento explica cómo encajan los doce escenarios publicados: qué pasa con un mensaje, dónde están los datos, cómo se llaman unos a otros y qué ocurre cuando algo falla. El detalle de cada uno, módulo a módulo y con sus prompts, está en su ficha.
+Este documento explica cómo encajan los quince escenarios publicados: qué pasa con un mensaje, dónde están los datos, cómo se llaman unos a otros y qué ocurre cuando algo falla. El detalle de cada uno, módulo a módulo y con sus prompts, está en su ficha.
 
 | Escenario | Parte | Se pone en marcha | Función |
 | --- | --- | --- | --- |
@@ -18,8 +18,11 @@ Este documento explica cómo encajan los doce escenarios publicados: qué pasa c
 | [10 · Cumplir](../escenarios/10-cumplir) | Planificación | Cada 30 minutos | Gestiona los compromisos cuya hora ha llegado |
 | [11 · Despertador](../escenarios/11-despertador) | Planificación | Cada día a las 5:00 | Lanza las tareas diarias |
 | [12 · Noticias](../escenarios/12-noticias) | Habilidades | Lo lanza el Despertador | Saca compromisos de la prensa económica |
+| [13 · Actuar](../escenarios/13-actuar) | Ejecución | Lo llaman Cumplir, Observar, Refinar y él mismo | Hace el plan y da sus pasos de uno en uno |
+| [14 · Observar](../escenarios/14-observar) | Ejecución | Lo llaman Actuar y él mismo | Comprueba los criterios y decide cómo seguir |
+| [15 · Refinar](../escenarios/15-refinar) | Ejecución | Lo llama Observar | Reintenta, pide otro plan o cierra |
 
-La ejecución de los compromisos queda fuera, porque todavía no puede cumplir nada: Actuar, Observar y Refinar están construidos, pero faltan las skills. Se explica en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#41-las-cinco-piezas).
+Los tres últimos todavía no pueden cumplir nada, porque faltan las skills. La ejecución no se trata en este documento: se explica en la [sección 4 de ARQUITECTURA.md](ARQUITECTURA.md#41-las-cinco-piezas).
 
 Los modelos son Gemini 3.8 Flash para el lenguaje y Gemini Embedding 2, con 768 dimensiones, para los vectores.
 

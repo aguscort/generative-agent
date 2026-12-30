@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/escenarios-12_de_20-EE4A30?style=flat-square&labelColor=0B0B0C" alt="12 de 20 escenarios publicados">
+  <img src="https://img.shields.io/badge/escenarios-15_de_20-EE4A30?style=flat-square&labelColor=0B0B0C" alt="15 de 20 escenarios publicados">
   <img src="https://img.shields.io/badge/Make.com-blueprints-0B0B0C?style=flat-square&logo=make&logoColor=white" alt="Make.com">
   <img src="https://img.shields.io/badge/Telegram-interfaz-0B0B0C?style=flat-square&logo=telegram&logoColor=26A5E4" alt="Telegram">
   <img src="https://img.shields.io/badge/Supabase-memoria-0B0B0C?style=flat-square&logo=supabase&logoColor=3FCF8E" alt="Supabase">
@@ -27,9 +27,9 @@
   <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, Comprometer (solo si pides algo o lo anulas); entonces Borja contesta y, después, Escribir lo guarda en la memoria. Cada 30 minutos: Cumplir pasa a Actuar los compromisos vigentes; los caducados o fallidos los apunta en la memoria con Escribir y pide a Comprometer que te avise. Cada día a las 5:00: Despertador lanza Noticias, que saca compromisos de la prensa económica y se los envía a Comprometer; después, Reflexionar y Olvidar.">
 </p>
 
-<sub>El gráfico sale de las llamadas que hacen hoy los escenarios en Make. El escenario con borde discontinuo, Actuar, aún no está publicado en este repositorio.</sub>
+<sub>El gráfico sale de las llamadas que hacen hoy los escenarios en Make.</sub>
 
-## Los 12 escenarios
+## Los 15 escenarios
 
 | Vista | Escenario |
 |:---:|---|
@@ -45,11 +45,14 @@
 | <a href="escenarios/10-cumplir"><img src="assets/escenarios/10-cumplir.png" width="340" alt="Cumplir"></a> | <sub>10 · PLANIFICACIÓN</sub><br>**[Cumplir](escenarios/10-cumplir)**<br>Cada 30 minutos recorre los compromisos cuya hora ha llegado: cierra los caducados y los fallidos, y reserva y envía a Actuar los demás<br><sub><code>10-cumplir</code></sub> |
 | <a href="escenarios/11-despertador"><img src="assets/escenarios/11-despertador.png" width="340" alt="Despertador"></a> | <sub>11 · PLANIFICACIÓN</sub><br>**[Despertador](escenarios/11-despertador)**<br>Cada mañana lanza las tareas diarias del agente: las noticias, las reflexiones pendientes y el olvido<br><sub><code>11-despertador</code></sub> |
 | <a href="escenarios/12-noticias"><img src="assets/escenarios/12-noticias.png" width="340" alt="Noticias"></a> | <sub>12 · HABILIDADES</sub><br>**[Noticias](escenarios/12-noticias)**<br>Lee los titulares económicos del día y genera compromisos: escribirte, adquirir conocimiento o actuar más adelante<br><sub><code>12-noticias</code></sub> |
+| <a href="escenarios/13-actuar"><img src="assets/escenarios/13-actuar.png" width="340" alt="Actuar"></a> | <sub>13 · EJECUCIÓN</sub><br>**[Actuar](escenarios/13-actuar)**<br>Mira la condición, hace el plan con las skills que hay y da sus pasos de uno en uno<br><sub><code>13-actuar</code></sub> |
+| <a href="escenarios/14-observar"><img src="assets/escenarios/14-observar.png" width="340" alt="Observar"></a> | <sub>14 · EJECUCIÓN</sub><br>**[Observar](escenarios/14-observar)**<br>Comprueba los criterios del compromiso con la prueba que deja cada paso y decide cómo seguir<br><sub><code>14-observar</code></sub> |
+| <a href="escenarios/15-refinar"><img src="assets/escenarios/15-refinar.png" width="340" alt="Refinar"></a> | <sub>15 · EJECUCIÓN</sub><br>**[Refinar](escenarios/15-refinar)**<br>Si algo falla, reintenta el paso, pide otro plan a Actuar o cierra el compromiso con su motivo<br><sub><code>15-refinar</code></sub> |
 
 <sub>Las imágenes son el flujo de cada escenario, dibujado a partir de su blueprint por <code>herramientas/vistas.py</code>. Cada número es el del módulo en Make y en la documentación del escenario.</sub>
 
 > [!NOTE]
-> Están publicados 12 de los 20 escenarios. Cumplir entrega los compromisos a Actuar, que todavía no está en el repositorio: hasta que se publique, Borja conversa, recuerda y se compromete, pero no ejecuta lo que promete. El recorrido de un compromiso, y lo que falta, está en [ciclo-de-vida-del-compromiso.md](docs/ciclo-de-vida-del-compromiso.md).
+> Están publicados 15 de los 20 escenarios. Actuar, Observar y Refinar ejecutan los compromisos, pero les faltan las skills, que son lo que Borja sabe hacer: enviar un mensaje, consultar un precio, buscar. Hasta que existan, Borja conversa y recuerda, pero no puede cumplir lo que se le pide. El recorrido de un compromiso, y lo que falta, está en [ciclo-de-vida-del-compromiso.md](docs/ciclo-de-vida-del-compromiso.md).
 
 ## Despliégalo con un prompt
 

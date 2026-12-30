@@ -32,8 +32,8 @@ FAMILIAS = {
     "json":     ("JSON", "#8D8D86"),
     "rss":      ("RSS", "#F76B15"),
 }
-GRUPOS = {"Gateway": "Entrada", "Core": "Núcleo", "Memoria": "Memoria", "Planning": "Planificación", "Skills": "Habilidades"}
-COLOR_GRUPO = {"Entrada": "#229ED9", "Núcleo": "#1B1B1F", "Memoria": "#8E4EC6", "Planificación": "#30A46C", "Habilidades": "#D98E04"}
+GRUPOS = {"Gateway": "Entrada", "Core": "Núcleo", "Memoria": "Memoria", "Planning": "Planificación", "Skills": "Habilidades", "Ejecución": "Ejecución"}
+COLOR_GRUPO = {"Entrada": "#229ED9", "Núcleo": "#1B1B1F", "Memoria": "#8E4EC6", "Planificación": "#30A46C", "Habilidades": "#D98E04", "Ejecución": "#EE4A30"}
 
 
 def familia(tipo):
@@ -251,6 +251,18 @@ def svg_mapa(escenarios):
                 aristas.append((e["carpeta"], clave))
             else:
                 aristas.append((e["carpeta"], destino["carpeta"]))
+    # Las llamadas que vuelven atrás (la ejecución es un ciclo) no se dibujan: se dicen en una nota
+    def alcanza(x, y):
+        visto, cola = set(), [x]
+        while cola:
+            n = cola.pop()
+            if n == y: return True
+            if n not in visto:
+                visto.add(n); cola += [b for a, b in aristas if a == n]
+        return False
+    aristas = list(dict.fromkeys(aristas))
+    vuelven = [(a, b) for a, b in aristas if not nodos[b]["externo"] and int(nodos[b]["num"]) <= int(nodos[a]["num"]) and alcanza(b, a)]
+    aristas = [x for x in aristas if x not in vuelven]
     # 1. capas por el camino más largo desde los escenarios a los que no llama nadie
     capa = {k: 0 for k in nodos}
     for _ in nodos:
@@ -309,11 +321,14 @@ def svg_mapa(escenarios):
         for k in ks:
             h = fic if k.startswith("·") else bh
             pos[k] = (x0 + c * dx, y + h / 2); y += h + hueco
+    frases = [f"{nodos[a]['nombre']} se llama a sí mismo" if a == b else f"{nodos[a]['nombre']} vuelve a llamar a {nodos[b]['nombre']}" for a, b in vuelven]
+    nota = f'<text x="{M + 34}" y="{M + 108}" font-size="15" fill="{GRIS}">Sin dibujar: {escape(", ".join(frases))}.</text>' if frases else ""
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FUENTE}">',
            f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>',
            f'<rect x="{M}" y="{M}" width="{W - 2 * M}" height="{H - 2 * M}" fill="none" stroke="{TINTA}" stroke-width="1.4"/>',
            f'<text x="{M + 34}" y="{M + 58}" font-size="30" font-weight="700" fill="{TINTA}">Quién llama a quién</text>',
            f'<text x="{M + 34}" y="{M + 86}" font-size="15" fill="{GRIS}">Cada flecha es una llamada de un escenario a otro, sacada de los blueprints.</text>',
+           nota,
            '<defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
            f'<path d="M0,0 L10,5 L0,10 z" fill="{TINTA}"/></marker></defs>']
     for (a, b), paso in cadenas.items():
