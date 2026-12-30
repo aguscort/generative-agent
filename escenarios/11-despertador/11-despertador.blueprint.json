@@ -3,22 +3,82 @@
     "flow": [
         {
             "id": 1,
-            "module": "datastore:GetRecord",
+            "module": "datastore:SearchRecord",
             "version": 1,
             "parameters": {
-                "datastore": "__ALMACEN_CACHE__"
+                "limit": 100,
+                "datastore": "__ALMACEN_CACHE__",
+                "continueWhenNoRes": false
             },
             "mapper": {
-                "key": "perfil|Borja",
-                "returnWrapped": false
+                "filter": [
+                    [
+                        {
+                            "a": "resumen",
+                            "o": "exist"
+                        },
+                        {
+                            "a": "agente",
+                            "o": "exist"
+                        },
+                        {
+                            "a": "chat_id",
+                            "o": "exist"
+                        },
+                        {
+                            "a": "chat_id",
+                            "b": "GLOBAL",
+                            "o": "text:notequal"
+                        }
+                    ]
+                ],
+                "mappAbleLimit": ""
             },
             "metadata": {
                 "designer": {
                     "x": 0,
-                    "y": 600
+                    "y": 0
                 }
             },
             "onerror": [
+                {
+                    "id": 1118,
+                    "module": "supabase:createARow",
+                    "version": 1,
+                    "parameters": {
+                        "__IMTCONN__": "__CONEXION_SUPABASE__"
+                    },
+                    "mapper": {
+                        "tipo": "observacion",
+                        "autor": "sistema",
+                        "table": "memory_stream",
+                        "agente": "",
+                        "chat_id": "GLOBAL",
+                        "memoria": "Error en Despertador › lectura de los resúmenes de los chats (almacén Caché).",
+                        "ultimo_acceso": "{{now}}"
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 0,
+                            "y": 300
+                        }
+                    },
+                    "onerror": [
+                        {
+                            "id": 1125,
+                            "module": "builtin:Ignore",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {},
+                            "metadata": {
+                                "designer": {
+                                    "x": 150,
+                                    "y": 450
+                                }
+                            }
+                        }
+                    ]
+                },
                 {
                     "id": 101,
                     "module": "builtin:Commit",
@@ -27,12 +87,30 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 300,
-                            "y": 1200
+                            "x": 0,
+                            "y": 750
                         }
                     }
                 }
             ]
+        },
+        {
+            "id": 2,
+            "module": "util:TextAggregator",
+            "version": 1,
+            "parameters": {
+                "feeder": 1,
+                "rowSeparator": "\n"
+            },
+            "mapper": {
+                "value": "{{1.data.agente}}"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                }
+            }
         },
         {
             "id": 6,
@@ -41,30 +119,24 @@
             "mapper": null,
             "metadata": {
                 "designer": {
-                    "x": 300,
-                    "y": 450
+                    "x": 600,
+                    "y": 0
                 }
             },
             "routes": [
                 {
                     "flow": [
                         {
-                            "id": 11,
-                            "module": "http:MakeRequest",
-                            "version": 4,
+                            "id": 117,
+                            "module": "make:runScenarioWithInputs",
+                            "version": 1,
                             "parameters": {
-                                "tlsType": "",
-                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                                "authenticationType": "apiKeyConnection"
+                                "__IMTCONN__": "__CONEXION_MAKE__"
                             },
                             "filter": {
-                                "name": "Hay perfil y es laborable",
+                                "name": "Es laborable",
                                 "conditions": [
                                     [
-                                        {
-                                            "a": "{{1.resumen}}",
-                                            "o": "exist"
-                                        },
                                         {
                                             "a": "{{formatDate(now; \"d\"; \"Europe/Madrid\")}}",
                                             "b": "0",
@@ -79,337 +151,86 @@
                                 ]
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_COMPROMETER__",
-                                "method": "post",
-                                "timeout": 60,
-                                "contentType": "json",
-                                "inputMethod": "jsonString",
-                                "shareCookies": false,
-                                "parseResponse": true,
-                                "allowRedirects": true,
-                                "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"GLOBAL\", \"acto\": \"DECISION\", \"accion\": \"agendar\", \"contenido\": \"agenda financiera del día\", \"dia\": \"{{formatDate(now; \\\"YYYY-MM-DD\\\"; \\\"Europe/Madrid\\\")}}\", \"hora\": \"08:00\", \"nivel\": \"0\", \"origen\": \"despertador\"}",
-                                "requestCompressedContent": true
+                                "scenario": "__ID_ESCENARIO_NOTICIAS__",
+                                "responsive": false
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 600,
+                                    "x": 900,
                                     "y": 0
                                 },
                                 "restore": {
                                     "expect": {
-                                        "method": {
-                                            "mode": "chose",
-                                            "label": "POST"
+                                        "scenario": {
+                                            "rpcSearch": {
+                                                "label": "[Human_proxy]:[Skills] (12/20) | Noticias",
+                                                "value": "__ID_ESCENARIO_NOTICIAS__"
+                                            }
                                         },
-                                        "headers": {
-                                            "mode": "chose"
-                                        },
-                                        "contentType": {
-                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                                        },
-                                        "inputMethod": {
-                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                                        },
-                                        "shareCookies": {
-                                            "mode": "chose"
-                                        },
-                                        "parseResponse": {
-                                            "mode": "chose"
-                                        },
-                                        "allowRedirects": {
-                                            "mode": "chose"
-                                        },
-                                        "paginationType": {
-                                            "label": "Empty"
-                                        },
-                                        "queryParameters": {
-                                            "mode": "chose"
-                                        },
-                                        "stopOnHttpError": {
-                                            "mode": "chose"
-                                        },
-                                        "requestCompressedContent": {
+                                        "responsive": {
                                             "mode": "chose"
                                         }
                                     },
                                     "parameters": {
-                                        "tlsType": {
-                                            "label": "Empty"
-                                        },
-                                        "apiKeyAccount": {
+                                        "__IMTCONN__": {
                                             "data": {
                                                 "scoped": "true",
-                                                "connection": "http-v4-apikey"
+                                                "connection": "make2"
                                             },
-                                            "label": "API Key connection (Any public HTTPS service)"
-                                        },
-                                        "authenticationType": {
-                                            "label": "API keyUse a saved API key connection with service URL restrictions."
+                                            "label": "Make connection"
                                         }
                                     }
-                                },
-                                "parameters": [
-                                    {
-                                        "name": "authenticationType",
-                                        "type": "select",
-                                        "label": "Authentication type",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "noAuth",
-                                                "apiKeyConnection",
-                                                "basicAuthConnection",
-                                                "oAuth",
-                                                "apiKey",
-                                                "basicAuth"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "tlsType",
-                                        "type": "select",
-                                        "label": "Transport layer security (TLS)",
-                                        "validate": {
-                                            "enum": [
-                                                "mTls",
-                                                "tls"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "proxyKeychain",
-                                        "type": "keychain:proxy",
-                                        "label": "Proxy"
-                                    },
-                                    {
-                                        "name": "apiKeyAccount",
-                                        "type": "account:http-v4-apikey",
-                                        "label": "Connection",
-                                        "required": true
-                                    }
-                                ],
-                                "expect": [
-                                    {
-                                        "name": "url",
-                                        "type": "url",
-                                        "label": "URL",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "method",
-                                        "type": "select",
-                                        "label": "Method",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "get",
-                                                "head",
-                                                "post",
-                                                "put",
-                                                "patch",
-                                                "delete",
-                                                "options"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "headers",
-                                        "spec": {
-                                            "name": "value",
-                                            "spec": [
-                                                {
-                                                    "name": "name",
-                                                    "type": "text",
-                                                    "label": "Name",
-                                                    "required": true,
-                                                    "validate": {
-                                                        "pattern": "^[-!#$%&'*+.^_`|~0-9A-Za-z]+$"
-                                                    }
-                                                },
-                                                {
-                                                    "name": "value",
-                                                    "type": "text",
-                                                    "label": "Value"
-                                                }
-                                            ],
-                                            "type": "collection",
-                                            "label": "Header"
-                                        },
-                                        "type": "array",
-                                        "label": "Headers"
-                                    },
-                                    {
-                                        "name": "queryParameters",
-                                        "spec": {
-                                            "name": "value",
-                                            "spec": [
-                                                {
-                                                    "name": "name",
-                                                    "type": "text",
-                                                    "label": "Name",
-                                                    "required": true
-                                                },
-                                                {
-                                                    "name": "value",
-                                                    "type": "text",
-                                                    "label": "Value"
-                                                }
-                                            ],
-                                            "type": "collection",
-                                            "label": "Parameter"
-                                        },
-                                        "type": "array",
-                                        "label": "Query parameters"
-                                    },
-                                    {
-                                        "name": "contentType",
-                                        "type": "select",
-                                        "label": "Body content type",
-                                        "validate": {
-                                            "enum": [
-                                                "json",
-                                                "multipart",
-                                                "urlEncoded",
-                                                "custom"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "parseResponse",
-                                        "type": "boolean",
-                                        "label": "Parse response",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "stopOnHttpError",
-                                        "type": "boolean",
-                                        "label": "Return error if HTTP request fails",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "timeout",
-                                        "type": "uinteger",
-                                        "label": "Timeout",
-                                        "validate": {
-                                            "max": 300,
-                                            "min": 1
-                                        }
-                                    },
-                                    {
-                                        "name": "allowRedirects",
-                                        "type": "boolean",
-                                        "label": "Allow redirects",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "shareCookies",
-                                        "type": "boolean",
-                                        "label": "Share cookies with other HTTP modules",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "requestCompressedContent",
-                                        "type": "boolean",
-                                        "label": "Request compressed content",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "inputMethod",
-                                        "type": "select",
-                                        "label": "Body input method",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "dataStructure",
-                                                "jsonString"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "jsonStringBodyContent",
-                                        "type": "text",
-                                        "label": "Body content",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "paginationType",
-                                        "type": "select",
-                                        "label": "Pagination type",
-                                        "validate": {
-                                            "enum": [
-                                                "offsetBased",
-                                                "pageBased",
-                                                "urlBased",
-                                                "tokenBased"
-                                            ]
-                                        }
-                                    }
-                                ],
-                                "interface": [
-                                    {
-                                        "name": "data",
-                                        "type": "any",
-                                        "label": "Data"
-                                    },
-                                    {
-                                        "name": "statusCode",
-                                        "type": "number",
-                                        "label": "Status Code"
-                                    },
-                                    {
-                                        "name": "headers",
-                                        "spec": [
-                                            {
-                                                "name": "content-length",
-                                                "type": "text",
-                                                "label": "Content-Length"
-                                            },
-                                            {
-                                                "name": "content-encoding",
-                                                "type": "text",
-                                                "label": "Content-Encoding"
-                                            },
-                                            {
-                                                "name": "content-type",
-                                                "type": "text",
-                                                "label": "Content-Type"
-                                            },
-                                            {
-                                                "name": "server",
-                                                "type": "text",
-                                                "label": "Server"
-                                            },
-                                            {
-                                                "name": "cache-control",
-                                                "type": "text",
-                                                "label": "Cache-Control"
-                                            },
-                                            {
-                                                "name": "set-cookie",
-                                                "spec": {
-                                                    "type": "text"
-                                                },
-                                                "type": "array",
-                                                "label": "Set-Cookie"
-                                            }
-                                        ],
-                                        "type": "collection",
-                                        "label": "Headers"
-                                    }
-                                ]
+                                }
                             },
                             "onerror": [
                                 {
-                                    "id": 111,
-                                    "module": "builtin:Commit",
+                                    "id": 1119,
+                                    "module": "supabase:createARow",
+                                    "version": 1,
+                                    "parameters": {
+                                        "__IMTCONN__": "__CONEXION_SUPABASE__"
+                                    },
+                                    "mapper": {
+                                        "tipo": "observacion",
+                                        "autor": "sistema",
+                                        "table": "memory_stream",
+                                        "agente": "",
+                                        "chat_id": "GLOBAL",
+                                        "memoria": "Error en Despertador › lanzamiento de Noticias (Make).",
+                                        "ultimo_acceso": "{{now}}"
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 300
+                                        }
+                                    },
+                                    "onerror": [
+                                        {
+                                            "id": 1126,
+                                            "module": "builtin:Ignore",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {},
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1050,
+                                                    "y": 450
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": 1121,
+                                    "module": "builtin:Ignore",
                                     "version": 1,
                                     "parameters": {},
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
                                             "x": 900,
-                                            "y": 0
+                                            "y": 750
                                         }
                                     }
                                 }
@@ -420,91 +241,198 @@
                 {
                     "flow": [
                         {
-                            "id": 7,
-                            "module": "airtable:ActionSearchRecords",
-                            "version": 3,
-                            "parameters": {
-                                "__IMTCONN__": "__CONEXION_AIRTABLE__"
-                            },
+                            "id": 3,
+                            "module": "builtin:BasicFeeder",
+                            "version": 1,
+                            "parameters": {},
                             "filter": {
-                                "name": "Hay perfil",
+                                "name": "Hay agentes",
                                 "conditions": [
                                     [
                                         {
-                                            "a": "{{1.agente}}",
+                                            "a": "{{trim(2.text)}}",
                                             "o": "exist"
                                         }
                                     ]
                                 ]
                             },
                             "mapper": {
-                                "base": "__BASE_AIRTABLE__",
-                                "table": "__TABLA_MEMORY_STREAM__",
-                                "fields": [
-                                    "Chat_ID"
-                                ],
-                                "formula": "AND({Agente}=\"{{1.agente}}\", {Tipo}=\"observacion\", NOT({Reflejada}), {Chat_ID}!=\"GLOBAL\")",
-                                "maxRecords": "1000",
-                                "useColumnId": false,
-                                "formulaField": "formula"
+                                "array": "{{deduplicate(split(2.text; newline))}}"
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 600,
-                                    "y": 450
-                                },
-                                "restore": {
-                                    "parameters": {
-                                        "__IMTCONN__": {
-                                            "data": {
-                                                "scoped": "true",
-                                                "connection": "airtable2"
-                                            },
-                                            "label": "My Airtable OAuth connection"
+                                    "x": 900,
+                                    "y": 1050
+                                }
+                            }
+                        },
+                        {
+                            "id": 1120,
+                            "module": "supabase:makeAnApiCall",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_SUPABASE__"
+                            },
+                            "filter": {
+                                "name": "Agente no vacío",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{trim(3.value)}}",
+                                            "o": "exist"
                                         }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "qs": [
+                                    {
+                                        "key": "select",
+                                        "value": "chat_id"
+                                    },
+                                    {
+                                        "key": "agente",
+                                        "value": "eq.{{trim(3.value)}}"
+                                    },
+                                    {
+                                        "key": "tipo",
+                                        "value": "eq.observacion"
+                                    },
+                                    {
+                                        "key": "reflejada",
+                                        "value": "is.false"
+                                    },
+                                    {
+                                        "key": "chat_id",
+                                        "value": "neq.GLOBAL"
+                                    },
+                                    {
+                                        "key": "limit",
+                                        "value": "1000"
                                     }
+                                ],
+                                "url": "/rest/v1/memory_stream",
+                                "method": "GET",
+                                "headers": []
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 1050
                                 }
                             },
                             "onerror": [
                                 {
-                                    "id": 107,
-                                    "module": "builtin:Commit",
+                                    "id": 1107,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › búsqueda de observaciones sin reflejar (Supabase).\", \"tipo\": \"observacion\", \"agente\": \"{{trim(3.value)}}\", \"chat_id\": \"GLOBAL\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1200,
+                                            "y": 1350
+                                        },
+                                        "restore": {
+                                            "expect": {
+                                                "method": {
+                                                    "mode": "chose",
+                                                    "label": "POST"
+                                                },
+                                                "headers": {
+                                                    "mode": "chose"
+                                                },
+                                                "contentType": {
+                                                    "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                                                },
+                                                "inputMethod": {
+                                                    "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                                                },
+                                                "shareCookies": {
+                                                    "mode": "chose"
+                                                },
+                                                "parseResponse": {
+                                                    "mode": "chose"
+                                                },
+                                                "allowRedirects": {
+                                                    "mode": "chose"
+                                                },
+                                                "paginationType": {
+                                                    "label": "Empty"
+                                                },
+                                                "queryParameters": {
+                                                    "mode": "chose"
+                                                },
+                                                "stopOnHttpError": {
+                                                    "mode": "chose"
+                                                },
+                                                "requestCompressedContent": {
+                                                    "mode": "chose"
+                                                }
+                                            },
+                                            "parameters": {
+                                                "tlsType": {
+                                                    "label": "Empty"
+                                                },
+                                                "apiKeyAccount": {
+                                                    "data": {
+                                                        "scoped": "true",
+                                                        "connection": "http-v4-apikey"
+                                                    },
+                                                    "label": "API Key connection (Any public HTTPS service)"
+                                                },
+                                                "authenticationType": {
+                                                    "label": "API keyUse a saved API key connection with service URL restrictions."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "onerror": [
+                                        {
+                                            "id": 1127,
+                                            "module": "builtin:Ignore",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {},
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1350,
+                                                    "y": 1500
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": 1122,
+                                    "module": "builtin:Ignore",
                                     "version": 1,
                                     "parameters": {},
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 900,
-                                            "y": 600
+                                            "x": 1200,
+                                            "y": 1800
                                         }
                                     }
                                 }
                             ]
-                        },
-                        {
-                            "id": 8,
-                            "module": "util:TextAggregator",
-                            "version": 1,
-                            "parameters": {
-                                "feeder": 7,
-                                "rowSeparator": "\n"
-                            },
-                            "mapper": {
-                                "value": "{{7.Chat_ID}}"
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 900,
-                                    "y": 300
-                                },
-                                "restore": {
-                                    "parameters": {
-                                        "rowSeparator": {
-                                            "label": "New row"
-                                        }
-                                    }
-                                }
-                            }
                         },
                         {
                             "id": 9,
@@ -512,12 +440,12 @@
                             "version": 1,
                             "parameters": {},
                             "mapper": {
-                                "array": "{{deduplicate(split(8.text; newline))}}"
+                                "array": "{{deduplicate(map(1120.body; \"chat_id\"))}}"
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 1200,
-                                    "y": 300
+                                    "x": 1500,
+                                    "y": 1050
                                 }
                             }
                         },
@@ -551,13 +479,13 @@
                                 "parseResponse": true,
                                 "allowRedirects": true,
                                 "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{trim(9.value)}}\"}",
+                                "jsonStringBodyContent": "{\"agente\": \"{{trim(3.value)}}\", \"chat_id\": \"{{trim(9.value)}}\"}",
                                 "requestCompressedContent": true
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 1500,
-                                    "y": 300
+                                    "x": 1800,
+                                    "y": 1050
                                 },
                                 "restore": {
                                     "expect": {
@@ -611,268 +539,116 @@
                                             "label": "API keyUse a saved API key connection with service URL restrictions."
                                         }
                                     }
-                                },
-                                "parameters": [
-                                    {
-                                        "name": "authenticationType",
-                                        "type": "select",
-                                        "label": "Authentication type",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "noAuth",
-                                                "apiKeyConnection",
-                                                "basicAuthConnection",
-                                                "oAuth",
-                                                "apiKey",
-                                                "basicAuth"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "tlsType",
-                                        "type": "select",
-                                        "label": "Transport layer security (TLS)",
-                                        "validate": {
-                                            "enum": [
-                                                "mTls",
-                                                "tls"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "proxyKeychain",
-                                        "type": "keychain:proxy",
-                                        "label": "Proxy"
-                                    },
-                                    {
-                                        "name": "apiKeyAccount",
-                                        "type": "account:http-v4-apikey",
-                                        "label": "Connection",
-                                        "required": true
-                                    }
-                                ],
-                                "expect": [
-                                    {
-                                        "name": "url",
-                                        "type": "url",
-                                        "label": "URL",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "method",
-                                        "type": "select",
-                                        "label": "Method",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "get",
-                                                "head",
-                                                "post",
-                                                "put",
-                                                "patch",
-                                                "delete",
-                                                "options"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "headers",
-                                        "spec": {
-                                            "name": "value",
-                                            "spec": [
-                                                {
-                                                    "name": "name",
-                                                    "type": "text",
-                                                    "label": "Name",
-                                                    "required": true,
-                                                    "validate": {
-                                                        "pattern": "^[-!#$%&'*+.^_`|~0-9A-Za-z]+$"
-                                                    }
-                                                },
-                                                {
-                                                    "name": "value",
-                                                    "type": "text",
-                                                    "label": "Value"
-                                                }
-                                            ],
-                                            "type": "collection",
-                                            "label": "Header"
-                                        },
-                                        "type": "array",
-                                        "label": "Headers"
-                                    },
-                                    {
-                                        "name": "queryParameters",
-                                        "spec": {
-                                            "name": "value",
-                                            "spec": [
-                                                {
-                                                    "name": "name",
-                                                    "type": "text",
-                                                    "label": "Name",
-                                                    "required": true
-                                                },
-                                                {
-                                                    "name": "value",
-                                                    "type": "text",
-                                                    "label": "Value"
-                                                }
-                                            ],
-                                            "type": "collection",
-                                            "label": "Parameter"
-                                        },
-                                        "type": "array",
-                                        "label": "Query parameters"
-                                    },
-                                    {
-                                        "name": "contentType",
-                                        "type": "select",
-                                        "label": "Body content type",
-                                        "validate": {
-                                            "enum": [
-                                                "json",
-                                                "multipart",
-                                                "urlEncoded",
-                                                "custom"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "parseResponse",
-                                        "type": "boolean",
-                                        "label": "Parse response",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "stopOnHttpError",
-                                        "type": "boolean",
-                                        "label": "Return error if HTTP request fails",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "timeout",
-                                        "type": "uinteger",
-                                        "label": "Timeout",
-                                        "validate": {
-                                            "max": 300,
-                                            "min": 1
-                                        }
-                                    },
-                                    {
-                                        "name": "allowRedirects",
-                                        "type": "boolean",
-                                        "label": "Allow redirects",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "shareCookies",
-                                        "type": "boolean",
-                                        "label": "Share cookies with other HTTP modules",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "requestCompressedContent",
-                                        "type": "boolean",
-                                        "label": "Request compressed content",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "inputMethod",
-                                        "type": "select",
-                                        "label": "Body input method",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "dataStructure",
-                                                "jsonString"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "jsonStringBodyContent",
-                                        "type": "text",
-                                        "label": "Body content",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "paginationType",
-                                        "type": "select",
-                                        "label": "Pagination type",
-                                        "validate": {
-                                            "enum": [
-                                                "offsetBased",
-                                                "pageBased",
-                                                "urlBased",
-                                                "tokenBased"
-                                            ]
-                                        }
-                                    }
-                                ],
-                                "interface": [
-                                    {
-                                        "name": "data",
-                                        "type": "any",
-                                        "label": "Data"
-                                    },
-                                    {
-                                        "name": "statusCode",
-                                        "type": "number",
-                                        "label": "Status Code"
-                                    },
-                                    {
-                                        "name": "headers",
-                                        "spec": [
-                                            {
-                                                "name": "content-length",
-                                                "type": "text",
-                                                "label": "Content-Length"
-                                            },
-                                            {
-                                                "name": "content-encoding",
-                                                "type": "text",
-                                                "label": "Content-Encoding"
-                                            },
-                                            {
-                                                "name": "content-type",
-                                                "type": "text",
-                                                "label": "Content-Type"
-                                            },
-                                            {
-                                                "name": "server",
-                                                "type": "text",
-                                                "label": "Server"
-                                            },
-                                            {
-                                                "name": "cache-control",
-                                                "type": "text",
-                                                "label": "Cache-Control"
-                                            },
-                                            {
-                                                "name": "set-cookie",
-                                                "spec": {
-                                                    "type": "text"
-                                                },
-                                                "type": "array",
-                                                "label": "Set-Cookie"
-                                            }
-                                        ],
-                                        "type": "collection",
-                                        "label": "Headers"
-                                    }
-                                ]
+                                }
                             },
                             "onerror": [
                                 {
-                                    "id": 110,
-                                    "module": "builtin:Commit",
+                                    "id": 1110,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › reflexión del chat (Reflexionar).\", \"tipo\": \"observacion\", \"agente\": \"{{trim(3.value)}}\", \"chat_id\": \"{{trim(9.value)}}\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1800,
+                                            "y": 1350
+                                        },
+                                        "restore": {
+                                            "expect": {
+                                                "method": {
+                                                    "mode": "chose",
+                                                    "label": "POST"
+                                                },
+                                                "headers": {
+                                                    "mode": "chose"
+                                                },
+                                                "contentType": {
+                                                    "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                                                },
+                                                "inputMethod": {
+                                                    "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                                                },
+                                                "shareCookies": {
+                                                    "mode": "chose"
+                                                },
+                                                "parseResponse": {
+                                                    "mode": "chose"
+                                                },
+                                                "allowRedirects": {
+                                                    "mode": "chose"
+                                                },
+                                                "paginationType": {
+                                                    "label": "Empty"
+                                                },
+                                                "queryParameters": {
+                                                    "mode": "chose"
+                                                },
+                                                "stopOnHttpError": {
+                                                    "mode": "chose"
+                                                },
+                                                "requestCompressedContent": {
+                                                    "mode": "chose"
+                                                }
+                                            },
+                                            "parameters": {
+                                                "tlsType": {
+                                                    "label": "Empty"
+                                                },
+                                                "apiKeyAccount": {
+                                                    "data": {
+                                                        "scoped": "true",
+                                                        "connection": "http-v4-apikey"
+                                                    },
+                                                    "label": "API Key connection (Any public HTTPS service)"
+                                                },
+                                                "authenticationType": {
+                                                    "label": "API keyUse a saved API key connection with service URL restrictions."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "onerror": [
+                                        {
+                                            "id": 1128,
+                                            "module": "builtin:Ignore",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {},
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1950,
+                                                    "y": 1500
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": 1123,
+                                    "module": "builtin:Ignore",
                                     "version": 1,
                                     "parameters": {},
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
                                             "x": 1800,
-                                            "y": 300
+                                            "y": 1800
                                         }
                                     }
                                 }
@@ -883,6 +659,32 @@
                 {
                     "flow": [
                         {
+                            "id": 4,
+                            "module": "builtin:BasicFeeder",
+                            "version": 1,
+                            "parameters": {},
+                            "filter": {
+                                "name": "Hay agentes",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{trim(2.text)}}",
+                                            "o": "exist"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "array": "{{deduplicate(split(2.text; newline))}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 2100
+                                }
+                            }
+                        },
+                        {
                             "id": 12,
                             "module": "http:MakeRequest",
                             "version": 4,
@@ -892,11 +694,11 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "filter": {
-                                "name": "Hay perfil",
+                                "name": "Agente no vacío",
                                 "conditions": [
                                     [
                                         {
-                                            "a": "{{1.agente}}",
+                                            "a": "{{trim(4.value)}}",
                                             "o": "exist"
                                         }
                                     ]
@@ -912,21 +714,13 @@
                                 "parseResponse": true,
                                 "allowRedirects": true,
                                 "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\"}",
+                                "jsonStringBodyContent": "{\"agente\": \"{{trim(4.value)}}\"}",
                                 "requestCompressedContent": true
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 600,
-                                    "y": 900
-                                },
-                                "setupValidation": {
-                                    "result": {
-                                        "valid": true,
-                                        "fields": []
-                                    },
-                                    "version": 1,
-                                    "configuration": "f55f109433ddf748"
+                                    "x": 1200,
+                                    "y": 2100
                                 },
                                 "restore": {
                                     "expect": {
@@ -980,268 +774,116 @@
                                             "label": "API keyUse a saved API key connection with service URL restrictions."
                                         }
                                     }
-                                },
-                                "parameters": [
-                                    {
-                                        "name": "authenticationType",
-                                        "type": "select",
-                                        "label": "Authentication type",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "noAuth",
-                                                "apiKeyConnection",
-                                                "basicAuthConnection",
-                                                "oAuth",
-                                                "apiKey",
-                                                "basicAuth"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "tlsType",
-                                        "type": "select",
-                                        "label": "Transport layer security (TLS)",
-                                        "validate": {
-                                            "enum": [
-                                                "mTls",
-                                                "tls"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "proxyKeychain",
-                                        "type": "keychain:proxy",
-                                        "label": "Proxy"
-                                    },
-                                    {
-                                        "name": "apiKeyAccount",
-                                        "type": "account:http-v4-apikey",
-                                        "label": "Connection",
-                                        "required": true
-                                    }
-                                ],
-                                "expect": [
-                                    {
-                                        "name": "url",
-                                        "type": "url",
-                                        "label": "URL",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "method",
-                                        "type": "select",
-                                        "label": "Method",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "get",
-                                                "head",
-                                                "post",
-                                                "put",
-                                                "patch",
-                                                "delete",
-                                                "options"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "headers",
-                                        "spec": {
-                                            "name": "value",
-                                            "spec": [
-                                                {
-                                                    "name": "name",
-                                                    "type": "text",
-                                                    "label": "Name",
-                                                    "required": true,
-                                                    "validate": {
-                                                        "pattern": "^[-!#$%&'*+.^_`|~0-9A-Za-z]+$"
-                                                    }
-                                                },
-                                                {
-                                                    "name": "value",
-                                                    "type": "text",
-                                                    "label": "Value"
-                                                }
-                                            ],
-                                            "type": "collection",
-                                            "label": "Header"
-                                        },
-                                        "type": "array",
-                                        "label": "Headers"
-                                    },
-                                    {
-                                        "name": "queryParameters",
-                                        "spec": {
-                                            "name": "value",
-                                            "spec": [
-                                                {
-                                                    "name": "name",
-                                                    "type": "text",
-                                                    "label": "Name",
-                                                    "required": true
-                                                },
-                                                {
-                                                    "name": "value",
-                                                    "type": "text",
-                                                    "label": "Value"
-                                                }
-                                            ],
-                                            "type": "collection",
-                                            "label": "Parameter"
-                                        },
-                                        "type": "array",
-                                        "label": "Query parameters"
-                                    },
-                                    {
-                                        "name": "contentType",
-                                        "type": "select",
-                                        "label": "Body content type",
-                                        "validate": {
-                                            "enum": [
-                                                "json",
-                                                "multipart",
-                                                "urlEncoded",
-                                                "custom"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "parseResponse",
-                                        "type": "boolean",
-                                        "label": "Parse response",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "stopOnHttpError",
-                                        "type": "boolean",
-                                        "label": "Return error if HTTP request fails",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "timeout",
-                                        "type": "uinteger",
-                                        "label": "Timeout",
-                                        "validate": {
-                                            "max": 300,
-                                            "min": 1
-                                        }
-                                    },
-                                    {
-                                        "name": "allowRedirects",
-                                        "type": "boolean",
-                                        "label": "Allow redirects",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "shareCookies",
-                                        "type": "boolean",
-                                        "label": "Share cookies with other HTTP modules",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "requestCompressedContent",
-                                        "type": "boolean",
-                                        "label": "Request compressed content",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "inputMethod",
-                                        "type": "select",
-                                        "label": "Body input method",
-                                        "required": true,
-                                        "validate": {
-                                            "enum": [
-                                                "dataStructure",
-                                                "jsonString"
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        "name": "jsonStringBodyContent",
-                                        "type": "text",
-                                        "label": "Body content",
-                                        "required": true
-                                    },
-                                    {
-                                        "name": "paginationType",
-                                        "type": "select",
-                                        "label": "Pagination type",
-                                        "validate": {
-                                            "enum": [
-                                                "offsetBased",
-                                                "pageBased",
-                                                "urlBased",
-                                                "tokenBased"
-                                            ]
-                                        }
-                                    }
-                                ],
-                                "interface": [
-                                    {
-                                        "name": "data",
-                                        "type": "any",
-                                        "label": "Data"
-                                    },
-                                    {
-                                        "name": "statusCode",
-                                        "type": "number",
-                                        "label": "Status Code"
-                                    },
-                                    {
-                                        "name": "headers",
-                                        "spec": [
-                                            {
-                                                "name": "content-length",
-                                                "type": "text",
-                                                "label": "Content-Length"
-                                            },
-                                            {
-                                                "name": "content-encoding",
-                                                "type": "text",
-                                                "label": "Content-Encoding"
-                                            },
-                                            {
-                                                "name": "content-type",
-                                                "type": "text",
-                                                "label": "Content-Type"
-                                            },
-                                            {
-                                                "name": "server",
-                                                "type": "text",
-                                                "label": "Server"
-                                            },
-                                            {
-                                                "name": "cache-control",
-                                                "type": "text",
-                                                "label": "Cache-Control"
-                                            },
-                                            {
-                                                "name": "set-cookie",
-                                                "spec": {
-                                                    "type": "text"
-                                                },
-                                                "type": "array",
-                                                "label": "Set-Cookie"
-                                            }
-                                        ],
-                                        "type": "collection",
-                                        "label": "Headers"
-                                    }
-                                ]
+                                }
                             },
                             "onerror": [
                                 {
-                                    "id": 112,
-                                    "module": "builtin:Commit",
+                                    "id": 1112,
+                                    "module": "http:MakeRequest",
+                                    "version": 4,
+                                    "parameters": {
+                                        "tlsType": "",
+                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                        "authenticationType": "apiKeyConnection"
+                                    },
+                                    "mapper": {
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "method": "post",
+                                        "timeout": "120",
+                                        "contentType": "json",
+                                        "inputMethod": "jsonString",
+                                        "shareCookies": false,
+                                        "parseResponse": true,
+                                        "allowRedirects": true,
+                                        "stopOnHttpError": true,
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › olvido de recuerdos (Olvidar).\", \"tipo\": \"observacion\", \"agente\": \"{{trim(4.value)}}\", \"chat_id\": \"GLOBAL\", \"autor\": \"sistema\"}",
+                                        "requestCompressedContent": true
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1200,
+                                            "y": 2400
+                                        },
+                                        "restore": {
+                                            "expect": {
+                                                "method": {
+                                                    "mode": "chose",
+                                                    "label": "POST"
+                                                },
+                                                "headers": {
+                                                    "mode": "chose"
+                                                },
+                                                "contentType": {
+                                                    "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                                                },
+                                                "inputMethod": {
+                                                    "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                                                },
+                                                "shareCookies": {
+                                                    "mode": "chose"
+                                                },
+                                                "parseResponse": {
+                                                    "mode": "chose"
+                                                },
+                                                "allowRedirects": {
+                                                    "mode": "chose"
+                                                },
+                                                "paginationType": {
+                                                    "label": "Empty"
+                                                },
+                                                "queryParameters": {
+                                                    "mode": "chose"
+                                                },
+                                                "stopOnHttpError": {
+                                                    "mode": "chose"
+                                                },
+                                                "requestCompressedContent": {
+                                                    "mode": "chose"
+                                                }
+                                            },
+                                            "parameters": {
+                                                "tlsType": {
+                                                    "label": "Empty"
+                                                },
+                                                "apiKeyAccount": {
+                                                    "data": {
+                                                        "scoped": "true",
+                                                        "connection": "http-v4-apikey"
+                                                    },
+                                                    "label": "API Key connection (Any public HTTPS service)"
+                                                },
+                                                "authenticationType": {
+                                                    "label": "API keyUse a saved API key connection with service URL restrictions."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "onerror": [
+                                        {
+                                            "id": 1129,
+                                            "module": "builtin:Ignore",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {},
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1350,
+                                                    "y": 2550
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": 1124,
+                                    "module": "builtin:Ignore",
                                     "version": 1,
                                     "parameters": {},
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 900,
-                                            "y": 900
+                                            "x": 1200,
+                                            "y": 2850
                                         }
                                     }
                                 }
@@ -1276,7 +918,27 @@
                 "moduleIds": [
                     12
                 ],
-                "content": "<h2>Olvido diario</h2><p>Después de la agenda y de la reflexión, pide a Olvidar que borre las observaciones del agente de poca importancia, ya reflejadas, sin citar y de más de 15 días. Si la llamada falla, Commit.</p>",
+                "content": "<p><strong>Llamada a webhook</strong></p><p>Origen: (11) Despertador, módulo 12, una vez por agente, después de la reflexión.</p><p>Destino: (06) Olvidar.</p>",
+                "isFilterNote": false,
+                "metadata": {
+                    "color": "#9138FE"
+                }
+            },
+            {
+                "moduleIds": [
+                    10
+                ],
+                "content": "<p><strong>Llamada a webhook</strong></p><p>Origen: (11) Despertador, módulo 10, una vez por agente y chat con observaciones sin reflejar.</p><p>Destino: (04) Reflexionar.</p>",
+                "isFilterNote": false,
+                "metadata": {
+                    "color": "#9138FE"
+                }
+            },
+            {
+                "moduleIds": [
+                    117
+                ],
+                "content": "<p><strong>Lanzamiento de escenario</strong></p><p>Origen: (11) Despertador, módulo 117, los laborables.</p><p>Destino: (12) Noticias, sin esperar a que termine. Noticias tiene que estar activo con la programación «On demand».</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
@@ -1286,17 +948,7 @@
                 "moduleIds": [
                     1
                 ],
-                "content": "<p><strong>Despertador</strong></p><p>Cada día a las 5:00 lee el perfil de Borja.</p>",
-                "isFilterNote": false,
-                "metadata": {
-                    "color": "#9138FE"
-                }
-            },
-            {
-                "moduleIds": [
-                    11
-                ],
-                "content": "<h2>Agenda como compromiso</h2><p>Los laborables pide a Comprometer el compromiso «agendar» para las 8:00, en el chat GLOBAL. Si la llamada falla, Commit: la ejecución se detiene y el fallo queda en el historial.</p>",
+                "content": "<p><strong>Disparo programado</strong></p><p>Origen: la programación de Make, cada día a las 5:00.</p><p>Destino: este escenario, (11) Despertador. Lee los resúmenes de los chats en la Caché para saber qué agentes hay.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"

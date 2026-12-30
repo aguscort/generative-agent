@@ -3,7 +3,7 @@
 **Escenario:** `[Human_proxy]:[02-Memoria] (03/20) | Escribir`
 **Blueprint:** [`03-escribir.blueprint.json`](03-escribir.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_ESCRIBIR__`).
-**Lo llaman:** el Loop, Reflexionar y Cumplir, y cualquier escenario que necesite guardar un recuerdo.
+**Lo llaman:** el Loop, Reflexionar y Cumplir, y también el Despertador y Noticias cuando tienen que apuntar un error.
 
 ## Función
 
@@ -51,7 +51,7 @@ Cuerpo JSON del webhook:
 
 ### 1. Webhook
 
-Recibe el recuerdo y atiende las llamadas de una en una (`maxResults: 1`).
+Recibe el recuerdo.
 
 ### 2. Importancia (Gemini 3.8 Flash)
 
@@ -67,13 +67,8 @@ En una escala del 1 al 10, donde:
 - 1 es económicamente irrelevante (p. ej., un saludo o una charla trivial).
 - 10 es de máxima trascendencia económica (p. ej., una operación de gran volumen, una pérdida o ganancia importante, un movimiento brusco del mercado).
 
-Puntúa la importancia económica del recuerdo anterior para {{agente}} o para su interlocutor.
-Devuelve únicamente el valor solicitado en el formato exacto especificado.
+Puntúa con un número entero la importancia económica del recuerdo anterior para {{agente}} o para su interlocutor.
 </instructions>
-
-<output_format>
-importancia: <número entero del 1 al 10>
-</output_format>
 ```
 
 En Park et al., la importancia mide lo conmovedor (*poignancy*) del recuerdo. Aquí el criterio se ha cambiado por la trascendencia económica, porque el agente es un asesor financiero.

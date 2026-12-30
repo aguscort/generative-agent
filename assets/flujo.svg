@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1810" viewBox="0 0 1000 1810" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
-<rect width="1000" height="1810" fill="#FFF"/>
-<rect x="24" y="24" width="952" height="1762" fill="none" stroke="#1B1B1F" stroke-width="1.4"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1832" viewBox="0 0 1000 1832" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<rect width="1000" height="1832" fill="#FFF"/>
+<rect x="24" y="24" width="952" height="1784" fill="none" stroke="#1B1B1F" stroke-width="1.4"/>
 <defs><marker id="f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
 <text x="60" y="88" font-size="34" font-weight="700" fill="#1B1B1F" text-anchor="start">Cómo trabaja Borja</text>
 <text x="60" y="118" font-size="18" font-weight="400" fill="#6B6F76" text-anchor="start">Qué escenario entra en cada momento, y en qué orden.</text>
@@ -95,71 +95,75 @@
 <rect x="530" y="1048" width="220" height="66" rx="12" fill="#FFF" stroke="#6B6F76" stroke-width="1.6" stroke-dasharray="6 5"/>
 <text x="548" y="1076" font-size="22" font-weight="700" fill="#6B6F76" text-anchor="start">Actuar</text>
 <text x="548" y="1099" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">aún no publicado</text>
-<rect x="530" y="1138" width="220" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M539,1138.8 H542 V1203.2 H539 A11,11 0 0 1 530.8,1192 V1150 A11,11 0 0 1 539,1138.8 z" fill="#30A46C"/>
-<text x="556" y="1166" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
-<text x="556" y="1189" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
+<rect x="530" y="1138" width="160" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M539,1138.8 H542 V1203.2 H539 A11,11 0 0 1 530.8,1192 V1150 A11,11 0 0 1 539,1138.8 z" fill="#8E4EC6"/>
+<text x="556" y="1166" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Escribir</text>
+<text x="556" y="1189" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
+<rect x="732" y="1138" width="208" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M741,1138.8 H744 V1203.2 H741 A11,11 0 0 1 732.8,1192 V1150 A11,11 0 0 1 741,1138.8 z" fill="#30A46C"/>
+<text x="758" y="1166" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
+<text x="758" y="1189" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
+<path d="M692,1171 H724" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <path d="M272,1126 H300 V1081 H522" fill="none" stroke="#6B6F76" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#f)"/>
 <path d="M272,1126 H300 V1171 H522" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <text x="316" y="1070" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">sigue en plazo</text>
 <text x="316" y="1160" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">caducado o 3 fallos</text>
 <text x="772" y="1077" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Lo ejecuta</text>
 <text x="772" y="1101" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">y comprueba</text>
-<text x="772" y="1167" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Te avisará</text>
-<text x="772" y="1191" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">si te lo prometió</text>
-<path d="M60,1254 H940" stroke="#D9DBDF" stroke-width="1.6"/>
-<rect x="60" y="1278" width="10" height="26" rx="2" fill="#EE4A30"/>
-<text x="82" y="1300" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">Cada día a las 5:00</text>
-<text x="82" y="1326" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="start">El Despertador lanza las tareas del día, en este orden.</text>
-<rect x="60" y="1354" width="230" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M69,1354.8 H72 V1419.2 H69 A11,11 0 0 1 60.8,1408 V1366 A11,11 0 0 1 69,1354.8 z" fill="#30A46C"/>
-<text x="86" y="1382" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Despertador</text>
-<text x="86" y="1405" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">11 · Planificación</text>
-<path d="M76,1422 V1696" stroke="#1B1B1F" stroke-width="2"/>
-<circle cx="76" cy="1487" r="15" fill="#1B1B1F"/>
-<text x="76" y="1493" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">1</text>
-<path d="M93,1487 H118" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="126" y="1454" width="176" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M135,1454.8 H138 V1519.2 H135 A11,11 0 0 1 126.8,1508 V1466 A11,11 0 0 1 135,1454.8 z" fill="#D98E04"/>
-<text x="152" y="1482" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Noticias</text>
-<text x="152" y="1505" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">12 · Habilidades</text>
-<path d="M304,1487 H336" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="344" y="1454" width="186" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M353,1454.8 H356 V1519.2 H353 A11,11 0 0 1 344.8,1508 V1466 A11,11 0 0 1 353,1454.8 z" fill="#30A46C"/>
-<text x="370" y="1482" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
-<text x="370" y="1505" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
-<text x="554" y="1483" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Saca compromisos de la prensa</text>
-<text x="554" y="1507" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Solo los días laborables</text>
-<circle cx="76" cy="1583" r="15" fill="#1B1B1F"/>
-<text x="76" y="1589" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">2</text>
-<path d="M93,1583 H118" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="126" y="1550" width="176" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M135,1550.8 H138 V1615.2 H135 A11,11 0 0 1 126.8,1604 V1562 A11,11 0 0 1 135,1550.8 z" fill="#8E4EC6"/>
-<text x="152" y="1578" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Reflexionar</text>
-<text x="152" y="1601" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">04 · Memoria</text>
-<path d="M304,1583 H336" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="344" y="1550" width="164" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M353,1550.8 H356 V1615.2 H353 A11,11 0 0 1 344.8,1604 V1562 A11,11 0 0 1 353,1550.8 z" fill="#8E4EC6"/>
-<text x="370" y="1578" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Recuperar</text>
-<text x="370" y="1601" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">05 · Memoria</text>
-<path d="M510,1583 H542" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="550" y="1550" width="156" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M559,1550.8 H562 V1615.2 H559 A11,11 0 0 1 550.8,1604 V1562 A11,11 0 0 1 559,1550.8 z" fill="#8E4EC6"/>
-<text x="576" y="1578" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Escribir</text>
-<text x="576" y="1601" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
-<path d="M708,1583 H740" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="748" y="1550" width="186" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M757,1550.8 H760 V1615.2 H757 A11,11 0 0 1 748.8,1604 V1562 A11,11 0 0 1 757,1550.8 z" fill="#30A46C"/>
-<text x="774" y="1578" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
-<text x="774" y="1601" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
-<text x="128" y="1642" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Saca conclusiones de lo ocurrido. Se compromete solo si una de ellas le exige actuar.</text>
-<circle cx="76" cy="1711" r="15" fill="#1B1B1F"/>
-<text x="76" y="1717" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">3</text>
-<path d="M93,1711 H118" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="126" y="1678" width="176" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M135,1678.8 H138 V1743.2 H135 A11,11 0 0 1 126.8,1732 V1690 A11,11 0 0 1 135,1678.8 z" fill="#8E4EC6"/>
-<text x="152" y="1706" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Olvidar</text>
-<text x="152" y="1729" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">06 · Memoria</text>
-<text x="326" y="1707" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Borra lo poco importante ya reflexionado</text>
-<text x="326" y="1731" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Con más de 15 días y sin citar en ninguna conclusión</text>
+<text x="532" y="1232" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Queda en su memoria. Si te lo prometió, te avisará.</text>
+<path d="M60,1276 H940" stroke="#D9DBDF" stroke-width="1.6"/>
+<rect x="60" y="1300" width="10" height="26" rx="2" fill="#EE4A30"/>
+<text x="82" y="1322" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">Cada día a las 5:00</text>
+<text x="82" y="1348" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="start">El Despertador lanza las tareas del día, en este orden.</text>
+<rect x="60" y="1376" width="230" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,1376.8 H72 V1441.2 H69 A11,11 0 0 1 60.8,1430 V1388 A11,11 0 0 1 69,1376.8 z" fill="#30A46C"/>
+<text x="86" y="1404" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Despertador</text>
+<text x="86" y="1427" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">11 · Planificación</text>
+<path d="M76,1444 V1718" stroke="#1B1B1F" stroke-width="2"/>
+<circle cx="76" cy="1509" r="15" fill="#1B1B1F"/>
+<text x="76" y="1515" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">1</text>
+<path d="M93,1509 H118" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="126" y="1476" width="176" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M135,1476.8 H138 V1541.2 H135 A11,11 0 0 1 126.8,1530 V1488 A11,11 0 0 1 135,1476.8 z" fill="#D98E04"/>
+<text x="152" y="1504" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Noticias</text>
+<text x="152" y="1527" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">12 · Habilidades</text>
+<path d="M304,1509 H336" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="344" y="1476" width="186" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M353,1476.8 H356 V1541.2 H353 A11,11 0 0 1 344.8,1530 V1488 A11,11 0 0 1 353,1476.8 z" fill="#30A46C"/>
+<text x="370" y="1504" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
+<text x="370" y="1527" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
+<text x="554" y="1505" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Saca compromisos de la prensa</text>
+<text x="554" y="1529" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Solo los días laborables</text>
+<circle cx="76" cy="1605" r="15" fill="#1B1B1F"/>
+<text x="76" y="1611" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">2</text>
+<path d="M93,1605 H118" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="126" y="1572" width="176" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M135,1572.8 H138 V1637.2 H135 A11,11 0 0 1 126.8,1626 V1584 A11,11 0 0 1 135,1572.8 z" fill="#8E4EC6"/>
+<text x="152" y="1600" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Reflexionar</text>
+<text x="152" y="1623" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">04 · Memoria</text>
+<path d="M304,1605 H336" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="344" y="1572" width="164" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M353,1572.8 H356 V1637.2 H353 A11,11 0 0 1 344.8,1626 V1584 A11,11 0 0 1 353,1572.8 z" fill="#8E4EC6"/>
+<text x="370" y="1600" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Recuperar</text>
+<text x="370" y="1623" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">05 · Memoria</text>
+<path d="M510,1605 H542" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="550" y="1572" width="156" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M559,1572.8 H562 V1637.2 H559 A11,11 0 0 1 550.8,1626 V1584 A11,11 0 0 1 559,1572.8 z" fill="#8E4EC6"/>
+<text x="576" y="1600" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Escribir</text>
+<text x="576" y="1623" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
+<path d="M708,1605 H740" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="748" y="1572" width="186" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M757,1572.8 H760 V1637.2 H757 A11,11 0 0 1 748.8,1626 V1584 A11,11 0 0 1 757,1572.8 z" fill="#30A46C"/>
+<text x="774" y="1600" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
+<text x="774" y="1623" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
+<text x="128" y="1664" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Saca conclusiones de lo ocurrido. Se compromete solo si una de ellas le exige actuar.</text>
+<circle cx="76" cy="1733" r="15" fill="#1B1B1F"/>
+<text x="76" y="1739" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">3</text>
+<path d="M93,1733 H118" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="126" y="1700" width="176" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M135,1700.8 H138 V1765.2 H135 A11,11 0 0 1 126.8,1754 V1712 A11,11 0 0 1 135,1700.8 z" fill="#8E4EC6"/>
+<text x="152" y="1728" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Olvidar</text>
+<text x="152" y="1751" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">06 · Memoria</text>
+<text x="326" y="1729" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Borra lo poco importante ya reflexionado</text>
+<text x="326" y="1753" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Con más de 15 días y sin citar en ninguna conclusión</text>
 </svg>

@@ -32,7 +32,7 @@ La actualización de Telegram que recibe el módulo *Watch Updates*. Se usan est
 |---|---|---|
 | 70 | Loop (`__WEBHOOK_LOOP__`) | `{"agente": "Borja", "chat_id": <chat>, "usuario": <nombre>, "mensaje": <texto>}` |
 
-La llamada usa la conexión de API key de Make y espera la respuesta del Loop un máximo de 120 segundos. De la respuesta se usa el campo `respuesta`, que es el texto que se envía al usuario.
+La llamada usa la conexión de API key de Make y espera la respuesta del Loop un máximo de 180 segundos. De la respuesta se usan `respuesta`, que es el texto que se envía al usuario, y `acto`, que solo llega cuando no hay nada que contestar.
 
 ## Flujo
 
@@ -43,7 +43,7 @@ La llamada usa la conexión de API key de Make y espera la respuesta del Loop un
    │  981 Supabase: mensajes recientes  [Es Usuario Identificado]
    │  8 Router
    │  ├─ Ruta 1: 70 HTTP → Loop  [Límite: menos de 10 mensajes en 10 min]
-   │  │          71 Telegram: respuesta del Loop
+   │  │          71 Telegram: respuesta del Loop  [Hay algo que contestar]
    │  └─ Ruta 2: 10 Telegram: aviso de límite  [Límite: mas de 10 mensajes en 10 min]
    └─ Ruta 2
       967 Telegram: aviso de usuario no autorizado  [No es Usuario Identificado]
@@ -96,6 +96,8 @@ El recuento es `length(981.body)`.
 Envía el mensaje al Loop. Tiene desactivado *Return error if HTTP request fails* (`stopOnHttpError: false`). Si el Loop responde con un código de error, eso no se trata como un fallo de este módulo: su respuesta se entrega igualmente al módulo 71. Así llegan al usuario los avisos que el Loop redacta cuando falla alguno de sus pasos.
 
 ### 71. Respuesta al usuario (Telegram, *Send a Text Message or a Reply*)
+
+**Filtro de entrada: «Hay algo que contestar».** El campo `acto` de la respuesta es distinto de `NINGUNO`. El Loop lo envía cuando el mensaje no pide contestación, por ejemplo un «👍», y en ese caso el bot no escribe nada.
 
 Envía al chat el campo `respuesta` del Loop. Si viene vacío, envía:
 

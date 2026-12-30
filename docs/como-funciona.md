@@ -1,6 +1,6 @@
 # Cómo funciona Borja
 
-Se trata de un bot de Telegram como parte de un MVP que implemente diferentes ideas importantes en la creación de agentes de IA. El personaje es **Borja**, un asesor financiero. Borja recuerda lo que le cuentas, se forma una opinión sobre ti con el tiempo, sigue la actualidad financiera y cumple lo que acepta hacer. No hay comandos: se le escribe con naturalidad, y cada conversación tiene su propia memoria.
+Se trata de un bot de Telegram como parte de un MVP que implemente diferentes ideas importantes en la creación de agentes de IA. El personaje es **Borja**, un asesor financiero. Borja recuerda lo que le cuentas, se forma una opinión sobre ti con el tiempo, sigue la actualidad financiera y se compromete a lo que le pides. No hay comandos: se le escribe con naturalidad, y cada conversación tiene su propia memoria.
 
 Está construido en Make.com sobre tres ideas, cada una tomada de un trabajo de investigación:
 
@@ -13,7 +13,9 @@ Está construido en Make.com sobre tres ideas, cada una tomada de un trabajo de 
 La memoria vive en Supabase, los compromisos en un almacén de datos de Make y el lenguaje lo pone Gemini.
 
 > [!NOTE]
-> La documentación técnica, con cada escenario, sus prompts y sus costes, está en [DOCUMENTACION.md](DOCUMENTACION.md).
+> La memoria y la planificación funcionan y están publicadas. La ejecución, que es la parte que cumple los compromisos, está en construcción: lo que aquí se dice de ella es su diseño, no algo que Borja haga ya de forma fiable.
+>
+> El detalle técnico está en [DOCUMENTACION.md](DOCUMENTACION.md) y en la ficha de cada escenario.
 
 ## 1. Qué hace
 
@@ -22,10 +24,9 @@ La memoria vive en Supabase, los compromisos en un almacén de datos de Make y e
 | **Recuerda** | Guarda cada mensaje y, antes de responder, recupera lo que viene al caso. |
 | **Reflexiona** | De vez en cuando saca conclusiones de lo vivido y las guarda como recuerdos nuevos. |
 | **Se compromete** | Si le pides algo («avísame mañana de cómo abre Inditex») o le liberas de algo («olvida lo de Inditex»), decide con reglas fijas si acepta, y te lo dice. |
-| **Cumple** | Cada media hora, en su horario, hace lo que tiene pendiente. Si no puede cumplir algo que te prometió, te avisa. |
+| **Lleva la cuenta de lo que debe** | Cada media hora repasa los compromisos cuya hora ha llegado. Si uno caduca o falla tres veces, lo recuerda y, si te lo había prometido, se compromete a avisarte. |
 | **Lee la prensa** | Cada día laborable, a las 5:00, lee los titulares económicos y se compromete a hacer algo por los que te interesan: escribirte, informarse mejor o actuar más adelante. |
-| **Lleva tu cartera, cotiza y calcula** | Apunta las posiciones que le cuentas, consulta precios en Yahoo Finance y resuelve las cuentas con código, no a ojo. |
-| **Estudia** | Si le haces una pregunta profesional que exige consultar datos, investiga en la web y guarda lo aprendido. |
+| **Cumple** *(en construcción)* | Hace lo que ha prometido con sus herramientas: cotizar, calcular con código, buscar en la web, consultar tu cartera y escribirte. |
 
 Las tres partes trabajan juntas: lo que dices entra en la memoria y en la planificación; la planificación deja compromisos; la ejecución los cumple, y lo que hace vuelve a la memoria.
 
@@ -47,15 +48,16 @@ flowchart LR
 **La idea.** Toda la experiencia del agente se guarda en un único registro, como un diario: cada entrada es un recuerdo escrito en lenguaje natural. Lo difícil no es guardar, sino elegir qué recordar en cada momento. Para eso cada recuerdo lleva tres medidas:
 
 - **Recencia:** cuánto hace que se usó por última vez. Se desvanece con las horas.
-- **Importancia:** de 1 (cepillarse los dientes) a 10 (una ruptura). La puntúa Gemini al guardar el recuerdo.
+- **Importancia:** de 1 (un saludo) a 10 (una operación de gran volumen o una pérdida importante). La puntúa Gemini al guardar el recuerdo. En el trabajo original mide lo conmovedor del recuerdo; aquí, su peso económico.
 - **Relevancia:** cuánto se parece a lo que se está hablando. Se calcula con su *vector*, una representación numérica del significado que permite buscar por parecido.
 
 **Cómo funciona.**
 
-1. **Escribir.** Todo entra por un único escenario, (3) Escribir: tus mensajes, las respuestas de Borja, sus reflexiones y lo que aprende. Cada recuerdo se guarda en Supabase con su importancia y su vector. Lo que Borja te escribe lo manda (18) Enviar, que lo memoriza en el mismo paso.
+1. **Escribir.** Todo entra por un único escenario, (3) Escribir: tus mensajes, las respuestas de Borja, sus reflexiones y lo que aprende. Cada recuerdo se guarda en Supabase con su importancia y su vector.
 2. **Recuperar.** Ante una pregunta, (5) Recuperar suma las tres medidas y devuelve los recuerdos con mejor puntuación. La cuenta la hace la base de datos, no el modelo.
-3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (4) Reflexionar se pregunta qué ha aprendido, busca los recuerdos que lo prueban y guarda cinco conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
-4. **Resumir.** (7) Resumen del agente reconstruye quién es Borja a partir de su memoria.
+3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (4) Reflexionar se hace hasta tres preguntas sobre cómo lo ha hecho, busca los recuerdos que vienen al caso y guarda como mucho dos conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
+4. **Resumir.** (7) Resumen del agente describe, a partir de la memoria, cómo es Borja y qué sabe de ti.
+5. **Olvidar.** (6) Olvidar borra cada día las observaciones de más de 15 días que importan poco, ya se han reflejado y no sostienen ninguna conclusión.
 
 **Referencia.** Park, J. S., O'Brien, J. C., Cai, C. J., Morris, M. R., Liang, P. y Bernstein, M. S. (2023). *Generative Agents: Interactive Simulacra of Human Behavior*. UIST '23. [arXiv:2304.03442](https://arxiv.org/abs/2304.03442). Apartados 4.1 (memoria y recuperación) y 4.2 (reflexión).
 
@@ -69,29 +71,23 @@ flowchart LR
 
 | Fuente | Cómo |
 | --- | --- |
-| **Lo que pides** | Antes de contestarte, (9) Clasificar decide qué es tu mensaje: petición, liberación o ninguna de las dos. Para hacerlo ve tus compromisos pendientes, cada uno con su clave, y señala de cuál te libera, cuál repites o qué veto choca con lo que pides. Después, el Loop consulta a (8) Comprometer. |
+| **Lo que pides** | Antes de contestarte, (9) Clasificar decide qué es tu mensaje: petición, liberación o ninguna de las dos. Para hacerlo ve los compromisos que Borja tiene contigo. Después, el Loop consulta a (8) Comprometer. |
+| **La prensa** | (12) Noticias elige cada día laborable hasta tres titulares que te interesen y saca de cada uno un compromiso. |
 | **Sus reflexiones** | Si una conclusión le exige actuar, (4) Reflexionar le pide a Comprometer que se comprometa consigo mismo. |
 | **Sus avisos** | Si un encargo caduca o falla tres veces, (10) Cumplir le pide a Comprometer el compromiso de avisarte. |
 
 **Las reglas.** Comprometer acepta un compromiso solo si se cumplen todas:
 
-1. Borja sabe hacerlo y, si es un mensaje, sabe a quién enviarlo.
-2. No repite un compromiso que ya tiene.
-3. No contradice un veto.
-4. No encadena demasiados compromisos.
-5. Hay menos de **10 pendientes con ese usuario**, sin contar los vetos.
+1. Borja sabe hacerlo, está claro qué tiene que hacer y, si es un mensaje, sabe a quién enviarlo.
+2. No repite un compromiso que ya tiene. Lo mismo para dos días distintos son dos compromisos.
+3. No encadena demasiados compromisos.
+4. Tiene menos de **10 pendientes con ese usuario**.
 
-Un **veto** es un compromiso de no hacer algo, y puede ser de tres clases:
+Una **abstención** es un compromiso de no hacer algo: «no me escribas más», «no me avises más de Inditex», «no me preguntes por mi cartera». Se apunta igual que los demás, vale hasta que la retiras y se acepta aunque haya diez pendientes. Borja la tiene en cuenta cuando le escribes, pero ninguna regla impide todavía que una noticia o una reflexión le lleve a comprometerse a algo que la contradiga.
 
-| Veto | Ejemplo | Qué impide |
-| --- | --- | --- |
-| De una acción | «No me escribas más» | Toda esa acción hacia ti |
-| De un valor | «No me avises más de Inditex» | Esa acción, solo para ese valor |
-| De un tema | «No me preguntes por mi cartera» | Lo que trate de ese tema |
+Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a 20:30) y fija hasta cuándo vale el compromiso. Su respuesta es una de cuatro: aceptado, rechazado con el motivo, liberado o nada. Borja contesta ateniéndose a ella: no promete lo que no se ha aceptado.
 
-Al aceptar un veto, Borja abandona lo que tuviera pendiente y choque con él.
-
-Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a 20:30) y fija hasta cuándo vale el compromiso. Su respuesta es una de cuatro (aceptado, rechazado con el motivo, liberado o nada) y Borja contesta ateniéndose a ella: no promete lo que no se ha aceptado. Los compromisos se guardan con su estado y nunca se borran.
+**Cómo terminan.** Un compromiso se libera cuando dices que ya no hace falta, caduca cuando pasa su plazo, falla tras tres intentos o se cumple. En todos los casos se borra del almacén y lo que pasó queda en la memoria. El recorrido completo está en [ciclo-de-vida-del-compromiso.md](ciclo-de-vida-del-compromiso.md).
 
 **Referencia.** Shoham, Y. (1993). *Agent-oriented programming*. Artificial Intelligence, 60(1), 51–92. [doi:10.1016/0004-3702(93)90034-9](https://doi.org/10.1016/0004-3702(93)90034-9). De ahí salen el estado mental del agente (creencias, capacidades y compromisos), las reglas de compromiso, los actos de pedir (REQUEST) y liberar (UNREQUEST), la abstención (REFRAIN) y el ciclo del intérprete AGENT-0.
 
@@ -101,26 +97,29 @@ Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a
 
 **La idea.** Borja trabaja por pasos, como lo haría una persona: hace algo, mira el resultado y corrige si hace falta. Así un compromiso puede pedir cualquier cosa que sus herramientas resuelvan, y ninguno se da por cumplido sin comprobarlo.
 
-**Cómo funciona.** Cada media hora, en horario de trabajo, (10) Cumplir toma los compromisos vencidos. Antes de nada reserva cada uno, para no hacerlo dos veces, y se lo pasa a tres escenarios que se llaman en cadena:
+> [!NOTE]
+> Esta parte está en construcción. Lo que sigue describe su diseño.
+
+**Cómo funciona.** Cada media hora, (10) Cumplir toma los compromisos cuya hora ha llegado. Antes de nada reserva cada uno, para no hacerlo dos veces, y se lo pasa a tres escenarios que se llaman en cadena:
 
 | Escenario | Papel | Ejemplo con «Mañana a las 10 dime cómo abre Inditex» |
 | --- | --- | --- |
-| **(15) Actuar** | Elige un solo paso y lo da con una herramienta: cotizar, recordar, buscar, calcular, consultar la cartera, preguntar o enviar un mensaje | Primero cotiza Inditex; después te envía el mensaje |
-| **(16) Observar** | Comprueba sin modelo que la herramienta respondió bien y luego, con Gemini, si ya se cumple el compromiso | Ve que hay precio y pide el paso siguiente; luego ve que el mensaje salió y lo cierra |
-| **(17) Refinar** | Si algo falla, decide: corregir el paso, aplazarlo o darlo por fallido | Si Cotizar no reconoce el símbolo, ordena repetir con el correcto |
+| **Actuar** | Elige un solo paso y lo da con una herramienta: cotizar, recordar, buscar, calcular, consultar la cartera, preguntar o enviar un mensaje | Primero cotiza Inditex; después te envía el mensaje |
+| **Observar** | Comprueba sin modelo que la herramienta respondió bien y luego, con Gemini, si ya se cumple el compromiso | Ve que hay precio y pide el paso siguiente; luego ve que el mensaje salió y lo cierra |
+| **Refinar** | Si algo falla, decide: corregir el paso, aplazarlo o darlo por fallido | Si Cotizar no reconoce el símbolo, ordena repetir con el correcto |
 
-Cada compromiso admite como mucho 5 pasos y 2 correcciones. Los mensajes solo van al destinatario del compromiso y respetan sus vetos, y ningún paso puede crear compromisos nuevos ni decidir qué entra en la memoria. Si un compromiso falla tres veces, queda como fallido; si pasa su fecha de fin, como caducado. En los dos casos Borja te avisa si te lo había prometido.
+Cada compromiso admite como mucho 5 pasos y 2 correcciones. Los mensajes solo van al destinatario del compromiso, y ningún paso puede crear compromisos nuevos.
 
 > [!NOTE]
-> Comprometer sigue aceptando solo las acciones de una lista cerrada (agendar, estudiar, informar, preguntar, investigar, cotizar y abstenerse). La ejecución por pasos ya admite cualquier encargo que sus herramientas resuelvan; abrir esa lista es el paso que falta para aprovecharlo.
+> Comprometer sigue aceptando solo las acciones de una lista cerrada (estudiar, informar, preguntar, investigar, cotizar y abstenerse). La ejecución por pasos ya admite cualquier encargo que sus herramientas resuelvan; abrir esa lista es el paso que falta para aprovecharlo.
 
 **Referencia.** Shinn, N. *et al.* (2023). *Reflexion: Language Agents with Verbal Reinforcement Learning*. NeurIPS 2023. [arXiv:2303.11366](https://arxiv.org/abs/2303.11366). Su arquitectura tiene los mismos tres papeles:
 
 | Reflexion | Human_proxy |
 | --- | --- |
-| Actor: da los pasos | (15) Actuar |
-| Evaluador: juzga el resultado | (16) Observar |
-| Autorreflexión: convierte el fallo en una instrucción para el intento siguiente | (17) Refinar |
+| Actor: da los pasos | Actuar |
+| Evaluador: juzga el resultado | Observar |
+| Autorreflexión: convierte el fallo en una instrucción para el intento siguiente | Refinar |
 
 ## 5. Borja frente al estado del arte
 
@@ -128,7 +127,7 @@ Esta sección sitúa Human_proxy, área por área, frente a las técnicas recien
 
 | Área | Qué hace Borja | Qué propone la investigación | Distancia |
 | --- | --- | --- | --- |
-| [Personalidad](#personalidad) | Un resumen en prosa que se regenera a partir de la memoria | Un núcleo estable de atributos y la medición de la coherencia con jueces | Media: falta un núcleo fijo y no se mide la deriva |
+| [Personalidad](#personalidad) | Una descripción fija y breve, y un resumen que se regenera a partir de la memoria | Un núcleo estable de atributos y la medición de la coherencia con jueces | Media: el núcleo fijo es solo prosa y no se mide la deriva |
 | [Memoria](#memoria) | Registro único de recuerdos, reflexión por umbral y olvido por regla fija | Memoria jerárquica, olvido según el uso, habilidades reutilizables y grafos | Media: la base es la misma; faltan el olvido según el uso y la reutilización de lo que ha funcionado |
 | [Planificación](#planificación) | Plan explícito antes de actuar, evaluación de cada paso y replanificación | Exploración de varias alternativas y planificadores formales | Baja en lo útil para este dominio |
 | [Herramientas](#herramientas) | Escenarios de Make y módulos propios; el cálculo con código | Código como acción universal y protocolo MCP | Media: Make ya ofrece un servidor MCP |
@@ -137,7 +136,7 @@ Esta sección sitúa Human_proxy, área por área, frente a las técnicas recien
 
 ### Personalidad
 
-Borja no tiene una descripción fija del personaje. Como en Generative Agents, su identidad es un resumen que se reconstruye a partir de la memoria. El escenario Resumen del agente recupera los recuerdos sobre sus rasgos, su ocupación, su progreso y su interlocutor, y Gemini redacta cada uno de esos apartados en una o dos frases. El resultado se guarda en la Caché por agente y chat, y entra como instrucción de sistema en las llamadas en las que Gemini habla como Borja. Su carácter sale, por tanto, de la memoria y cambia con ella. Si no hay recuerdos sobre un apartado, ese apartado queda en «sin datos».
+La identidad de Borja tiene dos partes. La fija es una descripción breve del personaje, escrita a mano y guardada en la Caché. La otra, como en Generative Agents, es un resumen que se reconstruye a partir de la memoria. El escenario Resumen del agente recupera los recuerdos sobre sus rasgos, su ocupación, su progreso y su interlocutor, y Gemini redacta cada uno de esos apartados en una o dos frases. El resultado se guarda en la Caché por agente y chat, y las dos partes entran en la llamada en la que Gemini redacta lo que dice Borja. Lo que sabe y opina cambia, por tanto, con la memoria; la descripción, no. Si no hay recuerdos sobre un apartado, ese apartado queda en «sin datos».
 
 Sobre la coherencia de la personalidad hay tres líneas de trabajo, y ninguna dice exactamente lo que se le suele atribuir.
 
@@ -147,11 +146,11 @@ Sobre la coherencia de la personalidad hay tres líneas de trabajo, y ninguna di
 | **Personas descriptivas y tabulares.** Cuanto más texto genera el LLM al crear perfiles sintéticos, más sesgada sale la población simulada (Li *et al.*, 2025). | El artículo trata de simular poblaciones para encuestas y elecciones, no de mantener el carácter de un agente. Los perfiles tabulares quedan entre los perfiles sin texto generado y los descriptivos, y el artículo no recomienda ninguno. |
 | **Jueces de personalidad.** Otro modelo infiere los rasgos de los cinco grandes factores (Big Five u OCEAN) a partir de lo que dice el agente, con entrevistas psicológicas (InCharacter) o con debates entre agentes (*Can LLM Agents Maintain a Persona in Discourse?*). | Son métodos de evaluación posterior, no controles en tiempo real. Su fiabilidad varía por rasgo: en la extraversión, por ejemplo, los jueces coinciden poco. |
 
-Lo que tendría sentido aquí es separar lo que Borja es de lo que Borja sabe. Una ficha breve y estructurada, que no se regenerara nunca, recogería su papel, su tono, sus límites y sus niveles OCEAN, y entraría junto al resumen dinámico en cada llamada en la que Gemini habla como Borja. Así la memoria podría cambiar lo que sabe y opina, pero no quién es. Para comprobar que lo consigue bastaría un juez diario. Despertador llamaría a un escenario que puntuara los mensajes de Borja del día frente a los rasgos de la ficha y que, si encontrara una desviación, escribiera una observación que Reflexionar pudiera usar. Hacerlo en tiempo real duplicaría las llamadas a Gemini por mensaje, y la fiabilidad actual de estos jueces no lo justifica.
+Separar lo que Borja es de lo que Borja sabe ya está hecho a medias. Lo que falta es convertir la descripción en una ficha estructurada, con su papel, su tono, sus límites y sus niveles OCEAN. Para comprobar que lo consigue bastaría un juez diario. Despertador llamaría a un escenario que puntuara los mensajes de Borja del día frente a los rasgos de la ficha y que, si encontrara una desviación, escribiera una observación que Reflexionar pudiera usar. Hacerlo en tiempo real duplicaría las llamadas a Gemini por mensaje, y la fiabilidad actual de estos jueces no lo justifica.
 
 ### Memoria
 
-Todos los recuerdos de Borja están en una única tabla en Supabase, el *memory stream* de Generative Agents. Cada recuerdo se puntúa por recencia, importancia y relevancia, y la importancia mide su peso económico, no su intensidad emocional. Cuando la importancia acumulada de las observaciones sin reflejar llega a 30, Reflexionar extrae conclusiones y las guarda como recuerdos nuevos. Olvidar, por su parte, borra cada día los recuerdos de importancia menor que 4 que tienen más de 15 días.
+Todos los recuerdos de Borja están en una única tabla en Supabase, el *memory stream* de Generative Agents. Cada recuerdo se puntúa por recencia, importancia y relevancia, y la importancia mide su peso económico, no su intensidad emocional. Cuando la importancia acumulada de las observaciones sin reflejar llega a 30, Reflexionar extrae conclusiones y las guarda como recuerdos nuevos. Olvidar, por su parte, borra cada día las observaciones de importancia menor que 4 que tienen más de 15 días, ya se han reflejado y no están citadas en ninguna conclusión.
 
 La investigación ha propuesto otras formas de organizar la memoria de un agente, con un encaje muy desigual en este proyecto.
 
@@ -184,7 +183,7 @@ Borja tiene siete herramientas. Cuatro son escenarios de Make que Actuar invoca 
 
 ### Orquestación
 
-Human_proxy está hecho con 20 escenarios de Make. Cada uno tiene una entrada y una salida definidas, y los demás lo invocan por webhook, como a una función. El diseño es modular, aunque no del todo independiente: Escribir y Reflexionar, por ejemplo, se invocan mutuamente. Un fallo a mitad de camino tampoco hace perder un compromiso, porque Cumplir lo vuelve a lanzar media hora después, y así hasta tres veces.
+Human_proxy está hecho con 20 escenarios de Make. Cada uno tiene una entrada y una salida definidas, y los demás lo invocan por webhook, como a una función. El diseño es modular, y las llamadas van en un solo sentido: ningún escenario publicado llama a otro que, a su vez, lo llame a él. Un fallo a mitad de camino tampoco hace perder un compromiso, porque Cumplir lo vuelve a lanzar media hora después, y así hasta tres veces.
 
 La investigación reciente va en otra dirección. Marcos de trabajo como LangGraph sustituyen la orquestación visual por código y guardan el estado de cada ejecución, de modo que pueden reanudarla donde se cortó. Otros, como MetaGPT, reparten el trabajo entre varios agentes especializados que se comunican a través de un espacio de mensajes compartido.
 

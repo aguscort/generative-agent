@@ -103,7 +103,7 @@ Las cifras de antes están calculadas a partir del flujo, porque Make ya no cons
 | Registros de error | Probados dos de los ocho. Los demás tienen la misma configuración |
 | Fallos provocados en Recuperar y Escribir | Responden 500 con el paso y el servicio que falló |
 
-La comparación de la búsqueda se hizo ejecutando el código de Make fuera de Make, con los datos exportados. Queda por hacer la prueba desde Telegram con un mensaje real.
+La comparación de la búsqueda se hizo ejecutando el código de Make fuera de Make, con los datos exportados. La prueba desde Telegram se hizo después, ese mismo día: tres mensajes reales, contestados y guardados.
 
 ## 5. Qué conviene saber
 
@@ -117,5 +117,4 @@ La tabla de Airtable no se modificó y sirve como copia hasta el 26 de noviembre
 
 ## 6. Pendiente
 
-- Actualizar los blueprints de este repositorio y las imágenes que se dibujan a partir de ellos, que son todavía los de la versión con Airtable. La documentación ya describe la versión con Supabase.
 - Decidir si los compromisos pasan también a Supabase.

@@ -81,7 +81,7 @@ Todas usan la conexión de API key de Make.
 
 ### 1. Webhook
 
-Recibe el agente y el chat. Atiende las llamadas de una en una.
+Recibe el agente y el chat.
 
 ### 972. Observaciones sin reflejar (Supabase, *Make an API Call*)
 

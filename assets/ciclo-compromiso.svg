@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1408" viewBox="0 0 1000 1408" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<rect width="1000" height="1408" fill="#FFF"/>
+<rect x="24" y="24" width="952" height="1360" fill="none" stroke="#1B1B1F" stroke-width="1.4"/>
+<defs><marker id="f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="60" y="88" font-size="34" font-weight="700" fill="#1B1B1F" text-anchor="start">El ciclo de vida de un compromiso</text>
+<text x="60" y="118" font-size="18" font-weight="400" fill="#6B6F76" text-anchor="start">De dónde nace, por qué estados pasa y cómo termina.</text>
+<rect x="60" y="138" width="8" height="18" rx="2" fill="#8E4EC6"/>
+<text x="75" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Memoria</text>
+<rect x="164" y="138" width="8" height="18" rx="2" fill="#30A46C"/>
+<text x="179" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Planificación</text>
+<rect x="302" y="138" width="8" height="18" rx="2" fill="#D98E04"/>
+<text x="317" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Habilidades</text>
+<rect x="424" y="139" width="26" height="16" rx="4" fill="none" stroke="#6B6F76" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="458" y="153" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Ejecución, aún no publicada</text>
+<path d="M60,184 H940" stroke="#D9DBDF" stroke-width="1.6"/>
+<rect x="60" y="208" width="10" height="26" rx="2" fill="#EE4A30"/>
+<text x="82" y="230" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">Nace</text>
+<text x="82" y="256" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="start">Cuatro orígenes y una sola puerta: Comprometer.</text>
+<rect x="60" y="282" width="350" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,282.8 H72 V347.2 H69 A11,11 0 0 1 60.8,336 V294 A11,11 0 0 1 69,282.8 z" fill="#30A46C"/>
+<text x="86" y="311" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Lo que le pides</text>
+<text x="86" y="334" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Clasificar, por medio del Loop</text>
+<path d="M412,315 H450" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="364" width="350" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,364.8 H72 V429.2 H69 A11,11 0 0 1 60.8,418 V376 A11,11 0 0 1 69,364.8 z" fill="#D98E04"/>
+<text x="86" y="393" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Lo que lee en la prensa</text>
+<text x="86" y="416" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Noticias</text>
+<path d="M412,397 H450" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="446" width="350" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,446.8 H72 V511.2 H69 A11,11 0 0 1 60.8,500 V458 A11,11 0 0 1 69,446.8 z" fill="#8E4EC6"/>
+<text x="86" y="475" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Lo que concluye</text>
+<text x="86" y="498" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Reflexionar</text>
+<path d="M412,479 H450" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round"/>
+<rect x="60" y="528" width="350" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,528.8 H72 V593.2 H69 A11,11 0 0 1 60.8,582 V540 A11,11 0 0 1 69,528.8 z" fill="#30A46C"/>
+<text x="86" y="557" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Lo que no pudo cumplir</text>
+<text x="86" y="580" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Cumplir pide que te avise</text>
+<path d="M412,561 H450" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round"/>
+<path d="M450,315 V561" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round"/>
+<path d="M450,438.0 H512" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="520" y="405.0" width="420" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M529,405.8 H532 V470.2 H529 A11,11 0 0 1 520.8,459.0 V417.0 A11,11 0 0 1 529,405.8 z" fill="#30A46C"/>
+<text x="546" y="434.0" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
+<text x="546" y="457.0" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Decide con reglas fijas</text>
+<text x="546" y="500.0" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Sabe hacerlo y está claro qué hay que hacer.</text>
+<text x="546" y="525.0" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Tiene menos de 10 pendientes en ese chat.</text>
+<text x="546" y="550.0" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">No lo tenía ya apuntado.</text>
+<text x="916" y="350.0" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="end">si no lo acepta, no se guarda nada</text>
+<path d="M730,403.0 V364.0" fill="none" stroke="#6B6F76" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#f)"/>
+<path d="M60,642 H940" stroke="#D9DBDF" stroke-width="1.6"/>
+<rect x="60" y="666" width="10" height="26" rx="2" fill="#EE4A30"/>
+<text x="82" y="688" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">Vive</text>
+<text x="82" y="714" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="start">En el almacén Compromisos, con uno de estos dos estados.</text>
+<path d="M225,730 V760" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="241" y="750" font-size="17" font-weight="600" fill="#1B1B1F" text-anchor="start">aceptado</text>
+<rect x="125" y="768" width="200" height="56" rx="28" fill="#1B1B1F"/>
+<text x="225.0" y="804" font-size="22" font-weight="700" fill="#FFF" text-anchor="middle">pendiente</text>
+<rect x="655" y="768" width="200" height="56" rx="28" fill="#1B1B1F"/>
+<text x="755.0" y="804" font-size="22" font-weight="700" fill="#FFF" text-anchor="middle">en_curso</text>
+<path d="M327,786 H647" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="487" y="774" font-size="17" font-weight="600" fill="#1B1B1F" text-anchor="middle">llega su hora</text>
+<path d="M653,808 H333" fill="none" stroke="#6B6F76" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="487" y="832" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="middle">hay que esperar o aplazarlo</text>
+<text x="225" y="852" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="middle">Espera su momento. Una</text>
+<text x="225" y="874" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="middle">abstención se queda aquí.</text>
+<text x="755" y="852" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="middle">Cumplir lo reserva media hora,</text>
+<text x="755" y="874" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="middle">suma un intento y lo envía a Actuar.</text>
+<path d="M60,930 H940" stroke="#D9DBDF" stroke-width="1.6"/>
+<rect x="60" y="954" width="10" height="26" rx="2" fill="#EE4A30"/>
+<text x="82" y="976" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">Termina</text>
+<text x="82" y="1002" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="start">Se borra del almacén. Lo que pasó queda en la memoria.</text>
+<rect x="60" y="1028" width="250" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,1028.8 H72 V1093.2 H69 A11,11 0 0 1 60.8,1082 V1040 A11,11 0 0 1 69,1028.8 z" fill="#30A46C"/>
+<text x="86" y="1057" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Liberado</text>
+<text x="86" y="1080" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Comprometer</text>
+<text x="338" y="1056" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Le dices que ya no hace falta.</text>
+<text x="338" y="1080" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">La decisión queda en la memoria.</text>
+<rect x="60" y="1112" width="250" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,1112.8 H72 V1177.2 H69 A11,11 0 0 1 60.8,1166 V1124 A11,11 0 0 1 69,1112.8 z" fill="#30A46C"/>
+<text x="86" y="1141" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Caducado</text>
+<text x="86" y="1164" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Cumplir</text>
+<text x="338" y="1140" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Ha pasado su fecha de fin.</text>
+<text x="338" y="1164" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Queda en la memoria. Si te lo prometió, te avisará.</text>
+<rect x="60" y="1196" width="250" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,1196.8 H72 V1261.2 H69 A11,11 0 0 1 60.8,1250 V1208 A11,11 0 0 1 69,1196.8 z" fill="#30A46C"/>
+<text x="86" y="1225" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Fallido</text>
+<text x="86" y="1248" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Cumplir</text>
+<text x="338" y="1224" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Tres intentos sin completarse.</text>
+<text x="338" y="1248" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Queda en la memoria. Si te lo prometió, te avisará.</text>
+<rect x="60" y="1280" width="250" height="66" rx="12" fill="#FFF" stroke="#6B6F76" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="78" y="1309" font-size="21" font-weight="700" fill="#6B6F76" text-anchor="start">Cumplido</text>
+<text x="78" y="1332" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Actuar y Observar</text>
+<text x="338" y="1308" font-size="19" font-weight="500" fill="#6B6F76" text-anchor="start">Se comprueba que está hecho.</text>
+<text x="338" y="1332" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Lo cierra la ejecución, que está en construcción.</text>
+</svg>
