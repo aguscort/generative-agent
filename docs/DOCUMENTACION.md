@@ -28,20 +28,21 @@ Los modelos son Gemini 3.8 Flash para el lenguaje y Gemini Embedding 2, con 768 
 ```
 Telegram ──► Loop del bot ──► Resumen del agente
                          ├──► Recuperar
-                         ├──► Actuar (redacta)
+                         ├──► Clasificar (redacta)
+                         ├──► Comprometer (si pides o cancelas algo)
+         ◄── respuesta ──┤
                          ├──► Escribir (tu mensaje)
                          └──► Escribir (la respuesta)
-         ◄── respuesta ──┘
 ```
 
 1. Telegram recibe tu mensaje, comprueba que eres un usuario identificado y que no has superado el límite de frecuencia, y llama al Loop.
 2. El Loop lee el perfil del agente y pide a Resumen el resumen de la conversación. Resumen lo devuelve desde su caché o lo regenera.
 3. El Loop pide a Recuperar los 5 recuerdos más útiles para tu mensaje y los 6 mensajes anteriores de la conversación. Recuperar apunta tu mensaje en la ventana de la conversación.
-4. Actuar redacta la respuesta con el perfil, el resumen, los recuerdos, los mensajes anteriores y tu mensaje.
-5. El Loop guarda en la memoria tu mensaje y la respuesta, a través de Escribir, y devuelve la respuesta a Telegram.
-6. Telegram te la envía.
+4. Clasificar redacta la respuesta con el perfil, el resumen, los recuerdos, los mensajes anteriores y tu mensaje. Si pides o cancelas algo, Comprometer decide.
+5. El Loop devuelve la respuesta a Telegram, que te la envía.
+6. Con la respuesta ya enviada, el Loop guarda en la memoria tu mensaje y la respuesta, a través de Escribir.
 
-Todo se guarda antes de responder, para que cualquier fallo se pueda comunicar en la misma respuesta.
+Se guarda después de responder para no hacerte esperar. Si falla el guardado, Borja te avisa con otro mensaje.
 
 Reflexionar no forma parte de este recorrido: lo llama el Despertador cada día a las 5:00.
 
@@ -95,7 +96,7 @@ Las llamadas entre escenarios son peticiones HTTP POST a los webhooks de Make, a
 Todos los escenarios siguen la misma regla: si algo falla, se informa del origen. Después, la ejecución se detiene o, en los escenarios que recorren una lista, continúa con el elemento siguiente.
 
 - **Escenarios llamados (Resumen, Recuperar, Escribir, Actuar y Reflexionar).** Cada módulo que puede fallar tiene un manejador que responde con un código 500 y un cuerpo como `{"error": "Recuperar › búsqueda en la memoria (Supabase)"}`, con el escenario, el paso y el servicio, y después hace Commit. Commit detiene la ejecución sin marcarla como fallida, de modo que el escenario no se desactiva.
-- **Loop.** Cuando una llamada falla, su manejador responde a Telegram con un 500 y un aviso de Borja que dice qué ha fallado (sección 5.3).
+- **Loop.** Cuando falla una llamada anterior a la respuesta, su manejador responde a Telegram con un 500 y un aviso de Borja que dice qué ha fallado (sección 5.3). Si falla el guardado, que va después de la respuesta, el aviso sale como un mensaje de Telegram aparte.
 - **Telegram.** Envía al usuario el texto que devuelva el Loop, sea respuesta o aviso. Si el Loop no contesta, envía su propio aviso.
 - **Escenarios que recorren una lista (Despertador, Cumplir y Noticias).** Nadie espera su respuesta, así que guardan el error en la memoria. Después hacen Ignore, que descarta solo el elemento que ha fallado y sigue con los demás. Si falla la búsqueda inicial no queda nada que recorrer, y hacen Commit. El registro del error lleva también su propio Ignore, para que un segundo fallo no desactive el escenario.
 - **Fallos sin canal.** Si el fallo ocurre después de haber respondido, o si falla el propio envío por Telegram, el manejador solo hace Commit y el fallo queda en el historial de Make.

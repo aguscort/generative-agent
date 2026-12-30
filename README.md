@@ -24,7 +24,7 @@
 ## Cómo trabaja
 
 <p align="center">
-  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, Comprometer (solo si pides algo o lo anulas) y Escribir; después, Borja contesta. Cada 30 minutos: Cumplir pasa a Actuar los compromisos vigentes y pide a Comprometer que te avise de los caducados o fallidos. Cada día a las 5:00: Despertador lanza Noticias, Reflexionar y Olvidar.">
+  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, Comprometer (solo si pides algo o lo anulas); entonces Borja contesta y, después, Escribir lo guarda en la memoria. Cada 30 minutos: Cumplir pasa a Actuar los compromisos vigentes y pide a Comprometer que te avise de los caducados o fallidos. Cada día a las 5:00: Despertador lanza Noticias, Reflexionar y Olvidar.">
 </p>
 
 <sub>El gráfico sale de las llamadas que hacen hoy los escenarios en Make. Los escenarios con borde discontinuo aún no están publicados en este repositorio.</sub>
@@ -34,7 +34,7 @@
 | Vista | Escenario |
 |:---:|---|
 | <a href="escenarios/01-telegram"><img src="assets/escenarios/01-telegram.png" width="340" alt="Telegram"></a> | <sub>01 · ENTRADA</sub><br>**[Telegram](escenarios/01-telegram)**<br>Puerta de entrada: deja pasar solo al usuario autorizado, limita a 10 mensajes cada 10 minutos y le envía lo que responde el Loop<br><sub><code>01-telegram</code></sub> |
-| <a href="escenarios/02-loop"><img src="assets/escenarios/02-loop.png" width="340" alt="Loop principal"></a> | <sub>02 · NÚCLEO</sub><br>**[Loop principal](escenarios/02-loop)**<br>Reúne el perfil, el resumen y los recuerdos, pide la respuesta a Clasificar y lo guarda todo en la memoria antes de contestar<br><sub><code>02-loop</code></sub> |
+| <a href="escenarios/02-loop"><img src="assets/escenarios/02-loop.png" width="340" alt="Loop principal"></a> | <sub>02 · NÚCLEO</sub><br>**[Loop principal](escenarios/02-loop)**<br>Reúne el perfil, el resumen y los recuerdos, pide la respuesta a Clasificar, contesta y después lo guarda todo en la memoria<br><sub><code>02-loop</code></sub> |
 | <a href="escenarios/03-escribir"><img src="assets/escenarios/03-escribir.png" width="340" alt="Escribir"></a> | <sub>03 · MEMORIA</sub><br>**[Escribir](escenarios/03-escribir)**<br>Única puerta de escritura en la memoria: puntúa la importancia económica del recuerdo, calcula su embedding y lo guarda<br><sub><code>03-escribir</code></sub> |
 | <a href="escenarios/04-reflexionar"><img src="assets/escenarios/04-reflexionar.png" width="340" alt="Reflexionar"></a> | <sub>04 · MEMORIA</sub><br>**[Reflexionar](escenarios/04-reflexionar)**<br>Cuando la importancia sin reflejar llega a 30, se hace preguntas, recupera lo que viene al caso y guarda conclusiones con sus evidencias<br><sub><code>04-reflexionar</code></sub> |
 | <a href="escenarios/05-recuperar"><img src="assets/escenarios/05-recuperar.png" width="340" alt="Recuperar"></a> | <sub>05 · MEMORIA</sub><br>**[Recuperar](escenarios/05-recuperar)**<br>Puntúa los recuerdos por recencia, importancia y relevancia, devuelve los mejores y mantiene la ventana de mensajes del chat<br><sub><code>05-recuperar</code></sub> |
@@ -51,7 +51,7 @@
 > Están publicados 11 de los 20 escenarios. Cumplir entrega los compromisos a Actuar, que todavía no está en el repositorio: hasta que se publique, Borja conversa, recuerda y se compromete, pero no ejecuta lo que promete.
 
 > [!WARNING]
-> Los blueprints publicados, y las imágenes que se dibujan a partir de ellos, son todavía anteriores al cambio de la memoria a Supabase. La documentación ya describe la versión nueva. Hasta que se actualicen, los módulos de memoria de Telegram, Escribir, Reflexionar, Recuperar, Olvidar, Cumplir y Despertador no coinciden con su ficha, y con estos blueprints no se puede desplegar la versión con Supabase.
+> Los blueprints publicados, y las imágenes que se dibujan a partir de ellos, son todavía anteriores al cambio de la memoria a Supabase. La documentación ya describe la versión nueva. Hasta que se actualicen, los módulos de Telegram, el Loop, Escribir, Reflexionar, Recuperar, Olvidar, Cumplir y Despertador no coinciden con su ficha, y con estos blueprints no se puede desplegar la versión con Supabase.
 
 ## Despliégalo con un prompt
 
@@ -89,7 +89,7 @@ No hay comandos: se le escribe con naturalidad, y cada conversación tiene su pr
 | REQUEST | *"Avísame si Santander baja de 6 euros."* | Un compromiso con condición, que vale una semana. |
 | UNREQUEST | *"Olvida lo de Inditex."* | Borra los compromisos que esa petición anula. |
 
-Lo que dices y lo que contesta se guardan en la memoria antes de que te llegue la respuesta. Si falla algún paso, Borja te dice cuál en el mismo chat.
+Borja te contesta primero y guarda después en la memoria lo que has dicho y lo que ha contestado, para no hacerte esperar. Si falla algún paso, te dice cuál en el mismo chat.
 
 <details>
 <summary><b>Quién llama a quién</b> (sacado de los blueprints)</summary>
