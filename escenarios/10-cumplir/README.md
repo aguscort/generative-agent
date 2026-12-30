@@ -2,7 +2,7 @@
 
 **Escenario:** `[Human_proxy]:[03-Planning] (10/20) | Cumplir`
 **Blueprint:** [`10-cumplir.blueprint.json`](10-cumplir.blueprint.json)
-**Disparador:** programado. Según su nota, cada 30 minutos, los laborables de 8:00 a 20:30.
+**Disparador:** programado. Cada 30 minutos: laborables de 8:00 a 22:30 y fines de semana de 8:00 a 20:30.
 
 ## Función
 
@@ -138,4 +138,4 @@ Si falla también el registro del error, ese segundo fallo tiene su propio Ignor
 | `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase, para el registro directo del módulo 1205. |
 
-Después de importar hay que programar el escenario: cada 30 minutos, los laborables entre las 8:00 y las 20:30. La programación no se guarda en el blueprint.
+Después de importar hay que programar el escenario: cada 30 minutos, laborables de 8:00 a 22:30 y fines de semana de 8:00 a 20:30. La programación no se guarda en el blueprint.

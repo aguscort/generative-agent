@@ -21,6 +21,14 @@
 
 ---
 
+## Cómo trabaja
+
+<p align="center">
+  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, Comprometer (solo si pides algo o lo anulas) y Escribir; después, Borja contesta. Cada 30 minutos: Cumplir pasa a Actuar los compromisos vigentes y pide a Comprometer que te avise de los caducados o fallidos. Cada día a las 5:00: Despertador lanza Noticias, Reflexionar y Olvidar.">
+</p>
+
+<sub>El gráfico sale de las llamadas que hacen hoy los escenarios en Make. Los escenarios con borde discontinuo aún no están publicados en este repositorio.</sub>
+
 ## Los 11 escenarios
 
 | Vista | Escenario |
@@ -35,7 +43,7 @@
 | <a href="escenarios/08-comprometer"><img src="assets/escenarios/08-comprometer.png" width="340" alt="Comprometer"></a> | <sub>08 · PLANIFICACIÓN</sub><br>**[Comprometer](escenarios/08-comprometer)**<br>Aplica las reglas de AGENT0: acepta, rechaza o libera compromisos y los encaja en el horario del agente<br><sub><code>08-comprometer</code></sub> |
 | <a href="escenarios/09-clasificar"><img src="assets/escenarios/09-clasificar.png" width="340" alt="Clasificar"></a> | <sub>09 · PLANIFICACIÓN</sub><br>**[Clasificar](escenarios/09-clasificar)**<br>Clasifica cada mensaje como acto de habla, extrae el posible compromiso y redacta la respuesta de Borja<br><sub><code>09-clasificar</code></sub> |
 | <a href="escenarios/10-cumplir"><img src="assets/escenarios/10-cumplir.png" width="340" alt="Cumplir"></a> | <sub>10 · PLANIFICACIÓN</sub><br>**[Cumplir](escenarios/10-cumplir)**<br>Cada 30 minutos recorre los compromisos vencidos: borra los caducados y los fallidos, y reserva y envía a Actuar los demás<br><sub><code>10-cumplir</code></sub> |
-| <a href="escenarios/11-despertador"><img src="assets/escenarios/11-despertador.png" width="340" alt="Despertador"></a> | <sub>11 · PLANIFICACIÓN</sub><br>**[Despertador](escenarios/11-despertador)**<br>Cada mañana lanza las tareas diarias del agente: la agenda, las reflexiones pendientes y el olvido<br><sub><code>11-despertador</code></sub> |
+| <a href="escenarios/11-despertador"><img src="assets/escenarios/11-despertador.png" width="340" alt="Despertador"></a> | <sub>11 · PLANIFICACIÓN</sub><br>**[Despertador](escenarios/11-despertador)**<br>Cada mañana lanza las tareas diarias del agente: las noticias, las reflexiones pendientes y el olvido<br><sub><code>11-despertador</code></sub> |
 
 <sub>Las imágenes son el flujo de cada escenario, dibujado a partir de su blueprint por <code>herramientas/vistas.py</code>. Cada número es el del módulo en Make y en la documentación del escenario.</sub>
 
@@ -97,7 +105,7 @@ Lo que dices y lo que contesta se guardan en la memoria antes de que te llegue l
 | [Planificación](docs/como-funciona.md#3-planificación) | ¿A qué se compromete y cuándo? | Shoham (1993), *Agent-oriented programming* |
 | [Ejecución](docs/como-funciona.md#4-ejecución) | ¿Cómo cumple lo que ha prometido? | Shinn *et al.* (2023), *Reflexion* |
 
-Más a fondo: [cómo funciona y Borja frente al estado del arte](docs/como-funciona.md), [documentación técnica del núcleo y la memoria](docs/DOCUMENTACION.md), [base de datos de la memoria](docs/base-de-datos.md), [migración de la memoria a Supabase](docs/migracion-supabase.md), [arquitectura](docs/ARQUITECTURA.md) y [hoja de ruta](docs/hoja-de-ruta.md).
+Más a fondo: [cómo funciona y Borja frente al estado del arte](docs/como-funciona.md), [documentación técnica del núcleo y la memoria](docs/DOCUMENTACION.md), [base de datos de la memoria](docs/base-de-datos.md), [migración de la memoria a Supabase](docs/migracion-supabase.md), [comparación de modelos](docs/comparacion-modelos.md), [arquitectura](docs/ARQUITECTURA.md) y [hoja de ruta](docs/hoja-de-ruta.md).
 
 ## Qué trae cada escenario
 
