@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1745" viewBox="0 0 1040 1745" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<rect width="1040" height="1745" fill="#FFF"/>
+<rect x="20" y="24" width="1000" height="1697" fill="none" stroke="#1B1B1F" stroke-width="1.4"/>
+<defs><marker id="f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="60" y="90" font-size="34" font-weight="700" fill="#1B1B1F" text-anchor="start">De un compromiso a su cumplimiento</text>
+<text x="60" y="122" font-size="19" font-weight="400" fill="#5F636A" text-anchor="start">Diseño de la ejecución, primera versión. Todavía no está construida.</text>
+<rect x="60" y="146" width="9" height="20" rx="2" fill="#30A46C"/>
+<text x="77" y="162" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Planificación</text>
+<rect x="212" y="146" width="9" height="20" rx="2" fill="#3E63DD"/>
+<text x="229" y="162" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Actuar</text>
+<rect x="312" y="146" width="9" height="20" rx="2" fill="#8E4EC6"/>
+<text x="329" y="162" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Observar</text>
+<rect x="434" y="146" width="9" height="20" rx="2" fill="#D98E04"/>
+<text x="451" y="162" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Refinar</text>
+<rect x="546" y="147" width="28" height="18" rx="4" fill="none" stroke="#5F636A" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="583" y="162" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Más adelante</text>
+<rect x="150" y="200" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
+<path d="M161,200.9 H164 V311.1 H161 A13,13 0 0 1 150.9,298 V214 A13,13 0 0 1 161,200.9 z" fill="#30A46C"/>
+<text x="180" y="235" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">¿Sé hacerlo?</text>
+<text x="180" y="263" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Al aceptar se fijan el objetivo y sus criterios.</text>
+<text x="180" y="288" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Cada criterio necesita una skill que lo pruebe.</text>
+<rect x="150" y="372" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
+<path d="M161,372.9 H164 V483.1 H161 A13,13 0 0 1 150.9,470 V386 A13,13 0 0 1 161,372.9 z" fill="#30A46C"/>
+<text x="180" y="407" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">Compromiso</text>
+<text x="180" y="435" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Objetivo, criterios, plazo y ocho acciones.</text>
+<text x="180" y="460" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Llega su hora y Cumplir lo entrega.</text>
+<text x="386.0" y="349" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">sí</text>
+<path d="M592,256 H672" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="632.0" y="245" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="middle">no</text>
+<rect x="680" y="200" width="260" height="112" rx="14" fill="#5F636A"/>
+<text x="700" y="235" font-size="24" font-weight="700" fill="#FFF" text-anchor="start">Falta una skill</text>
+<text x="700" y="262" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">No se compromete, te lo</text>
+<text x="700" y="285" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">dice y lo apunta.</text>
+<rect x="150" y="528" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
+<path d="M161,528.9 H164 V639.1 H161 A13,13 0 0 1 150.9,626 V542 A13,13 0 0 1 161,528.9 z" fill="#3E63DD"/>
+<text x="180" y="563" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">Plan</text>
+<text x="180" y="591" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Sustituible: los pasos para conseguirlo.</text>
+<text x="180" y="616" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Cada criterio tiene un paso que lo cubre.</text>
+<rect x="150" y="700" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
+<path d="M161,700.9 H164 V811.1 H161 A13,13 0 0 1 150.9,798 V714 A13,13 0 0 1 161,700.9 z" fill="#3E63DD"/>
+<text x="180" y="735" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">Acción</text>
+<text x="180" y="763" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Un paso: usar una skill con unos datos.</text>
+<text x="180" y="788" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Vuelve con hecho, fallo o sin confirmar.</text>
+<rect x="150" y="872" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
+<path d="M161,872.9 H164 V983.1 H161 A13,13 0 0 1 150.9,970 V886 A13,13 0 0 1 161,872.9 z" fill="#8E4EC6"/>
+<text x="180" y="907" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">¿Se cumplen los criterios?</text>
+<text x="180" y="935" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Tiene que haber una prueba de cada uno.</text>
+<text x="180" y="960" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Decide el código; Gemini, solo el resto.</text>
+<rect x="150" y="1160" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
+<path d="M161,1160.9 H164 V1271.1 H161 A13,13 0 0 1 150.9,1258 V1174 A13,13 0 0 1 161,1160.9 z" fill="#D98E04"/>
+<text x="180" y="1195" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">¿Hay otra opción?</text>
+<text x="180" y="1223" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Cambia el plan, nunca el objetivo.</text>
+<text x="180" y="1248" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">No repite lo que ya ha fallado.</text>
+<path d="M370.0,314 V365" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<path d="M370.0,486 V521" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<path d="M370.0,642 V693" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<path d="M370.0,814 V865" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="680" y="528" width="260" height="284" rx="14" fill="#F6F7F8" stroke="#1B1B1F" stroke-width="1.8"/>
+<text x="700" y="563" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">Skills</text>
+<text x="700" y="589" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">Lo que Borja sabe hacer</text>
+<text x="700" y="632" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">Leen</text>
+<text x="700" y="656" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">cotizar, recordar, buscar,</text>
+<text x="700" y="679" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">calcular, cartera</text>
+<text x="700" y="722" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">Te escriben</text>
+<text x="700" y="746" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">enviar</text>
+<text x="700" y="769" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">preguntar, más adelante</text>
+<path d="M678,612 H598" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="638.0" y="601" font-size="17" font-weight="600" fill="#1B1B1F" text-anchor="middle">elige</text>
+<rect x="680" y="372" width="260" height="112" rx="14" fill="#FFF" stroke="#2B8A5B" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="700" y="407" font-size="23" font-weight="700" fill="#1B1B1F" text-anchor="start">Planes que sirven</text>
+<text x="700" y="435" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">Se guardan. Reutilizarlos,</text>
+<text x="700" y="458" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">más adelante.</text>
+<path d="M678,428 H635.0 V560 H598" fill="none" stroke="#2B8A5B" stroke-width="2.2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#f)"/>
+<path d="M592,756 H672" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="632.0" y="745" font-size="17" font-weight="600" fill="#1B1B1F" text-anchor="middle">usa</text>
+<path d="M592,912 H672" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="632.0" y="901" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="middle">sí</text>
+<rect x="680" y="872" width="260" height="108" rx="14" fill="#2B8A5B"/>
+<text x="700" y="907" font-size="24" font-weight="700" fill="#FFF" text-anchor="start">Cumplido</text>
+<text x="700" y="934" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">Se cierra el compromiso</text>
+<text x="700" y="957" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">y queda en la memoria.</text>
+<rect x="680" y="1016" width="260" height="108" rx="14" fill="#FFF" stroke="#5F636A" stroke-width="1.8" stroke-dasharray="7 5"/>
+<text x="700" y="1051" font-size="24" font-weight="700" fill="#1B1B1F" text-anchor="start">Esperar</text>
+<text x="700" y="1078" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">No se da la condición o falta</text>
+<text x="700" y="1101" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">tu respuesta. Volverá.</text>
+<path d="M942,926 H974 V428 H948" fill="none" stroke="#2B8A5B" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<g transform="translate(995,678.0) rotate(-90)">
+<text x="0" y="0" font-size="18" font-weight="600" fill="#2B8A5B" text-anchor="middle">se guarda el plan</text>
+</g>
+<path d="M592,960 H635.0 V1070 H672" fill="none" stroke="#5F636A" stroke-width="2.2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#f)"/>
+<path d="M148,928 H100 V756 H142" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<g transform="translate(88,842.0) rotate(-90)">
+<text x="0" y="0" font-size="18" font-weight="600" fill="#1B1B1F" text-anchor="middle">no, y quedan pasos</text>
+</g>
+<path d="M370.0,986 V1153" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="354.0" y="1056" font-size="18" font-weight="600" fill="#1B1B1F" text-anchor="end">no, y algo ha fallado</text>
+<text x="354.0" y="1080" font-size="17" font-weight="400" fill="#5F636A" text-anchor="end">o se acabó el plan</text>
+<path d="M148,1216 H56 V584 H142" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<g transform="translate(44,900.0) rotate(-90)">
+<text x="0" y="0" font-size="18" font-weight="600" fill="#1B1B1F" text-anchor="middle">sí: otro plan</text>
+</g>
+<path d="M592,1216 H672" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
+<text x="632.0" y="1205" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="middle">no</text>
+<rect x="680" y="1160" width="260" height="131" rx="14" fill="#B4412E"/>
+<text x="700" y="1195" font-size="24" font-weight="700" fill="#FFF" text-anchor="start">Fallido</text>
+<text x="700" y="1222" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">Sin plazo, acciones o ideas.</text>
+<text x="700" y="1245" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">Queda en la memoria y, si te</text>
+<text x="700" y="1268" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">lo prometió, te avisa.</text>
+<path d="M60,1327 H980" stroke="#D9DBDF" stroke-width="1.6"/>
+<rect x="60" y="1359" width="10" height="28" rx="2" fill="#EE4A30"/>
+<text x="82" y="1382" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">Con un ejemplo</text>
+<text x="82" y="1411" font-size="19" font-weight="400" fill="#5F636A" text-anchor="start">«Mañana a las 10 dime cómo abre Inditex»</text>
+<text x="82" y="1453" font-size="20" font-weight="700" fill="#1B1B1F" text-anchor="start">Objetivo</text>
+<text x="220" y="1453" font-size="19" font-weight="400" fill="#1B1B1F" text-anchor="start">Que sepas a qué precio ha abierto Inditex ese día.</text>
+<text x="82" y="1495" font-size="20" font-weight="700" fill="#1B1B1F" text-anchor="start">Plan</text>
+<text x="220" y="1495" font-size="19" font-weight="400" fill="#1B1B1F" text-anchor="start">Cotizar la apertura de Inditex y enviártela.</text>
+<text x="82" y="1537" font-size="20" font-weight="700" fill="#1B1B1F" text-anchor="start">Fallo</text>
+<text x="220" y="1537" font-size="19" font-weight="400" fill="#1B1B1F" text-anchor="start">Yahoo Finance no contesta, tampoco al reintentarlo.</text>
+<text x="82" y="1579" font-size="20" font-weight="700" fill="#1B1B1F" text-anchor="start">Otro plan</text>
+<text x="220" y="1579" font-size="19" font-weight="400" fill="#1B1B1F" text-anchor="start">Buscar la apertura en internet y enviártela.</text>
+<text x="82" y="1621" font-size="20" font-weight="700" fill="#1B1B1F" text-anchor="start">Cierre</text>
+<text x="220" y="1621" font-size="19" font-weight="400" fill="#1B1B1F" text-anchor="start">El precio es el de apertura, está en el mensaje</text>
+<text x="220" y="1647" font-size="19" font-weight="400" fill="#1B1B1F" text-anchor="start">y Telegram lo ha aceptado.</text>
+<text x="82" y="1689" font-size="20" font-weight="700" fill="#1B1B1F" text-anchor="start">Después</text>
+<text x="220" y="1689" font-size="19" font-weight="400" fill="#1B1B1F" text-anchor="start">El plan que ha servido queda guardado.</text>
+</svg>

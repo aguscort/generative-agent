@@ -95,23 +95,22 @@ Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a
 
 **Para qué sirve.** Para que Borja cumpla lo que ha prometido y compruebe que lo ha logrado antes de darlo por hecho.
 
-**La idea.** Borja trabaja por pasos, como lo haría una persona: hace algo, mira el resultado y corrige si hace falta. Así un compromiso puede pedir cualquier cosa que sus herramientas resuelvan, y ninguno se da por cumplido sin comprobarlo.
+**La idea.** Cada compromiso tiene un objetivo, que es lo que tiene que ser verdad al final, con los criterios que lo comprueban. Para conseguirlo, Borja hace un plan con las skills que tiene, que son las cosas que sabe hacer. El plan puede cambiar; el objetivo, no. Ningún compromiso se da por cumplido por haber acabado los pasos: hace falta una prueba de cada criterio.
 
 > [!NOTE]
-> Esta parte está en construcción. Lo que sigue describe su diseño.
+> Esta parte no está construida. Lo que sigue resume su diseño, que está completo en [diseno-ejecucion.md](diseno-ejecucion.md).
 
 **Cómo funciona.** Cada media hora, (10) Cumplir toma los compromisos cuya hora ha llegado. Antes de nada reserva cada uno, para no hacerlo dos veces, y se lo pasa a tres escenarios que se llaman en cadena:
 
 | Escenario | Papel | Ejemplo con «Mañana a las 10 dime cómo abre Inditex» |
 | --- | --- | --- |
-| **Actuar** | Elige un solo paso y lo da con una herramienta: cotizar, recordar, buscar, calcular, consultar la cartera, preguntar o enviar un mensaje | Primero cotiza Inditex; después te envía el mensaje |
-| **Observar** | Comprueba sin modelo que la herramienta respondió bien y luego, con Gemini, si ya se cumple el compromiso | Ve que hay precio y pide el paso siguiente; luego ve que el mensaje salió y lo cierra |
-| **Refinar** | Si algo falla, decide: corregir el paso, aplazarlo o darlo por fallido | Si Cotizar no reconoce el símbolo, ordena repetir con el correcto |
+| **Actuar** | Hace el plan y da un solo paso cada vez, con una skill: cotizar, recordar, buscar, calcular, consultar la cartera o enviar un mensaje | Primero cotiza Inditex; después te envía el mensaje |
+| **Observar** | Comprueba los criterios: con código los que se puedan, y con Gemini el resto | Ve que el precio es el de apertura y pide el paso siguiente; luego ve que Telegram aceptó el mensaje y lo cierra |
+| **Refinar** | Si algo falla, busca otro plan, sin repetir lo que ya falló | Si Yahoo Finance no contesta, busca la apertura en internet |
 
-Cada compromiso admite como mucho 5 pasos y 2 correcciones. Los mensajes solo van al destinatario del compromiso, y ningún paso puede crear compromisos nuevos.
+Cada compromiso admite como mucho ocho acciones, contando las de todos sus planes, y tiene un plazo. Los mensajes solo van al destinatario del compromiso, y ningún paso puede crear compromisos nuevos.
 
-> [!NOTE]
-> Comprometer sigue aceptando solo las acciones de una lista cerrada (estudiar, informar, preguntar, investigar, cotizar y abstenerse). La ejecución por pasos ya admite cualquier encargo que sus herramientas resuelvan; abrir esa lista es el paso que falta para aprovecharlo.
+Borja solo se comprometerá a lo que sus skills puedan cumplir. Si le falta una, lo dirá y la apuntará en una lista, que servirá para decidir cuál construir después.
 
 **Referencia.** Shinn, N. *et al.* (2023). *Reflexion: Language Agents with Verbal Reinforcement Learning*. NeurIPS 2023. [arXiv:2303.11366](https://arxiv.org/abs/2303.11366). Su arquitectura tiene los mismos tres papeles:
 
@@ -130,7 +129,7 @@ Esta sección sitúa Human_proxy, área por área, frente a las técnicas recien
 | [Personalidad](#personalidad) | Una descripción fija y breve, y un resumen que se regenera a partir de la memoria | Un núcleo estable de atributos y la medición de la coherencia con jueces | Media: el núcleo fijo es solo prosa y no se mide la deriva |
 | [Memoria](#memoria) | Registro único de recuerdos, reflexión por umbral y olvido por regla fija | Memoria jerárquica, olvido según el uso, habilidades reutilizables y grafos | Media: la base es la misma; faltan el olvido según el uso y la reutilización de lo que ha funcionado |
 | [Planificación](#planificación) | Plan explícito antes de actuar, evaluación de cada paso y replanificación | Exploración de varias alternativas y planificadores formales | Baja en lo útil para este dominio |
-| [Herramientas](#herramientas) | Escenarios de Make y módulos propios; el cálculo con código | Código como acción universal y protocolo MCP | Media: Make ya ofrece un servidor MCP |
+| [Herramientas](#herramientas) | Un escenario de Make por skill; el cálculo con código | Código como acción universal y protocolo MCP | Media: Make ya ofrece un servidor MCP |
 | [Orquestación](#orquestación) | 20 escenarios de Make que se invocan entre sí como funciones | Marcos en código con ejecución duradera y varios agentes | Alta, y no siempre conviene recorrerla |
 | [Evaluación](#evaluación) | Pruebas manuales | Baterías de evaluación automáticas | Alta |
 
@@ -158,12 +157,12 @@ La investigación ha propuesto otras formas de organizar la memoria de un agente
 | --- | --- | --- |
 | **Memoria jerárquica** (MemGPT) | Trata el contexto del modelo como memoria de trabajo y el almacenamiento como disco. El propio agente decide, con llamadas a funciones, qué sube al contexto y qué guarda. | Bajo. Recuperar ya decide qué entra en cada llamada, con una fórmula fija. Ceder esa decisión al modelo añadiría llamadas y quitaría control. |
 | **Olvido según el uso** (MemoryBank) | Aplica la curva de olvido de Ebbinghaus: un recuerdo se debilita con el tiempo y se refuerza cada vez que se recupera. | Alto. Olvidar usa una regla fija de importancia y antigüedad. Como cada recuerdo ya registra cuándo se usó por última vez, que es lo que mide la recencia, se podría olvidar lo que no se usa, en vez de lo que es antiguo. |
-| **Biblioteca de habilidades** (Voyager) | Guarda como programas reutilizables las soluciones que han funcionado. | Medio. Los planes de Actuar ya son JSON con criterio y acciones. Guardar los que Observar da por cumplidos permitiría reutilizarlos en encargos parecidos. Hoy el plan se borra con el compromiso. |
+| **Biblioteca de habilidades** (Voyager) | Guarda como programas reutilizables las soluciones que han funcionado. | Medio. El [diseño de la ejecución](diseno-ejecucion.md) guarda los planes que han cumplido su objetivo, para reutilizarlos más adelante en encargos parecidos. |
 | **Grafos de conocimiento** (Zep) | Guarda entidades y relaciones con su vigencia en el tiempo. | Medio. Encajaría con la cartera y los valores que sigue el usuario, que son datos relacionados que cambian. Supone otra base de datos y otro proceso de extracción. |
 
 ### Planificación
 
-Borja planifica en dos niveles. Primero decide si se compromete, y unas reglas fijas, tomadas de Shoham (1993), establecen si acepta cada encargo y para cuándo. Después, cuando llega el momento de cumplirlo, Actuar escribe un plan antes de dar ningún paso, con un criterio de cumplimiento comprobable y hasta 5 acciones, cada una con su objetivo y su expectativa. Observar compara cada resultado con lo esperado y, si algo falla, Refinar puede sustituir las acciones pendientes, como mucho dos veces, aplazar el compromiso o darlo por fallido. Es una descomposición previa del problema con replanificación, en la línea de Plan-and-Solve (Wang *et al.*, 2023), y no una sucesión de pasos improvisados.
+Borja planifica en dos niveles. Primero decide si se compromete, y unas reglas fijas, tomadas de Shoham (1993), establecen si acepta cada encargo y para cuándo. Después, cuando llega el momento de cumplirlo, Actuar escribirá un plan antes de dar ningún paso, con ocho acciones como máximo. Observar comprobará los criterios después de cada una y, si algo falla, Refinar buscará otro plan o dará el compromiso por fallido. Es una descomposición previa del problema con replanificación, en la línea de Plan-and-Solve (Wang *et al.*, 2023), y no una sucesión de pasos improvisados.
 
 Las técnicas que van más allá exploran varias soluciones a la vez o delegan el plan en un planificador formal. Ninguna de las dos encaja bien con encargos tan cortos como los de Borja.
 
@@ -174,11 +173,11 @@ Las técnicas que van más allá exploran varias soluciones a la vez o delegan e
 
 ### Herramientas
 
-Borja tiene siete herramientas. Cuatro son escenarios de Make que Actuar invoca por webhook, con la autenticación por clave API de Make: cotizar (Cotizar), recordar (Recuperar), preguntar (Interpelar) y enviar. Las otras tres son módulos del propio Actuar: la búsqueda se hace con Gemini, el cálculo con un módulo de código y la consulta de la cartera, en el almacén. El cálculo ejecuta ya código escrito por el modelo, en el entorno aislado de Make, que es justo lo que la investigación propone generalizar.
+En el diseño de la ejecución, las herramientas de Borja se llaman skills. Cada una será un escenario de Make que hace una sola cosa, con una ficha en un catálogo que dice qué necesita y qué devuelve, y todas contestarán con el mismo formato. Las primeras son cotizar, calcular, enviar, recordar, buscar y consultar la cartera. Calcular ejecutará código escrito por el modelo, en el entorno aislado de Make, que es justo lo que la investigación propone generalizar.
 
 | Técnica | Qué hace | Encaje en Human_proxy |
 | --- | --- | --- |
-| **Código como acción** (CodeAct) | El agente actúa escribiendo código ejecutable en vez de llamadas JSON, y puede combinar varias herramientas en un solo paso. | Parcial. Borja ya lo hace para calcular. Extenderlo a todo exigiría un entorno de ejecución con acceso a las herramientas, que Make no da dentro de un módulo de código. |
+| **Código como acción** (CodeAct) | El agente actúa escribiendo código ejecutable en vez de llamadas JSON, y puede combinar varias herramientas en un solo paso. | Parcial. Está previsto para calcular. Extenderlo a todo exigiría un entorno de ejecución con acceso a las herramientas, que Make no da dentro de un módulo de código. |
 | **Model Context Protocol** (MCP) | Protocolo abierto para exponer herramientas y datos a cualquier cliente de IA. | Alto. Make tiene un servidor MCP que expone como herramientas los escenarios con programación bajo demanda y entradas y salidas definidas. Las habilidades de Borja se podrían usar desde otros clientes sin reescribirlas. Hoy se disparan por webhook y habría que adaptarlas. |
 
 ### Orquestación
