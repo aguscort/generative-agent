@@ -57,7 +57,7 @@ flowchart LR
 1. **Recordar.** Todo entra por un único escenario, (3) Recordar: tus mensajes, las respuestas de Borja, lo que le pides con lo que decidió y cómo acabó, y sus reflexiones. Cada recuerdo se guarda en Supabase con su importancia y su vector.
 2. **Recuperar.** Ante una pregunta, (5) Recuperar suma las tres medidas y devuelve los recuerdos con mejor puntuación. La cuenta la hace la base de datos, no el modelo.
 3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (4) Reflexionar se hace hasta tres preguntas sobre cómo lo ha hecho, busca los recuerdos que vienen al caso y guarda como mucho dos conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
-4. **Resumir.** (7) Resumen del agente describe, a partir de la memoria, cómo es Borja y qué sabe de ti.
+4. **Aprender a tratarte.** Con lo que Recuperar ha encontrado y lo último que habéis hablado, (7) Resumen del agente apunta qué le conviene a Borja para tratarte mejor, sin cambiar su carácter. Hace un solo cambio cada vez, como mucho cada 7 días.
 5. **Olvidar.** (6) Olvidar borra cada día las observaciones de más de 15 días que importan poco, ya se han reflejado y no sostienen ninguna conclusión. Lo que le has pedido no lo olvida nunca.
 
 **Referencia.** Park, J. S., O'Brien, J. C., Cai, C. J., Morris, M. R., Liang, P. y Bernstein, M. S. (2023). *Generative Agents: Interactive Simulacra of Human Behavior*. UIST '23. [arXiv:2304.03442](https://arxiv.org/abs/2304.03442). Apartados 4.1 (memoria y recuperación) y 4.2 (reflexión).
@@ -137,7 +137,7 @@ Esta sección sitúa Human_proxy, área por área, frente a las técnicas recien
 
 | Área | Qué hace Borja | Qué propone la investigación | Distancia |
 | --- | --- | --- | --- |
-| [Personalidad](#personalidad) | Una descripción fija y breve, y un resumen que se regenera a partir de la memoria | Un núcleo estable de atributos y la medición de la coherencia con jueces | Media: el núcleo fijo es solo prosa y no se mide la deriva |
+| [Personalidad](#personalidad) | Una descripción fija y breve, y aparte lo que ha aprendido sobre cómo tratar a su interlocutor | Un núcleo estable de atributos y la medición de la coherencia con jueces | Media: el núcleo fijo es solo prosa y no se mide la deriva |
 | [Memoria](#memoria) | Registro único de recuerdos, reflexión por umbral y olvido por regla fija | Memoria jerárquica, olvido según el uso, habilidades reutilizables y grafos | Media: la base es la misma; faltan el olvido según el uso y la reutilización de lo que ha funcionado |
 | [Planificación](#planificación) | Plan explícito antes de comprometerse, evaluación de cada paso y replanificación | Exploración de varias alternativas y planificadores formales | Baja en lo útil para este dominio |
 | [Herramientas](#herramientas) | Un escenario de Make por skill; el cálculo con código | Código como acción universal y protocolo MCP | Media: Make ya ofrece un servidor MCP |
@@ -146,7 +146,11 @@ Esta sección sitúa Human_proxy, área por área, frente a las técnicas recien
 
 ### Personalidad
 
-La identidad de Borja tiene dos partes. La fija es una descripción breve del personaje, escrita a mano y guardada en la Caché. La otra, como en Generative Agents, es un resumen que se reconstruye a partir de la memoria. El escenario Resumen del agente recupera los recuerdos sobre sus rasgos, su ocupación, su progreso y su interlocutor, y Gemini redacta cada uno de esos apartados en una o dos frases. El resultado se guarda en la Caché por agente y chat, y las dos entran en Clasificar, que decide cómo se atiende cada mensaje. La voz se la pone Enviar, que solo usa la descripción. Lo que sabe y opina cambia, por tanto, con la memoria; la descripción, no. Si no hay recuerdos sobre un apartado, ese apartado queda en «sin datos».
+La identidad de Borja tiene dos partes. La fija es una descripción breve del personaje, escrita a mano y guardada en la Caché. La otra es lo que ha aprendido sobre cómo tratar a su interlocutor en cada chat: cinco aprendizajes como máximo, que el escenario Resumen del agente actualiza a partir de los recuerdos y de la conversación.
+
+En Generative Agents, el resumen describe también los rasgos del agente, sacados de su memoria. Aquí se dejó de hacer porque favorecía la deriva: si Borja se comportaba mal unos días, el resumen lo apuntaba como si fuera su carácter. Ahora Gemini no recibe la descripción ni escribe sobre ella, y solo puede hacer un cambio cada vez en lo aprendido.
+
+La voz se la pone Enviar, que solo usa la descripción. Lo aprendido todavía no llega a la conversación: Recuperar ya lo devuelve, pero falta que el Loop lo use.
 
 Sobre la coherencia de la personalidad hay tres líneas de trabajo, y ninguna dice exactamente lo que se le suele atribuir.
 
@@ -203,6 +207,6 @@ Pasar a un marco en código acabaría con el gasto en créditos de Make y con la
 
 Hoy las pruebas son manuales. Se llama a los escenarios con casos preparados o se conversa con Borja por Telegram, y se revisa en el historial de Make qué ha hecho cada uno.
 
-En la investigación se usan baterías de pruebas automáticas. AgentBench mide cómo se desempeñan los modelos cuando actúan como agentes en varios entornos. PersonaMem mide otra cosa: si un modelo sigue la evolución del perfil y las preferencias de su usuario a lo largo del tiempo. No evalúa la personalidad del agente, pero sí lo que intenta capturar el apartado «interlocutor» del resumen de Borja.
+En la investigación se usan baterías de pruebas automáticas. AgentBench mide cómo se desempeñan los modelos cuando actúan como agentes en varios entornos. PersonaMem mide otra cosa: si un modelo sigue la evolución del perfil y las preferencias de su usuario a lo largo del tiempo. No evalúa la personalidad del agente, pero sí algo cercano a lo que Borja aprende sobre su interlocutor.
 
 Para Human_proxy bastaría un conjunto fijo de conversaciones de prueba, cada una con lo que se espera que ocurra: si Borja acepta o no el compromiso, qué acciones ejecuta y qué recuerdos guarda. Lanzarlas después de cada cambio sustituiría las pruebas sueltas por una comprobación repetible.

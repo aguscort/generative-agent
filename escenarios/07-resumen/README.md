@@ -3,13 +3,23 @@
 **Escenario:** `[Human_proxy]:[02-Memoria] (07/20) | Resumen del agente`
 **Blueprint:** [`07-resumen.blueprint.json`](07-resumen.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_RESUMEN__`).
-**Lo llama:** el Loop (módulo 61), en cada mensaje.
+**Lo llaman:** Recuperar (módulo 918), que le manda recuerdos, y el Loop (módulo 61), que no.
+
+> [!NOTE]
+> Esta versión es del 31 de diciembre de 2026 y todavía no se ha ejecutado. Quedan por adaptar los escenarios que usaban la anterior; están en [Pendiente](#pendiente).
 
 ## Función
 
-Devuelve una descripción breve del agente tal como lo ve su propia memoria en este chat: cómo es, a qué se dedica, cómo va su progreso y qué sabe de su interlocutor. Es el *agent summary description* de Park et al. (2023), y el Loop la pasa a Clasificar como contexto.
+Mantiene al día cómo debe tratar el agente a su interlocutor, sin que se aparte de su personaje. Para eso maneja dos textos separados, guardados en el mismo registro del almacén Caché, uno por agente y chat:
 
-Regenerar el resumen es caro: hace falta recuperar recuerdos y llamar a Gemini. Por eso se guarda en caché y solo se rehace cuando tiene más de 7 días o no existe.
+| Campo | Qué es |
+|---|---|
+| `descripcion` | El texto original del personaje. No cambia nunca: Resumen lo lee y lo devuelve tal cual. |
+| `cache` | Lo que el agente ha aprendido sobre cómo tratar a su interlocutor en este chat. Cinco aprendizajes como máximo. |
+
+Van separados para evitar la deriva del personaje. Gemini solo reescribe `cache`, y no recibe `descripcion`, así que no puede deformarla. Además, en cada actualización hace un solo cambio, de modo que un mal día no le da la vuelta a lo aprendido.
+
+Resumen no busca en la memoria. Los recuerdos se los manda [Recuperar](../05-recuperar), que es quien los ha encontrado.
 
 ## Entrada
 
@@ -17,171 +27,119 @@ Regenerar el resumen es caro: hace falta recuperar recuerdos y llamar a Gemini. 
 |---|---|
 | `agente` | Nombre del agente. |
 | `chat_id` | Chat. |
-| `modo` | `ON` para obtener el resumen. Cualquier otro valor, o ninguno, lo desactiva. |
+| `modo` | `ON` permite renovar `cache` cuando tiene 7 días o más. Cualquier otro valor, o ninguno, cuenta como `OFF`. |
+| `recuerdos` | Texto con los recuerdos y la conversación reciente. Si no llega, Resumen solo lee. |
+
+## Cuándo lee y cuándo escribe
+
+| `recuerdos` | `cache` guardada | `modo` | Qué hace |
+|---|---|---|---|
+| No llegan | Cualquiera | Cualquiera | Lee |
+| Llegan | Vacía | Cualquiera | Escribe |
+| Llegan | De hace menos de 7 días | Cualquiera | Lee |
+| Llegan | De hace 7 días o más | `OFF` | Lee |
+| Llegan | De hace 7 días o más | `ON` | Escribe |
+
+Leer es devolver lo guardado. Escribir es pedirle a Gemini que actualice `cache`, guardarla y devolverla.
 
 ## Respuesta
 
-200, en JSON, con el campo `estado`:
+200, en JSON, con los mismos cuatro campos en los dos casos:
 
-| `estado` | Cuándo | `resumen` |
-|---|---|---|
-| `OFF` | `modo` no es `ON`. | Vacío. |
-| `cache` | Hay un resumen guardado con menos de 7 días. | El guardado. |
-| `regenerado` | No había resumen o había caducado. | El nuevo. |
-
-En caso de fallo responde 500 con `{"error": "Resumen › <paso> (<servicio>)"}`.
-
-El resumen tiene esta forma:
-
+```json
+{
+  "agente": "Borja",
+  "chat_id": "…",
+  "descripcion": "Borja es un ejecutivo de una firma de hedge funds…",
+  "cache": "Cuando pide detalles, dárselos a la primera."
+}
 ```
-Resumen de <agente> según su memoria de esta conversación (actualizado a las HH:mm del DD/MM/AAAA):
-Rasgos esenciales: …
-Ocupación diaria actual: …
-Cómo se siente respecto a su progreso reciente: …
-Lo que sabe de su interlocutor y su relación con él: …
-```
+
+Si todavía no hay nada aprendido, `cache` llega vacía. En caso de fallo responde 500 con `{"error": "Resumen › <paso> (<servicio>)"}`.
 
 ## Flujo
 
 ```
 1 Webhook
-2 Router
-├─ Ruta 1: 3 Respuesta «OFF»  [Resumen desactivado (OFF)]
-└─ Ruta 2: 4 Almacén Caché: resumen guardado  [Resumen activado (ON)]
-           5 Router
-           ├─ Ruta 1: 6 Respuesta «cache»  [Caché vigente (< 7 días)]
-           └─ Ruta 2  [Sin caché o caducada]
-              10 HTTP → Recuperar
-              11 Gemini: redacción del resumen
-              16 Variable: resumen compuesto
-              19 Respuesta «regenerado»
-              18 Almacén Caché: guarda el resumen  [Hay algún dato que cachear]
+4 Almacén Caché: descripción original y lo aprendido
+5 Router
+├─ Ruta 1: 6 Respuesta con lo guardado  [Leer: no llegan recuerdos, o lo guardado sirve]
+└─ Ruta 2  [Escribir: llegan recuerdos y no hay nada guardado, o bien ON con 7 días o más]
+   11 Gemini: actualiza lo aprendido
+   18 Almacén Caché: guarda lo aprendido
+   19 Respuesta con lo actualizado
 ```
 
 ## Módulos
 
 ### 1. Webhook
 
-Recibe el agente, el chat y el modo.
+Recibe el agente, el chat, el modo y los recuerdos.
 
-### 2. Router de modo
+### 4. Lo guardado (almacén Caché, *Get a record*)
 
-| Ruta | Filtro | Condición |
+Lee el registro con clave `<agente>|<chat_id>`, del que salen `descripcion`, `cache` y la fecha de la última actualización, `actualizado`. Si el registro no existe no da error: los campos llegan vacíos.
+
+### 5. Router
+
+| Ruta | Filtro | Se cumple si |
 |---|---|---|
-| 1 | Resumen desactivado (OFF) | `upper(modo)` distinto de `ON`; si `modo` no llega, cuenta como `OFF`. |
-| 2 | Resumen activado (ON) | `upper(modo)` igual a `ON`. |
+| 1 | Leer: no llegan recuerdos, o lo guardado sirve | `recuerdos` está vacío; o hay `cache` y el modo no es `ON`; o hay `cache` y `actualizado` es de hace menos de 7 días. |
+| 2 | Escribir: llegan recuerdos y no hay nada guardado, o bien ON con 7 días o más | Llegan `recuerdos` y `cache` está vacía; o llegan `recuerdos`, hay `cache`, el modo es `ON` y `actualizado` es de hace 7 días o más. |
 
-### 3. Respuesta «OFF»
+Los dos filtros son contrarios, así que solo se recorre una ruta.
 
-`{"resumen": "", "estado": "OFF"}`
+### 6. Respuesta con lo guardado
 
-### 4. Resumen guardado (almacén Caché, *Get a record*)
+Devuelve `agente` y `chat_id`, que llegaron en la llamada, y `descripcion` y `cache`, del registro.
 
-Lee el registro con clave `<agente>|<chat_id>`. Sus campos son `agente`, `chat_id`, `resumen` y `actualizado`.
+### 11. Actualización de lo aprendido (Gemini 3.8 Flash, salida JSON)
 
-### 5. Router de caché
-
-| Ruta | Filtro | Condición |
-|---|---|---|
-| 1 | Caché vigente (< 7 días) | Hay `resumen` y `actualizado` es posterior a hace 7 días. |
-| 2 | Sin caché o caducada | No hay `resumen`, o `actualizado` es de hace 7 días o más. |
-
-### 6. Respuesta «cache»
-
-`{"resumen": "<guardado>", "estado": "cache"}`
-
-### 10. Recuperación (HTTP → Recuperar)
-
-Una sola llamada con cuatro consultas fijas y 15 recuerdos por consulta. Lleva `marcar: "no"`, para que rehacer el resumen no cuente como un uso de esos recuerdos:
-
-1. rasgos esenciales de la personalidad de `<agente>`;
-2. ocupación diaria actual de `<agente>`;
-3. cómo se siente `<agente>` respecto a su progreso reciente en la vida;
-4. lo que `<agente>` sabe de su interlocutor y la relación que mantiene con él.
-
-Son las tres consultas del resumen de Park et al., más una cuarta sobre el interlocutor. De la respuesta se usa el `texto` de cada bloque de `resultados`.
-
-### 11. Redacción (Gemini 3.8 Flash, salida JSON)
+Parte de lo que ya hay en `cache` y lo modifica con los recuerdos:
 
 ```
-<role>
-Eres el módulo de síntesis de identidad y perfil de {{agente}}. Tu objetivo es redactar un resumen actualizado de su personalidad, ocupación, progreso y relación con el interlocutor basándote exclusivamente en las afirmaciones de memoria recuperadas.
-</role>
+Lo que {{agente}} ya ha aprendido sobre cómo tratar a su interlocutor:
+{{cache, o "nada todavía"}}
 
-<instructions>
-Describe a {{agente}} en cuatro apartados obligatorios, evaluando únicamente la información aportada para cada uno:
+Recuerdos:
+{{recuerdos}}
 
-1. rasgos: rasgos esenciales de su personalidad.
-2. ocupacion: su ocupación diaria actual.
-3. progreso: cómo se siente respecto a su progreso reciente en la vida.
-4. interlocutor: qué sabe de su interlocutor y qué relación mantiene con él.
-
-Reglas estrictas de redacción:
-- Responde en una o dos frases por apartado.
-- Escribe en tercera persona y en texto plano estricto (sin negritas, cursivas ni sintaxis Markdown).
-- Queda prohibido inventar o deducir información que no esté respaldada explícitamente por las afirmaciones.
-- Si un apartado no contiene afirmaciones o estas son insuficientes, responde en ese apartado ÚNICAMENTE con el texto literal: sin datos
-</instructions>
-
-<context>
-<seccion_rasgos>
-Afirmaciones sobre personalidad:
-{{texto de la consulta 1}}
-</seccion_rasgos>
-
-<seccion_ocupacion>
-Afirmaciones sobre ocupación diaria actual:
-{{texto de la consulta 2}}
-</seccion_ocupacion>
-
-<seccion_progreso>
-Afirmaciones sobre progreso reciente:
-{{texto de la consulta 3}}
-</seccion_progreso>
-
-<seccion_interlocutor>
-Afirmaciones sobre el interlocutor y la relación:
-{{texto de la consulta 4}}
-</seccion_interlocutor>
-</context>
+Extrae de estos recuerdos el aprendizaje que más ayude a {{agente}} a mejorar el trato, la relación o la conversación con su interlocutor, sin cambiar su carácter. Con él, haz un solo cambio en lo que ya ha aprendido: añade uno, corrige uno o sustituye uno. Copia los demás palabra por palabra. Cinco como máximo. Si los recuerdos no enseñan nada nuevo, copia todo como está.
 ```
 
-El módulo tiene fijado un esquema de respuesta JSON con los campos `rasgos`, `ocupacion`, `progreso` e `interlocutor`, todos de texto y obligatorios.
+El módulo tiene fijado un esquema de respuesta JSON con un solo campo, `cache`, de texto y obligatorio.
 
-### 16. Resumen compuesto (*Set multiple variables*)
+### 18. Guardado (almacén Caché, *Add/replace a record*)
 
-Monta el texto final a partir de los cuatro campos, con la fecha y la hora de Madrid.
+Escribe el registro `<agente>|<chat_id>` con el texto nuevo en `cache` y la fecha actual en `actualizado`. Los campos `descripcion` y `resumen` se guardan como estaban, porque este módulo sustituye el registro entero.
 
-### 19. Respuesta «regenerado»
+### 19. Respuesta con lo actualizado
 
-`{"resumen": "<nuevo>", "estado": "regenerado"}`. Se responde antes de guardar en caché para no retrasar al Loop.
-
-### 18. Guardado en caché (almacén Caché, *Add/replace a record*)
-
-**Filtro: «Hay algún dato que cachear».** Pasa si al menos uno de los cuatro apartados no contiene «sin datos».
-
-Sobrescribe el registro `<agente>|<chat_id>` con el resumen y la fecha actual. Si los cuatro apartados están vacíos, no se guarda nada, y el resumen se volverá a intentar en el siguiente mensaje.
+Los mismos cuatro campos que el módulo 6, con la `cache` recién escrita. Responde después de guardar, así que lo que devuelve ya está en el almacén.
 
 ## Gestión de errores
 
 | Módulo | Manejador | Cuerpo |
 |---|---|---|
 | 4 | 101 → 102 | `Resumen › lectura del resumen guardado (almacén Caché)` |
-| 10 | 103 → 104 | `Resumen › recuperación de recuerdos (Recuperar)` |
 | 11 | 105 → 106 | `Resumen › redacción del resumen (Gemini)` |
-| 16 | 115 → 116 | `Resumen › composición del resumen (variables)` |
-| 18 | 121 | Solo Commit (ya se ha respondido). |
-| 3, 6, 19 | 122, 123, 124 | Solo Commit, porque la que falla es la propia respuesta. |
+| 18 | 128 → 129 | `Resumen › guardado del texto (almacén Caché)` |
+| 6, 19 | 123, 124 | Solo Commit, porque la que falla es la propia respuesta. |
 
-En todos los casos con cuerpo, el manejador responde 500 y hace Commit.
+En todos los casos con cuerpo, el manejador responde 500 y hace Commit, que termina la ejecución sin marcarla como fallida.
+
+## Pendiente
+
+- **Loop.** El módulo 61 llama a Resumen sin recuerdos y usa el campo `resumen` de la respuesta, que ya no existe. Hasta que se cambie, Clasificar trabaja sin esa información.
+- **Despertador, Noticias y Actuar.** Leen el campo `resumen` del registro del chat. El campo se conserva con su último contenido, pero ya no se actualiza. En un chat nuevo no existe, y Despertador y Noticias no lo encontrarían.
+- **Chats nuevos.** Nadie copia todavía `descripcion` en el registro de un chat que empieza. Hay que ponerla a mano.
 
 ## Configuración al importar
 
 | Marcador | Qué poner |
 |---|---|
-| `__HOOK_RESUMEN__` | Un webhook nuevo. Su URL es `__WEBHOOK_RESUMEN__` en el Loop. |
-| `__ALMACEN_CACHE__` | El almacén Caché (módulos 4 y 18), con los campos `agente`, `chat_id`, `resumen` y `actualizado`. |
-| `__CONEXION_API_KEY_MAKE__`, `__WEBHOOK_RECUPERAR__` | La conexión de API key y la URL de Recuperar (módulo 10). |
+| `__HOOK_RESUMEN__` | Un webhook nuevo. Su URL es `__WEBHOOK_RESUMEN__` en Recuperar y en el Loop. |
+| `__ALMACEN_CACHE__` | El almacén Caché (módulos 4 y 18), con los campos de la tabla de abajo. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 11). |
 
 Después de importar hay que fijar la programación en *Immediately*.
@@ -192,6 +150,8 @@ Este almacén lo comparten varios escenarios. Cada uno usa su propio prefijo de 
 
 | Clave | Contenido | Escribe | Lee |
 |---|---|---|---|
-| `perfil\|<agente>` | Perfil del agente (`resumen`) | — (se crea a mano) | Loop, Enviar |
-| `<agente>\|<chat_id>` | Resumen del agente en el chat (`resumen`, `actualizado`) | Resumen | Resumen, Despertador, Noticias |
+| `perfil\|<agente>` | Texto original del personaje (`resumen`) | — (se crea a mano) | Loop, Enviar |
+| `<agente>\|<chat_id>` | El texto original (`descripcion`), lo aprendido (`cache`), su fecha (`actualizado`) y el resumen anterior (`resumen`) | Resumen. `descripcion` se pone a mano | Resumen. El campo `resumen`, también Despertador, Noticias y Actuar |
 | `ventana\|<agente>\|<chat_id>` | Los 12 últimos mensajes del chat, del usuario y del agente (`ventana`) | Recuperar, Enviar | Recuperar, Enviar |
+
+El texto original está en dos sitios: en `perfil|<agente>` y en `descripcion`. Si se cambia, hay que cambiarlo en los dos.
