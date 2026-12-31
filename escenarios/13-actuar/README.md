@@ -4,6 +4,9 @@
 **Blueprint:** [`13-actuar.blueprint.json`](13-actuar.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_ACTUAR__`).
 
+> [!WARNING]
+> El blueprint publicado es anterior a esta ficha. Cambian los módulos 1142 y 1151: leen el encargo del campo `contenido`, que ya no existe, en vez de sacarlo de la `linea`.
+
 ## Función
 
 Hace lo que el agente ha prometido. En cada vuelta hace una sola cosa: mirar la condición, hacer un plan o dar un paso. Después llama a Observar, que comprueba el resultado, o se llama a sí mismo para seguir.
@@ -17,7 +20,9 @@ Recibe la clave del compromiso, de Cumplir, de Observar, de Refinar o de sí mis
 El objetivo, los criterios, los límites y las skills se explican en la [sección 4 de ARQUITECTURA.md](../../docs/ARQUITECTURA.md#41-las-cinco-piezas).
 
 > [!IMPORTANT]
-> Necesita las tablas `skills`, `planes` y `carencias` de Supabase y sus funciones, que se crean con el último bloque de SQL de [base-de-datos.md](../../docs/base-de-datos.md#7-implementación). El catálogo de skills está vacío: hoy Actuar solo sabe reconocer lo que le falta.
+> Necesita las tablas `skills`, `planes` y `carencias` de Supabase y sus funciones, que se crean con el último bloque de SQL de [base-de-datos.md](../../docs/base-de-datos.md#7-implementación). En el catálogo solo hay una skill, `enviar`.
+>
+> Actuar es anterior al plan de [Comprometer](../08-comprometer): todavía hace el suyo cuando llega la hora, con criterios propios, y no mira el que ya trae el compromiso. Adaptarlo es el paso siguiente.
 
 ## Flujo
 
@@ -55,7 +60,7 @@ El objetivo, los criterios, los límites y las skills se explican en la [secció
 
 ### 2, 3 y 1143. Lo que hace falta saber
 
-Lee el compromiso por su clave, el resumen de lo que el agente sabe en ese chat y, con una sola llamada a la función `ejecucion_leer`, el último plan, los anteriores, las skills y las carencias. Si el compromiso ya no existe, termina.
+Lee el compromiso por su clave, y de él el encargo, que saca de la `linea`; el resumen de lo que el agente sabe en ese chat; y, con una sola llamada a la función `ejecucion_leer`, el último plan, los anteriores, las skills y las carencias. Si el compromiso ya no existe, termina.
 
 ### 1142. Qué toca (código)
 
@@ -97,6 +102,8 @@ Si hay plan, se llama a sí mismo para dar el primer paso. Si no, llama a Observ
 El paso se guarda `en_marcha` antes de llamar a la skill, y su resultado, después. La llamada es igual para todas las skills: la dirección sale del catálogo y la respuesta tiene siempre la misma forma. Si la skill no contesta, el módulo 1170 deja seguir sin respuesta, y el 1155 lo apunta como fallo, si la skill solo lee, o como `sin_confirmar`, si escribe.
 
 ### 1146 a 1158. La condición
+
+Esta ruta solo se toma si la condición llega escrita como una comparación que el código pueda hacer: skill, dato, operador y valor. Hoy Comprometer la guarda en texto, así que los compromisos con condición van por la ruta 1 y Actuar los da por imposibles: «La condición «…» no se puede comparar con ningún dato». Lo normal es que no llegue ninguno, porque mirar una condición pide herramientas que el agente todavía no tiene y Comprometer los rechaza antes.
 
 Pide el dato a la skill y lo compara sin Gemini. Si no se da, el compromiso vuelve a `pendiente`, para mirarla dos horas después dentro del horario de trabajo, sin gastar acciones ni intentos. Si se da, guarda el dato que lo prueba y sigue.
 

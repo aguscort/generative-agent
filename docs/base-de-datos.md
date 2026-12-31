@@ -8,9 +8,9 @@ Este documento describe el diseño, las razones de cada decisión y cómo está 
 
 ## 1. Qué guarda
 
-Guarda el *memory stream* de Park *et al.* (2023): una lista de recuerdos en lenguaje natural, cada uno con su fecha, su importancia y su vector. En la misma tabla conviven lo que se dice en cada chat, lo que el agente aprende, sus reflexiones y los registros de error de los escenarios.
+Guarda el *memory stream* de Park *et al.* (2023): una lista de recuerdos en lenguaje natural, cada uno con su fecha, su importancia y su vector. En la misma tabla conviven lo que se dice en cada chat, lo que se le pide al agente y cómo acaba, sus reflexiones y los registros de error de los escenarios.
 
-No guarda los compromisos, la caché del resumen ni la ventana de mensajes. Están en los almacenes de datos de Make.
+No guarda los compromisos vigentes, la caché del resumen ni la ventana de mensajes. Están en los almacenes de datos de Make. Lo que sí guarda es el recuerdo de cada petición, con lo que se decidió.
 
 ```mermaid
 erDiagram
@@ -52,9 +52,19 @@ erDiagram
 | `ultimo_acceso` | timestamptz | sí | ahora | Última vez que Recuperar la devolvió. De aquí sale la recencia |
 | `plan_ubicacion`, `plan_inicio`, `plan_duracion_min` | text, timestamptz, integer | no | | Datos de un plan. Hoy no las escribe ningún escenario; conservan lo que tenían 174 recuerdos |
 
-**Tipos de recuerdo.** Los escenarios publicados escriben dos: `observacion` (lo que pasa en un chat, y los errores) y `reflexion` (las conclusiones del agente). La ejecución, que está en construcción, escribe un tercero, `conocimiento` (lo que averigua). En los datos hay además recuerdos antiguos de tipo `plan`, `evento` y `compromiso`.
+**Tipos de recuerdo.** Los escenarios escriben tres:
 
-**Recuerdos sin importancia ni vector.** Son los que no pasan por Escribir: los registros de error que un escenario guarda directamente y la nota que deja Olvidar. Compiten en la búsqueda con importancia y relevancia cero, y Olvidar nunca los borra.
+| `tipo` | Qué es | Quién lo escribe |
+|---|---|---|
+| `observacion` | Lo que se dice en un chat, los errores y la nota de Olvidar | El Loop, Olvidar y todos los que apuntan errores |
+| `compromiso` | Una petición, con lo que se decidió y cómo se pensaba hacer; o cómo acabó un compromiso | Comprometer y Cumplir |
+| `reflexion` | Las conclusiones del agente | Reflexionar |
+
+En los datos hay además recuerdos de versiones anteriores, de tipo `conocimiento`, `plan` y `evento`.
+
+Los de tipo `compromiso` se tratan casi como una observación: cuentan para el límite de mensajes de Telegram, si son del usuario, y pasan por la reflexión. La diferencia es que Olvidar no los borra, para que el agente pueda decir siempre qué se le ha pedido. A cambio, se acumulan.
+
+**Recuerdos sin importancia ni vector.** Son los que no pasan por Escribir: los registros de error que un escenario guarda directamente, la nota que deja Olvidar y los recuerdos de un compromiso que Comprometer o Cumplir guardan por su cuenta cuando Escribir falla. Compiten en la búsqueda con importancia y relevancia cero, y Olvidar nunca los borra.
 
 ## 3. Decisiones de diseño
 
@@ -148,19 +158,22 @@ Make se conecta con el módulo oficial de Supabase. Para escribir una fila nueva
 
 | Escenario | Módulo | Llamada |
 |---|---|---|
-| Telegram | 981 | `GET /rest/v1/memory_stream`: mensajes del usuario en los últimos 10 minutos, 10 como máximo |
+| Telegram | 981 | `GET /rest/v1/memory_stream`: mensajes y peticiones del usuario en los últimos 10 minutos, 10 como máximo |
 | Escribir | 912 | *Create a Row* con el recuerdo, su importancia y su vector |
 | Recuperar | 917 | `POST /rest/v1/rpc/recuperar` |
-| Reflexionar | 972 | `GET /rest/v1/memory_stream`: observaciones del chat sin reflejar, 500 como máximo |
+| Reflexionar | 972 | `GET /rest/v1/memory_stream`: observaciones y recuerdos de compromisos del chat sin reflejar, 500 como máximo |
 | Reflexionar | 973 | `PATCH /rest/v1/memory_stream?id=eq.<id>`: evidencias de la conclusión |
 | Reflexionar | 974, 975 | `POST /rest/v1/rpc/marcar_reflejadas` |
 | Olvidar | 1007 | `POST /rest/v1/rpc/olvidar` |
 | Despertador | 1120 | `GET /rest/v1/memory_stream`: chats con observaciones sin reflejar |
-| Clasificar | 956 y 957 | `POST /rest/v1/rpc/catalogo_leer` y `carencias_de_mensaje` |
-| Comprometer | 1067 y 1075 | `POST /rest/v1/rpc/ejecucion_leer` y `carencias_apuntar` |
+| Clasificar | 956 | `GET /rest/v1/memory_stream`: peticiones anteriores del chat, con lo que se decidió, y mensajes del usuario; 40 como máximo |
+| Comprometer | 1081 | `POST /rest/v1/rpc/catalogo_leer` |
+| Comprometer | 1101 | *Create a Row* con el recuerdo de la petición, si falla Escribir |
+| Cumplir | 1221, 1222 y 1239 | *Create a Row* con el recuerdo de cómo acabó un compromiso, si falla Escribir |
 | Actuar, Observar y Refinar | 1143, 1019 y 1017 | `POST /rest/v1/rpc/ejecucion_leer` |
 | Actuar, Observar y Refinar | 1145, 1147, 1150 y 1154; 1021; 1018 y 1019 | `POST /rest/v1/rpc/plan_guardar` |
-| Despertador, Noticias, Cumplir | 1118 y 1119, 1113 y 1114, 1205, 1221 y 1222 | *Create a Row* con un registro de error |
+| Despertador, Noticias, Cumplir | 1118 y 1119; 1113 y 1114; 1205 | *Create a Row* con un registro de error |
+| Actuar, Observar y Refinar | 1141, 1017 y 1015 | *Create a Row* con un registro de error |
 
 El cuerpo de la llamada a `recuperar`:
 
@@ -177,7 +190,7 @@ El cuerpo de la llamada a `recuperar`:
 - **En `map`, el nombre del campo va entre comillas:** `map(972.body; "importancia")`.
 - **Las fechas de los filtros van en UTC y con la Z al final:** `formatDate(addMinutes(now; -10); "YYYY-MM-DDTHH:mm:ss[Z]"; "UTC")`.
 - **Una lectura devuelve una sola lista en `body`,** vacía si no hay nada. No hace falta agregador: basta `length(972.body)`.
-- **Los recuerdos nuevos se guardan a través de Escribir.** Es quien pone la importancia y el vector. *Create a Row* directo queda para los registros de error.
+- **Los recuerdos nuevos se guardan a través de Escribir.** Es quien pone la importancia y el vector. *Create a Row* directo queda para los registros de error y para cuando Escribir falla.
 
 ## 7. Implementación
 
@@ -382,7 +395,9 @@ grant execute on function public.olvidar(text, timestamptz) to service_role;
 <details>
 <summary><b>Tablas y funciones de la ejecución</b></summary>
 
-Reúne el resultado de las migraciones de la ejecución. Se ha ensayado entero en un esquema aparte y coincide con lo aplicado, salvo dos columnas de `skills`, `creado` y `actualizado`, que ya no se usan y aquí no se crean.
+Reúne el resultado de las migraciones de la ejecución. Se ha ensayado entero en un esquema aparte y coincide con lo aplicado, salvo dos columnas de `skills`, `creado` y `actualizado`, que ya no se usan y aquí no se crean. Los comentarios del SQL dicen quién usa hoy cada función.
+
+La tabla `skills` se crea vacía. La fila de la única skill que hay, `enviar`, está en [su ficha](../escenarios/17-enviar#configuración-al-importar), porque lleva la URL de su webhook, que es distinta en cada instalación.
 
 ```sql
 -- Lo que el agente sabe hacer: una fila por skill
@@ -431,7 +446,7 @@ alter table public.carencias enable row level security;
 revoke all on public.skills, public.planes, public.carencias from anon, authenticated;
 grant all on public.skills, public.planes, public.carencias to service_role;
 
--- Comprometer, Actuar, Observar y Refinar: el último plan, los anteriores, las skills y las carencias, de una vez
+-- Actuar, Observar y Refinar: el último plan, los anteriores, las skills y las carencias, de una vez
 create or replace function public.ejecucion_leer(p_compromiso text)
 returns jsonb language sql stable set search_path to '' as $$
   select jsonb_build_object(
@@ -445,7 +460,7 @@ returns jsonb language sql stable set search_path to '' as $$
   );
 $$;
 
--- Clasificar: las skills y las carencias, escritas para el prompt
+-- Comprometer: las skills y las carencias, escritas para el prompt
 create or replace function public.catalogo_leer()
 returns jsonb language sql stable set search_path to '' as $$
   with fichas as (
@@ -462,7 +477,7 @@ returns jsonb language sql stable set search_path to '' as $$
   );
 $$;
 
--- Comprometer: apunta lo que ha faltado. Un mismo compromiso no cuenta dos veces; un encargo rechazado cuenta siempre
+-- La usan las dos funciones siguientes: apunta lo que ha faltado. Un mismo compromiso no cuenta dos veces; un encargo rechazado cuenta siempre
 create or replace function public.carencias_apuntar(p_faltan jsonb, p_encargo text, p_compromiso text default null)
 returns integer language plpgsql set search_path to '' as $$
 declare
@@ -482,7 +497,7 @@ begin
 end;
 $$;
 
--- Clasificar: apunta lo que faltaba para un encargo que ha contestado que no sabe hacer
+-- Ya no la llama ningún escenario. Apuntaba lo que faltaba para un encargo que Clasificar decía no saber hacer
 create or replace function public.carencias_de_mensaje(p_clasificacion jsonb, p_encargo text)
 returns integer language sql set search_path to '' as $$
   select public.carencias_apuntar(coalesce(jsonb_agg(jsonb_build_object('dato', n.dato, 'para_que', n.para_que)), '[]'::jsonb), p_encargo)
@@ -560,7 +575,11 @@ from memory_stream group by 1, 2, 3 order by 1, 2, 3;
 
 -- Importancia pendiente de reflejar en cada chat (Reflexionar actúa a partir de 30)
 select agente, chat_id, count(*) as observaciones, sum(importancia) as importancia
-from memory_stream where tipo = 'observacion' and not reflejada group by 1, 2 order by 4 desc nulls last;
+from memory_stream where tipo in ('observacion', 'compromiso') and not reflejada group by 1, 2 order by 4 desc nulls last;
+
+-- Qué se le ha pedido al agente, qué decidió y cómo acabó
+select creado, agente, chat_id, memoria
+from memory_stream where tipo = 'compromiso' order by creado desc;
 
 -- Errores registrados en los últimos 7 días
 select creado, agente, chat_id, memoria
@@ -582,6 +601,7 @@ where agente = 'Borja' and tipo = 'observacion' and reflejada and importancia < 
 ## 10. Límites conocidos
 
 - **Los registros de error entran en la búsqueda.** Los que llevan agente ocupan sitio entre los 300 recuerdos recientes. Si se guardaron a través de Escribir, tienen importancia y vector, y compiten como cualquier otro recuerdo.
+- **Los recuerdos de compromisos no se olvidan.** Es a propósito, pero crecen sin límite: uno por petición y otro por final.
 - **Lo que está en `GLOBAL` no se olvida.** Reflexionar trabaja por chat, así que esas observaciones nunca quedan marcadas como reflejadas.
 - **Nada impide borrar a mano un recuerdo citado.** La protección está en `olvidar`, no en la tabla.
 - **Un chat con más de 500 observaciones pendientes** se refleja en varias veces, empezando por las más recientes.

@@ -44,7 +44,7 @@ def familia(tipo):
     if app.startswith("gemini"): return "gemini"
     if app == "datastore": return "almacen"
     if app == "builtin": return "flujo"
-    if app == "util": return "util" if accion == "SetVariables" else "flujo"
+    if app == "util": return "util" if accion in ("SetVariables", "GetVariables") else "flujo"
     if app == "code": return "codigo"
     return "util"
 
@@ -58,7 +58,7 @@ def etiqueta(m):
         "gateway:CustomWebHook": "Webhook", "gateway:WebhookRespond": "Respuesta",
         "builtin:BasicRouter": "Router", "builtin:BasicFeeder": "Iterador", "builtin:BasicAggregator": "Agregador",
         "builtin:Commit": "Commit", "util:TextAggregator": "Agregador", "util:FunctionAggregator2": "Agregador",
-        "util:SetVariables": "Variables", "code:ExecuteCode": "Código", "json:ParseJSON": "JSON",
+        "util:SetVariables": "Variables", "util:GetVariables": "Variables", "code:ExecuteCode": "Código", "json:ParseJSON": "JSON",
         "gemini-ai:generateEmbeddings": "Embedding",
     }.get(tipo, {"telegram": "Telegram", "supabase": "Supabase", "datastore": "Almacén", "gemini-ai": "Gemini", "rss": "RSS"}.get(app, app))
 
@@ -66,6 +66,16 @@ def etiqueta(m):
 def webhook_de(m):
     t = re.search(r"__(?:WEBHOOK|ID_ESCENARIO)_([A-Z0-9_]+)__", json.dumps(m.get("mapper", {}), ensure_ascii=False))
     return t.group(1).replace("_", " ").title() if t else None
+
+
+def llamadas(flujo):
+    """A qué escenarios llama este, sin contar los avisos de error que los manejadores guardan con Escribir."""
+    destinos = set()
+    for m in flujo:
+        destinos |= set(re.findall(r"__(?:WEBHOOK|ID_ESCENARIO)_([A-Z0-9_]+)__", json.dumps(m.get("mapper") or {}, ensure_ascii=False)))
+        for r in m.get("routes") or []:
+            destinos |= llamadas(r.get("flow") or [])
+    return destinos
 
 
 def color_texto(fondo):
@@ -102,7 +112,7 @@ def leer(raiz):
                 cuando = f"Lo lanza el {disparo}"
         escenarios.append(dict(carpeta=carpeta.name, cuando=cuando, num=num.strip(), nombre=re.sub(r"\s*\(.*\)$", "", nombre).strip(),
                                grupo=grupo, bp=bp, hook=hook.group(1) if hook else None, disparo=disparo,
-                               llama=sorted(set(re.findall(r"__(?:WEBHOOK|ID_ESCENARIO)_([A-Z0-9_]+)__", crudo)))))
+                               llama=sorted(llamadas(bp["flow"]))))
     return escenarios
 
 
@@ -197,7 +207,7 @@ def svg_escenario(e):
     items = [(FAMILIAS[f_][0], "punto", FAMILIAS[f_][1]) for f_ in usadas]
     if any(fl for _, _, fl in enlaces): items.append(("filtro", "rombo", "#F5A524"))
     if any(m.get("onerror") for _, _, m in pos.values()): items.append(("con manejador de errores", "error", ACENTO))
-    lx, ly, col_w = M + 18, yb + 24, 176
+    lx, ly, col_w = M + 18, yb + 24, 176 if len(items) <= 9 else 146
     for i, (txt, forma, colr) in enumerate(items):
         cx, cy = lx + (i // 3) * col_w, ly + (i % 3) * 24
         if forma == "punto": out.append(f'<circle cx="{cx + 6}" cy="{cy}" r="6" fill="{colr}"/>')
@@ -310,10 +320,11 @@ def svg_mapa(escenarios):
             mejor_o, mejor_v = o, v
     orden = mejor_o
 
-    W, H, M = 1600, 1000, 36
+    bw, bh, hueco, fic, M = 214, 66, 34, 14, 36
+    W = max(1600, M + 370 + (len(orden) - 1) * (bw + 70) + M + 150)
+    H = max(1000, 300 + max(sum(fic if k.startswith("·") else bh for k in ks) + hueco * (len(ks) - 1) for ks in orden.values()))
     x0, x1, y0, y1 = M + 370, W - M - 150, M + 140, H - M - 60
     dx = (x1 - x0) / max(1, len(orden) - 1)
-    bw, bh, hueco, fic = 214, 66, 34, 14
     pos = {}
     for c, ks in orden.items():
         alto = sum(fic if k.startswith("·") else bh for k in ks) + hueco * (len(ks) - 1)
@@ -327,7 +338,7 @@ def svg_mapa(escenarios):
            f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>',
            f'<rect x="{M}" y="{M}" width="{W - 2 * M}" height="{H - 2 * M}" fill="none" stroke="{TINTA}" stroke-width="1.4"/>',
            f'<text x="{M + 34}" y="{M + 58}" font-size="30" font-weight="700" fill="{TINTA}">Quién llama a quién</text>',
-           f'<text x="{M + 34}" y="{M + 86}" font-size="15" fill="{GRIS}">Cada flecha es una llamada de un escenario a otro, sacada de los blueprints.</text>',
+           f'<text x="{M + 34}" y="{M + 86}" font-size="15" fill="{GRIS}">Cada flecha es una llamada de un escenario a otro, sacada de los blueprints. No se dibujan las que solo apuntan un error con Escribir.</text>',
            nota,
            '<defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
            f'<path d="M0,0 L10,5 L0,10 z" fill="{TINTA}"/></marker></defs>']
@@ -347,8 +358,12 @@ def svg_mapa(escenarios):
         out.append(f'<path d="{d}" fill="none" stroke="{GRIS if externo else TINTA}" stroke-width="1.6" {estilo}'
                    f'stroke-opacity="0.8" marker-end="url(#f)"/>')
     for k, n in nodos.items():
-        if n["externo"] or n["disparo"] == "Webhook" or any(b == k for _, b in aristas): continue
+        if n["externo"] or n["disparo"] == "Webhook": continue
         x, y = pos[k]
+        if any(b == k for _, b in aristas):
+            if n["disparo"] == "Programado" and n.get("cuando"):  # además de que lo llamen, tiene su propio horario
+                out.append(f'<text x="{x}" y="{y - bh / 2 - 12}" font-size="14" fill="{GRIS}" text-anchor="middle">también, {escape(n["cuando"][0].lower() + n["cuando"][1:])}</text>')
+            continue
         texto = "Usuario de Telegram" if n["disparo"] == "Telegram" else (n.get("cuando") or "Programado")
         out.append(f'<path d="M{x - bw / 2 - 74},{y} L{x - bw / 2 - 6},{y}" stroke="{TINTA}" stroke-width="1.6" marker-end="url(#f)"/>')
         out.append(f'<text x="{x - bw / 2 - 84}" y="{y + 5}" font-size="14" fill="{GRIS}" text-anchor="end">{texto}</text>')

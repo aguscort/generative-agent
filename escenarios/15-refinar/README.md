@@ -50,7 +50,7 @@ Mira estas situaciones por orden y se queda con la primera que se dé:
 
 ### 1019 y 1025. Cierre
 
-Guarda el plan como `fallido`, con su motivo, y devuelve el compromiso a `pendiente` con el momento actual, 3 en `intentos` y la razón en `motivo`. [Cumplir](../10-cumplir) lo borra en la vuelta siguiente, guarda la razón en la memoria y, si era una promesa, pide el aviso al usuario.
+Guarda el plan como `fallido`, con su motivo, y devuelve el compromiso a `pendiente` con el momento actual, 3 en `intentos` y la razón en `motivo`. [Cumplir](../10-cumplir) lo borra en la vuelta siguiente, guarda la razón en la memoria y, si era una promesa, se lo dice al usuario.
 
 Refinar no escribe nada en la memoria sobre el fallo: lo hace solo Cumplir, para que no quede dos veces.
 

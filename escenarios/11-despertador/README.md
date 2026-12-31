@@ -4,6 +4,9 @@
 **Blueprint:** [`11-despertador.blueprint.json`](11-despertador.blueprint.json)
 **Disparador:** programado. Cada día a las 5:00.
 
+> [!NOTE]
+> El blueprint publicado es anterior a esta ficha. Cambia el módulo 1120: en la consulta, `tipo` es `eq.observacion`.
+
 ## Función
 
 Lanza cada mañana las tareas diarias del agente, sin hacer él ningún trabajo de lógica. Busca en la Caché los chats que tienen resumen, saca de ellos la lista de agentes y hace tres llamadas:
@@ -64,13 +67,13 @@ Recorren los agentes de la lista sin repetir: `deduplicate(split(2.text; newline
 GET /rest/v1/memory_stream
     select=chat_id
     agente=eq.<agente>
-    tipo=eq.observacion
+    tipo=in.(observacion,compromiso)
     reflejada=is.false
     chat_id=neq.GLOBAL
     limit=1000
 ```
 
-Devuelve en `body` una lista con el chat de cada observación.
+Devuelve en `body` una lista con el chat de cada observación. Los recuerdos de tipo `compromiso` cuentan igual que las observaciones, porque Reflexionar también los lee.
 
 ### 9. Iterador de chats
 

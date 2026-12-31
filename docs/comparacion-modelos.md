@@ -2,6 +2,9 @@
 
 Prueba hecha el 30 de diciembre de 2026 con los prompts que el bot usaba ese día. Los datos personales de los mensajes se han quitado o cambiado, también en las respuestas de los modelos.
 
+> [!NOTE]
+> El 31 de diciembre de 2026 cambió el prompt de Clasificar, que ya no escribe lo que dice Borja, y varios pasos empezaron a usar Gemini con el razonamiento limitado. Esa configuración no está medida aquí: los tiempos, los costes y los aciertos de este documento son los de la versión anterior.
+
 ## Lo esencial
 
 Gemini es el que mejor trabaja y el que más hace esperar. Acertó todos los casos, pero necesita entre dos y tres veces más tiempo que Haiku y Luna, y cuesta entre 15 y 30 veces más.

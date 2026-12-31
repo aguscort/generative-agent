@@ -3,20 +3,28 @@
 **Escenario:** `[Human_proxy]:[03-Planning] (10/20) | Cumplir`
 **Blueprint:** [`10-cumplir.blueprint.json`](10-cumplir.blueprint.json)
 **Disparador:** programado. Cada 30 minutos: laborables de 8:00 a 22:30 y fines de semana de 8:00 a 20:30.
+**También lo lanza:** [Comprometer](../08-comprometer), cuando acepta algo para ahora mismo.
+
+> [!WARNING]
+> El blueprint publicado es anterior a esta ficha, que describe el escenario como está hoy en Make. Al anterior le faltan las rutas 4 y 5, y pide los avisos a Comprometer en vez de mandarlos con Enviar.
 
 ## Función
 
-Es la segunda fase del ciclo de AGENT0 (Shoham, 1993): recorre los compromisos cuyo momento ha llegado y gestiona su ciclo de vida. Cumplir no ejecuta ninguna acción: las ejecuta Actuar. Cumplir decide qué hacer con cada compromiso que ha llegado a su hora:
+Es el puente entre la planificación y la ejecución, y el segundo bucle del agente: el Loop atiende lo que le dicen y Cumplir, lo que ha prometido. En cada vuelta recorre los compromisos cuyo momento ha llegado y hace con cada uno lo que le toca:
 
 | Situación | Qué hace Cumplir |
 |---|---|
-| Ha pasado su fecha de fin | Lo borra, deja en la memoria que no se cumplió y, si era una promesa a un chat, pide a Comprometer el compromiso de avisar de que ha caducado. |
-| Lleva tres intentos sin completarse, o Refinar lo ha devuelto porque no tiene arreglo | Lo borra, deja en la memoria por qué falló y, si era una promesa a un chat, pide a Comprometer el compromiso de avisar de que no se ha podido cumplir. |
-| Está vigente y con menos de tres intentos | Lo reserva media hora, le suma un intento y lo envía a Actuar. |
+| Está vigente y con menos de tres intentos | Lo reserva media hora, le suma un intento y le pasa su clave a Actuar. |
+| Está cumplido | Lo borra y guarda en la memoria qué se pidió, cuándo y cómo lo ha hecho. |
+| Ha pasado su fecha de fin | Lo borra, deja en la memoria que no se cumplió y, si era una promesa al usuario, se lo dice. |
+| Lleva tres intentos sin completarse, o Refinar lo ha devuelto porque no tiene arreglo | Lo borra, deja en la memoria por qué falló y, si era una promesa al usuario, se lo dice. |
+| Se repite, y esta vez ya ha acabado, bien o mal | Además de lo anterior, apunta la vez siguiente. |
 
-Reservarlo significa pasarlo a `en_curso` y aplazar su momento media hora. Quien lo ejecuta tiene que borrarlo del almacén cuando se cumpla. Si no se borra, vuelve a salir en una vuelta posterior, con un intento más.
+Cumplir no planifica, no ejecuta, no decide y no crea compromisos nuevos. La vez siguiente de algo que se repite es el mismo compromiso con otra fecha.
 
-Los avisos al chat no se escriben directamente en el almacén: se piden a Comprometer, para que pasen por sus reglas (tope, duplicados, horario y longitud de la cadena). Un aviso ya no genera otro aviso, porque su origen empieza por `cumplir:`.
+Reservar un compromiso significa pasarlo a `en_curso` y aplazar su momento media hora. Mientras dura la reserva no vuelve a salir, así que no se hace dos veces. Si la ejecución se corta, a la media hora sale otra vez, con un intento más.
+
+Lo que hay que decir al usuario lo manda por medio de [Enviar](../17-enviar).
 
 El recorrido completo de un compromiso está en [ciclo-de-vida-del-compromiso.md](../../docs/ciclo-de-vida-del-compromiso.md).
 
@@ -28,14 +36,21 @@ El recorrido completo de un compromiso está en [ciclo-de-vida-del-compromiso.md
 ├─ Ruta 1  [Ha pasado su fecha de fin]
 │  70 Almacén: borrado
 │  1219 HTTP → Escribir: no se ha cumplido, y por qué
-│  71 HTTP → Comprometer: aviso de caducidad  [Era una promesa a un chat y no es ya un aviso]
+│  71 HTTP → Enviar: se lo dice al usuario  [Era una promesa a un chat]
 ├─ Ruta 2  [Ha fallado tres veces]
 │  72 Almacén: borrado
 │  1220 HTTP → Escribir: no se ha cumplido, y por qué
-│  73 HTTP → Comprometer: aviso de fallo  [Era una promesa a un chat y no es ya un aviso]
-└─ Ruta 3  [Vigente y con menos de tres intentos: reservar]
-   80 Almacén: reserva (en_curso, +30 min, +1 intento)
-   1197 HTTP → Actuar
+│  73 HTTP → Enviar: se lo dice al usuario  [Era una promesa a un chat]
+├─ Ruta 3  [Vigente y con menos de tres intentos: reservar]
+│  80 Almacén: reserva (en_curso, +30 min, +1 intento)
+│  1197 HTTP → Actuar
+├─ Ruta 4  [Está cumplido]
+│  1227 Almacén: borrado
+│  1229 HTTP → Escribir: se ha cumplido, y cómo
+└─ Ruta 5  [Se repite y esta vez ya ha acabado]
+   1228 Gemini: cuándo toca la próxima vez
+   1230 Código: comprueba la fecha
+   1233 Almacén: la próxima vez  [Cae dentro del plazo]
 ```
 
 ## Módulos
@@ -45,9 +60,9 @@ El recorrido completo de un compromiso está en [ciclo-de-vida-del-compromiso.md
 Busca los compromisos que cumplen las dos condiciones:
 
 - su momento es anterior o igual a ahora;
-- no son de `abstenerse`, porque una abstención no se ejecuta.
+- no son de `abstenerse`, una acción de una versión anterior que no se ejecuta.
 
-La primera se comprueba de dos formas, unidas por un «o», porque Make guarda `momento` de dos maneras: como texto cuando Comprometer da de alta el compromiso y como fecha cuando Cumplir u otro escenario lo actualiza. El filtro `date:lessorequal` solo encuentra las fechas, y `number:lessorequal`, contra la hora actual en UTC escrita como texto, solo los textos:
+La primera se comprueba de dos formas, unidas por un «o», porque Make guarda `momento` de dos maneras: como texto cuando Comprometer da de alta el compromiso y como fecha cuando otro escenario lo actualiza. El filtro `date:lessorequal` solo encuentra las fechas, y `number:lessorequal`, contra la hora actual en UTC escrita como texto, solo los textos:
 
 ```
 momento  date:lessorequal    {{now}}
@@ -56,47 +71,52 @@ momento  number:lessorequal  {{formatDate(now; "YYYY-MM-DD[T]HH:mm:ss.SSS[Z]"; "
 
 Toma como mucho 100 por vuelta, en el orden en que los devuelve el almacén. Si no hay ninguno, la ejecución termina. Cada compromiso encontrado sigue su propio camino por el router.
 
-Salen también los compromisos atrasados de vueltas anteriores. Si han pasado su fecha de fin, van por la ruta de caducado.
+Salen también los compromisos atrasados de vueltas anteriores, y los cumplidos: Observar les pone el momento en que se cumplieron, así que salen en la vuelta siguiente.
 
 ### 21. Router
 
 | Ruta | Filtro | Condición |
 |---|---|---|
-| 1 | Ha pasado su fecha de fin | Tiene `fin` y `fin` es anterior a ahora. |
-| 2 | Ha fallado tres veces | `intentos` ≥ 3, y no tiene `fin` o `fin` aún no ha pasado. |
-| 3 | Vigente y con menos de tres intentos: reservar | `intentos` < 3, y no tiene `fin` o `fin` aún no ha pasado. |
+| 1 | Ha pasado su fecha de fin | No está `cumplido`, tiene `fin` y `fin` es anterior a ahora. |
+| 2 | Ha fallado tres veces | No está `cumplido`, `intentos` ≥ 3, y no tiene `fin` o `fin` aún no ha pasado. |
+| 3 | Vigente y con menos de tres intentos: reservar | No está `cumplido`, `intentos` < 3, y no tiene `fin` o `fin` aún no ha pasado. |
+| 4 | Está cumplido | `estado` es `cumplido`. |
+| 5 | Se repite y esta vez ya ha acabado | Tiene `cada`, y está `cumplido` o lleva tres intentos o más. |
 
-Las tres condiciones son excluyentes: cada compromiso toma una sola ruta.
+Las cuatro primeras son excluyentes: cada compromiso toma una sola. La quinta se suma a la 2 o a la 4.
 
-### 70 y 72. Borrado (almacén, *Delete a record*)
+### 70, 72 y 1227. Borrado (almacén, *Delete a record*)
 
 Borra el compromiso por su clave.
 
-### 1219 y 1220. Constancia en la memoria (HTTP → Escribir)
+### 1219, 1220 y 1229. Constancia en la memoria (HTTP → Escribir)
 
-Guardan en el chat del compromiso una observación con autor `sistema`, para que el agente recuerde que no cumplió y Reflexionar pueda sacar conclusiones:
+Guardan en el chat del compromiso un recuerdo de tipo `compromiso` y autor `agente`, con la misma forma con la que Comprometer guardó la petición:
 
-> `<agente> no ha cumplido su compromiso «<contenido>». <motivo>`
-
-El motivo es el que [Refinar](../15-refinar) deja en el campo `motivo` del compromiso, por ejemplo «No sabe hacerlo. Le falta: …». Si no hay ninguno, porque la ejecución se ha cortado sin llegar a cerrarlo, el 1219 dice «ha vencido su plazo» y el 1220, «ha fallado tres veces».
-
-Se guardan para todos los compromisos, también los que el agente se había impuesto a sí mismo.
-
-### 71 y 73. Aviso al chat (HTTP → Comprometer)
-
-**Filtro: «Era una promesa a un chat y no es ya un aviso».** `comprometido_con` no es `yo` (es decir, era una petición del usuario) y `origen` no contiene `cumplir:`.
-
-Pide a Comprometer una DECISION:
-
-| Campo | Valor |
+| Módulo | Recuerdo |
 |---|---|
-| `chat_id` | El chat del compromiso. |
-| `accion` | `informar` |
-| `contenido` | 71: «Decir a su interlocutor que ha vencido el plazo de este encargo: «…»», y añade «sin que se diera la condición» si la tenía. 73: «Decir a su interlocutor que no ha podido cumplir este compromiso: «…»», y añade el motivo si lo tiene. |
-| `nivel` | Nivel del compromiso + 1. |
-| `origen` | `cumplir:caducado` o `cumplir:fallido`. |
+| 1219 | «El 31/12/2026 Borja dejó sin cumplir lo que le habían pedido el 24/12/2026: … Motivo: se acabó el plazo.» |
+| 1220 | «El 31/12/2026 Borja no pudo cumplir lo que le habían pedido el 30/12/2026: … Motivo: …» |
+| 1229 | «El 31/12/2026 Borja cumplió lo que le habían pedido el 29/12/2026: … Cómo lo hizo: 1) enviar, con el mensaje «…» (prueba: Telegram, mensaje 1234, 30/12/2026 10:00).» |
 
-La respuesta de Comprometer no se usa. Si el nivel resultante pasa de 2, Comprometer rechaza el aviso por cadena demasiado larga.
+En las decisiones propias dicen «lo que se propuso» en lugar de «lo que le habían pedido». El encargo sale de la `linea` del compromiso, sin la parte que quedó sin definir.
+
+El motivo es el que [Refinar](../15-refinar) deja en el campo `motivo`. Si no hay ninguno, el 1219 dice «se acabó el plazo» o, si el compromiso llevaba condición, «se acabó el plazo sin que se diera la condición»; y el 1220, «la ejecución se cortó tres veces sin terminar». Cómo lo hizo sale del campo `resultado`, que escribe [Observar](../14-observar).
+
+### 71 y 73. Decírselo al usuario (HTTP → Enviar)
+
+**Filtro: «Era una promesa a un chat».** `comprometido_con` no es `yo`, es decir, era una petición del usuario. De lo que el agente se había propuesto por su cuenta no se avisa.
+
+Mandan a Enviar el texto en neutro, que le pone la voz del agente:
+
+| Módulo | Texto |
+|---|---|
+| 71 | «Se ha acabado el plazo de este encargo y no lo he cumplido: …», con el motivo si lo hay. |
+| 73 | «No he podido cumplir este encargo: … Motivo: …» |
+
+El motivo está escrito en tercera persona, para la memoria. Aquí se pasa a primera: «No sabe» por «No sé», «Le falta» por «Me falta» y «no puede» por «no puedo».
+
+El aviso sale en el momento, sin pasar por el almacén de compromisos.
 
 ### 80. Reserva (almacén, *Update a record*)
 
@@ -112,6 +132,20 @@ Envía a Actuar (`__WEBHOOK_ACTUAR__`) la clave del compromiso, con la conexión
 
 No hace falta nada más: quien lo ejecuta lee el compromiso del almacén, que es donde está siempre la versión vigente.
 
+### 1228. Cuándo toca la próxima vez (Gemini 3.8 Flash, salida JSON)
+
+Recibe el encargo, cada cuánto se repite, cuándo tocaba esta vez y la fecha y hora de ahora. Usa el nivel de razonamiento bajo. Devuelve `dia` y `hora`: la primera fecha que corresponde a esa repetición y es posterior a esta vez y a ahora, dentro del horario de trabajo del agente.
+
+### 1230. Comprobar la fecha (código JavaScript)
+
+No se fía de Gemini. Si la fecha no existe o no es posterior a ahora, da error. Si pasa del `fin` del compromiso, no se apunta ninguna vez más, y ahí acaba la repetición.
+
+### 1233. La próxima vez (almacén, *Add a record*)
+
+Da de alta el mismo compromiso con el `momento` nuevo: `pendiente`, con 0 intentos y 0 acciones gastadas, y sin criterios, motivo ni resultado. Conserva el objetivo, el plan, la petición, la fecha de fin y `creado`, que es cuando se pidió.
+
+Que una vez falle no acaba con la repetición: se avisa y se sigue con la siguiente.
+
 ## Gestión de errores
 
 Cumplir es un escenario programado: no tiene a quién responder. Por eso, cuando falla un paso, el manejador deja constancia del error en la memoria y después continúa con el compromiso siguiente. El error queda como una observación de autor `sistema`, que las reflexiones posteriores pueden analizar:
@@ -124,35 +158,54 @@ La observación se guarda en el chat del compromiso, o en GLOBAL si no tiene cha
 |---|---|---|---|
 | 20 | 1205, directo en Supabase, sin agente, en GLOBAL | búsqueda de compromisos vencidos (almacén Compromisos) | Commit (920) |
 | 70 | 1170, por Escribir | borrado del compromiso caducado (almacén Compromisos) | Ignore (1206) |
-| 1219 | 1221, directo en Supabase | registro del compromiso caducado (Escribir) | Resume (1223) |
-| 71 | 1171, por Escribir | aviso de caducidad al chat (Comprometer) | Ignore (1207) |
+| 71 | 1171, por Escribir | aviso de caducidad al chat (Enviar) | Ignore (1207) |
 | 72 | 1172, por Escribir | borrado del compromiso fallido (almacén Compromisos) | Ignore (1208) |
-| 1220 | 1222, directo en Supabase | registro del compromiso fallido (Escribir) | Resume (1224) |
-| 73 | 1173, por Escribir | aviso de fallo al chat (Comprometer) | Ignore (1209) |
+| 73 | 1173, por Escribir | aviso de fallo al chat (Enviar) | Ignore (1209) |
 | 80 | 1180, por Escribir | reserva del compromiso (almacén Compromisos) | Ignore (1210) |
 | 1197 | 1198, por Escribir | envío del compromiso a Actuar (Actuar) | Ignore (1211) |
+| 1227 | 1231, por Escribir | cierre del compromiso cumplido (almacén Compromisos) | Ignore (1234) |
+| 1228 | 1232, por Escribir | cálculo de la próxima vez (Gemini) | Ignore (1236) |
+| 1230 | 1238, por Escribir | comprobación de la próxima fecha (código) | Ignore (1240) |
+| 1233 | 1244, por Escribir | alta de la próxima vez (almacén Compromisos) | Ignore (1245) |
 
-Si falla la búsqueda inicial, todavía no se sabe de qué agente es el error. Por eso ese registro se escribe directamente en Supabase, sin agente. Los registros 1221 y 1222 también van directos, porque lo que ha fallado es justo Escribir.
+Si falla la búsqueda inicial, todavía no se sabe de qué agente es el error. Por eso ese registro se escribe directamente en Supabase, sin agente.
 
-Ignore descarta solo el compromiso que ha fallado y sigue con los demás. Resume continúa con el mismo compromiso: que no se haya podido apuntar en la memoria no impide avisar al usuario. La búsqueda inicial es la excepción: si falla, no hay compromisos que tratar, y Commit termina la vuelta sin marcarla como fallida.
+**La constancia en la memoria** (1219, 1220 y 1229) no guarda un error, sino el mismo recuerdo, directamente en Supabase y sin importancia ni vector (1221, 1222 y 1239). Después, las dos primeras siguen con el aviso al usuario (Resume, 1223 y 1224) y la tercera termina con ese compromiso (Ignore, 1242).
+
+Ignore descarta solo el compromiso que ha fallado y sigue con los demás. La búsqueda inicial es la excepción: si falla, no hay compromisos que tratar, y Commit termina la vuelta sin marcarla como fallida.
 
 Lo que ocurre con el compromiso depende del paso que falle:
 
-- **Borrado (70 y 72).** Sigue en el almacén y vuelve a salir en la vuelta siguiente.
-- **Constancia (1219 y 1220).** El compromiso ya se ha borrado. En la memoria queda el registro del error, que lleva su línea.
-- **Aviso (71 y 73).** El compromiso ya se ha borrado, así que el aviso al chat se pierde.
+- **Borrado (70, 72 y 1227).** Sigue en el almacén y vuelve a salir en la vuelta siguiente.
+- **Aviso (71 y 73).** El compromiso ya se ha borrado, así que el aviso al chat se pierde. En la memoria queda que no se cumplió.
 - **Reserva (80).** No se envía a Actuar y vuelve a salir en la vuelta siguiente.
 - **Envío a Actuar (1197).** Ya está reservado: vuelve a salir pasada media hora, con un intento más.
+- **La próxima vez (1228, 1230 y 1233).** El compromiso de esta vez ya se ha cerrado y no se apunta otra: la repetición se corta. Solo queda el error en la memoria.
 
-Si falla también el registro del error, ese segundo fallo tiene su propio Ignore (1212 a 1218, 1225 y 1226). Así, no poder apuntar un error no desactiva el escenario. En ese caso el fallo queda solo en el historial de ejecuciones de Make.
+Si falla también el registro del error, ese segundo fallo tiene su propio Ignore (1212 a 1218, 1225, 1226, 1235, 1237, 1241, 1243 y 1246). Así, no poder apuntar un error no desactiva el escenario. En ese caso el fallo queda solo en el historial de ejecuciones de Make.
+
+## Comprobaciones
+
+Probado el 31 de diciembre de 2026 con compromisos inventados de un agente de prueba:
+
+| Caso | Resultado |
+|---|---|
+| Un compromiso cumplido | Borrado y guardado en la memoria, con cómo se hizo |
+| Un compromiso con tres intentos y su motivo | Borrado, guardado en la memoria y con el aviso mandado a Enviar |
+| Un compromiso con el plazo vencido y condición | Borrado y guardado en la memoria |
+| La fecha siguiente cae después del fin | No se apunta (solo el módulo 1230) |
+| Una fecha pasada | Error, y no se apunta (solo el módulo 1230) |
+
+El chat de la prueba no existía, así que Telegram rechazó el aviso, como era de esperar. Falta ver un aviso que llegue, el cálculo de la fecha con Gemini y una repetición completa.
 
 ## Configuración al importar
 
 | Marcador | Qué poner |
 |---|---|
-| `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 20, 70, 72 y 80). |
+| `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 20, 70, 72, 80, 1227 y 1233). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. |
-| `__CONEXION_SUPABASE__` | La conexión con Supabase, para los registros directos de los módulos 1205, 1221 y 1222. |
+| `__WEBHOOK_ENVIAR__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. |
+| `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 1228). |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase, para los registros directos de los módulos 1205, 1221, 1222 y 1239. |
 
 Después de importar hay que programar el escenario: cada 30 minutos, laborables de 8:00 a 22:30 y fines de semana de 8:00 a 20:30. La programación no se guarda en el blueprint.

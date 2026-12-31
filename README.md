@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/licencia-MIT-EE4A30?style=flat-square&labelColor=0B0B0C" alt="Licencia MIT">
 </p>
 
-<h3 align="center">Escríbele por Telegram. Borja recuerda lo que le cuentas y se compromete a lo que le pides.</h3>
+<h3 align="center">Escríbele por Telegram. Borja recuerda lo que le cuentas y se compromete a lo que sabe hacer.</h3>
 
 <p align="center">
   Un asesor financiero hecho con escenarios de Make.com, como MVP de varias ideas clave en la creación de agentes de IA.<br>
@@ -24,37 +24,41 @@
 ## Cómo trabaja
 
 <p align="center">
-  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, Comprometer (solo si pides algo o lo anulas); entonces Borja contesta y, después, Escribir lo guarda en la memoria. Cada 30 minutos: Cumplir pasa a Actuar los compromisos vigentes; los caducados o fallidos los apunta en la memoria con Escribir y pide a Comprometer que te avise. Cada día a las 5:00: Despertador lanza Noticias, que saca compromisos de la prensa económica y se los envía a Comprometer; después, Reflexionar y Olvidar.">
+  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, que convierte lo que pides en un compromiso, y Comprometer, que hace el plan y ve si sabe hacerlo (solo si pides algo o lo anulas); Enviar te contesta con la voz de Borja y, después, Escribir lo guarda en la memoria. Cada 30 minutos: Cumplir pasa a Actuar los compromisos cuya hora ha llegado; lo que ha terminado, bien o mal, lo guarda en la memoria con Escribir, y si no ha podido cumplir algo que te prometió, te lo dice por medio de Enviar; si se repite, apunta la vez siguiente. Cada día a las 5:00: Despertador lanza Noticias, que saca compromisos de la prensa económica y se los envía a Comprometer; después, Reflexionar y Olvidar.">
 </p>
 
 <sub>El gráfico sale de las llamadas que hacen hoy los escenarios en Make.</sub>
 
-## Los 15 escenarios
+## Los 16 escenarios
 
 | Vista | Escenario |
 |:---:|---|
-| <a href="escenarios/01-telegram"><img src="assets/escenarios/01-telegram.png" width="340" alt="Telegram"></a> | <sub>01 · ENTRADA</sub><br>**[Telegram](escenarios/01-telegram)**<br>Puerta de entrada: deja pasar solo al usuario autorizado, limita a 10 mensajes cada 10 minutos y le envía lo que responde el Loop<br><sub><code>01-telegram</code></sub> |
-| <a href="escenarios/02-loop"><img src="assets/escenarios/02-loop.png" width="340" alt="Loop principal"></a> | <sub>02 · NÚCLEO</sub><br>**[Loop principal](escenarios/02-loop)**<br>Reúne el perfil, el resumen y los recuerdos, pide la respuesta a Clasificar, contesta y después lo guarda todo en la memoria<br><sub><code>02-loop</code></sub> |
+| <a href="escenarios/01-telegram"><img src="assets/escenarios/01-telegram.png" width="340" alt="Telegram"></a> | <sub>01 · ENTRADA</sub><br>**[Telegram](escenarios/01-telegram)**<br>Puerta de entrada: deja pasar solo al usuario autorizado, limita a 10 mensajes cada 10 minutos y se lo pasa al Loop<br><sub><code>01-telegram</code></sub> |
+| <a href="escenarios/02-loop"><img src="assets/escenarios/02-loop.png" width="340" alt="Loop principal"></a> | <sub>02 · NÚCLEO</sub><br>**[Loop principal](escenarios/02-loop)**<br>Reúne el perfil, el resumen y los recuerdos, pregunta a Clasificar qué hay que hacer y se lo pasa a Comprometer o a Enviar; después guarda la conversación<br><sub><code>02-loop</code></sub> |
 | <a href="escenarios/03-escribir"><img src="assets/escenarios/03-escribir.png" width="340" alt="Escribir"></a> | <sub>03 · MEMORIA</sub><br>**[Escribir](escenarios/03-escribir)**<br>Única puerta de escritura en la memoria: puntúa la importancia económica del recuerdo, calcula su embedding y lo guarda<br><sub><code>03-escribir</code></sub> |
 | <a href="escenarios/04-reflexionar"><img src="assets/escenarios/04-reflexionar.png" width="340" alt="Reflexionar"></a> | <sub>04 · MEMORIA</sub><br>**[Reflexionar](escenarios/04-reflexionar)**<br>Cuando la importancia sin reflejar llega a 30, se hace preguntas, recupera lo que viene al caso y guarda conclusiones con sus evidencias<br><sub><code>04-reflexionar</code></sub> |
 | <a href="escenarios/05-recuperar"><img src="assets/escenarios/05-recuperar.png" width="340" alt="Recuperar"></a> | <sub>05 · MEMORIA</sub><br>**[Recuperar](escenarios/05-recuperar)**<br>Puntúa los recuerdos por recencia, importancia y relevancia, devuelve los mejores y mantiene la ventana de mensajes del chat<br><sub><code>05-recuperar</code></sub> |
 | <a href="escenarios/06-olvidar"><img src="assets/escenarios/06-olvidar.png" width="340" alt="Consolidar/Olvidar"></a> | <sub>06 · MEMORIA</sub><br>**[Consolidar/Olvidar](escenarios/06-olvidar)**<br>Borra las observaciones ya reflejadas, poco importantes y sin citar que tienen más de 15 días, y deja constancia en la memoria<br><sub><code>06-olvidar</code></sub> |
 | <a href="escenarios/07-resumen"><img src="assets/escenarios/07-resumen.png" width="340" alt="Resumen del agente"></a> | <sub>07 · MEMORIA</sub><br>**[Resumen del agente](escenarios/07-resumen)**<br>Describe al agente y lo que sabe de su interlocutor según su propia memoria, con una caché de 7 días<br><sub><code>07-resumen</code></sub> |
-| <a href="escenarios/08-comprometer"><img src="assets/escenarios/08-comprometer.png" width="340" alt="Comprometer"></a> | <sub>08 · PLANIFICACIÓN</sub><br>**[Comprometer](escenarios/08-comprometer)**<br>Aplica las reglas de AGENT0: acepta, rechaza o libera compromisos y los encaja en el horario del agente<br><sub><code>08-comprometer</code></sub> |
-| <a href="escenarios/09-clasificar"><img src="assets/escenarios/09-clasificar.png" width="340" alt="Clasificar"></a> | <sub>09 · PLANIFICACIÓN</sub><br>**[Clasificar](escenarios/09-clasificar)**<br>Clasifica cada mensaje como acto de habla, extrae el posible compromiso y redacta la respuesta de Borja<br><sub><code>09-clasificar</code></sub> |
-| <a href="escenarios/10-cumplir"><img src="assets/escenarios/10-cumplir.png" width="340" alt="Cumplir"></a> | <sub>10 · PLANIFICACIÓN</sub><br>**[Cumplir](escenarios/10-cumplir)**<br>Cada 30 minutos recorre los compromisos cuya hora ha llegado: cierra los caducados y los fallidos, y reserva y envía a Actuar los demás<br><sub><code>10-cumplir</code></sub> |
+| <a href="escenarios/08-comprometer"><img src="assets/escenarios/08-comprometer.png" width="340" alt="Comprometer"></a> | <sub>08 · PLANIFICACIÓN</sub><br>**[Comprometer](escenarios/08-comprometer)**<br>Hace el objetivo y el plan de lo que le piden; acepta solo lo que sabe hacer, lo encaja en su horario, lo contesta y lo recuerda<br><sub><code>08-comprometer</code></sub> |
+| <a href="escenarios/09-clasificar"><img src="assets/escenarios/09-clasificar.png" width="340" alt="Clasificar"></a> | <sub>09 · PLANIFICACIÓN</sub><br>**[Clasificar](escenarios/09-clasificar)**<br>Clasifica cada mensaje como acto de habla y convierte las peticiones en compromisos, con lo que falta por definir a la vista<br><sub><code>09-clasificar</code></sub> |
+| <a href="escenarios/10-cumplir"><img src="assets/escenarios/10-cumplir.png" width="340" alt="Cumplir"></a> | <sub>10 · PLANIFICACIÓN</sub><br>**[Cumplir](escenarios/10-cumplir)**<br>Cada 30 minutos lleva a la ejecución los compromisos cuya hora ha llegado y cierra los que han terminado; si algo se repite, apunta la vez siguiente<br><sub><code>10-cumplir</code></sub> |
 | <a href="escenarios/11-despertador"><img src="assets/escenarios/11-despertador.png" width="340" alt="Despertador"></a> | <sub>11 · PLANIFICACIÓN</sub><br>**[Despertador](escenarios/11-despertador)**<br>Cada mañana lanza las tareas diarias del agente: las noticias, las reflexiones pendientes y el olvido<br><sub><code>11-despertador</code></sub> |
 | <a href="escenarios/12-noticias"><img src="assets/escenarios/12-noticias.png" width="340" alt="Noticias"></a> | <sub>12 · HABILIDADES</sub><br>**[Noticias](escenarios/12-noticias)**<br>Lee los titulares económicos del día y genera compromisos: escribirte, adquirir conocimiento o actuar más adelante<br><sub><code>12-noticias</code></sub> |
 | <a href="escenarios/13-actuar"><img src="assets/escenarios/13-actuar.png" width="340" alt="Actuar"></a> | <sub>13 · EJECUCIÓN</sub><br>**[Actuar](escenarios/13-actuar)**<br>Mira la condición, hace el plan con las skills que hay y da sus pasos de uno en uno<br><sub><code>13-actuar</code></sub> |
-| <a href="escenarios/14-observar"><img src="assets/escenarios/14-observar.png" width="340" alt="Observar"></a> | <sub>14 · EJECUCIÓN</sub><br>**[Observar](escenarios/14-observar)**<br>Comprueba los criterios del compromiso con la prueba que deja cada paso y decide cómo seguir<br><sub><code>14-observar</code></sub> |
+| <a href="escenarios/14-observar"><img src="assets/escenarios/14-observar.png" width="340" alt="Observar"></a> | <sub>14 · EJECUCIÓN</sub><br>**[Observar](escenarios/14-observar)**<br>Comprueba los criterios del compromiso con la prueba que deja cada paso y decide cómo seguir o si está cumplido<br><sub><code>14-observar</code></sub> |
 | <a href="escenarios/15-refinar"><img src="assets/escenarios/15-refinar.png" width="340" alt="Refinar"></a> | <sub>15 · EJECUCIÓN</sub><br>**[Refinar](escenarios/15-refinar)**<br>Si algo falla, reintenta el paso, pide otro plan a Actuar o cierra el compromiso con su motivo<br><sub><code>15-refinar</code></sub> |
+| <a href="escenarios/17-enviar"><img src="assets/escenarios/17-enviar.png" width="340" alt="Enviar"></a> | <sub>17 · HABILIDADES</sub><br>**[Enviar](escenarios/17-enviar)**<br>La voz de Borja: pone su personalidad a lo que se ha decidido, comprueba que dice lo mismo y lo manda por Telegram<br><sub><code>17-enviar</code></sub> |
 
-<sub>Las imágenes son el flujo de cada escenario, dibujado a partir de su blueprint por <code>herramientas/vistas.py</code>. Cada número es el del módulo en Make y en la documentación del escenario.</sub>
+<sub>Las imágenes son el flujo que tiene hoy cada escenario en Make, dibujado por <code>herramientas/vistas.py</code>. Cada número es el del módulo en Make y en la documentación del escenario.</sub>
 
 > [!NOTE]
-> Están publicados 15 de los 20 escenarios. Actuar, Observar y Refinar ejecutan los compromisos, pero les faltan las skills, que son lo que Borja sabe hacer: enviar un mensaje, consultar un precio, buscar. Hasta que existan, Borja conversa y recuerda, pero no puede cumplir lo que se le pide. El recorrido de un compromiso, y lo que falta, está en [ciclo-de-vida-del-compromiso.md](docs/ciclo-de-vida-del-compromiso.md).
+> Lo que Borja sabe hacer son sus skills, y de momento solo tiene una: escribirte. Se compromete a lo que consiste en decirte o preguntarte algo, como un recordatorio, y rechaza lo demás explicando qué le falta: consultar un precio, buscar, calcular. El recorrido de un compromiso, y lo que falta por probar, está en [ciclo-de-vida-del-compromiso.md](docs/ciclo-de-vida-del-compromiso.md).
 
 ## Despliégalo con un prompt
+
+> [!WARNING]
+> Los blueprints publicados todavía no encajan entre sí: Clasificar y Comprometer son nuevos, y Loop, Cumplir y Observar, anteriores. Hasta que estén todos, despliega la versión anterior, que está completa en el commit [`d7d2100`](https://github.com/aguscort/generative-agent/tree/d7d2100).
 
 **Claude Code.** Copia este mensaje y Claude prepara los blueprints con tus datos y te guía, paso a paso, por lo que hay que hacer en Make, Supabase y Telegram:
 
@@ -72,7 +76,7 @@ Sigue las instrucciones de INSTALAR.md.
 
 ## Requisitos
 
-- **Make.com con un plan de pago.** El gratuito solo permite 2 escenarios activos y no incluye Make Code, que usan Recuperar y Comprometer.
+- **Make.com con un plan de pago.** El gratuito solo permite 2 escenarios activos y no incluye Make Code, que usan varios escenarios.
 - **Supabase**, para la memoria. El plan gratuito da 500 MB, que llegan para unos 95.000 recuerdos, y pausa el proyecto tras una semana de poca actividad.
 - **Una clave de la API de Gemini.** Los escenarios usan `gemini-3.8-flash` para el lenguaje y `gemini-embedding-2` para los vectores.
 - **Un bot de Telegram**, creado con `@BotFather`, y tu ID numérico de Telegram.
@@ -80,22 +84,23 @@ Sigue las instrucciones de INSTALAR.md.
 
 ## Ejemplos de lo que puedes decirle
 
-No hay comandos: se le escribe con naturalidad, y cada conversación tiene su propia memoria. Clasificar decide qué acto de habla es cada mensaje:
+No hay comandos: se le escribe con naturalidad, y cada conversación tiene su propia memoria. Clasificar decide qué acto de habla es cada mensaje. Si para contestar basta con lo que ya sabe, contesta; si hay que hacer, averiguar o calcular algo, es una petición:
 
 | Acto | Mensaje | Qué hace Borja |
 |---|---|---|
 | INFORM | *"Tengo 200 acciones de Iberdrola compradas a 11,80."* | Te contesta y lo guarda en su memoria, puntuado por su importancia económica. |
 | INFORM | *"¿Qué sabes de mi cartera?"* | Responde con lo que recuerda, sin inventarse recuerdos ni cotizaciones. |
-| REQUEST | *"Mañana a las 10 dime cómo abre Inditex."* | Comprometer decide si lo acepta y lo encaja en su horario: laborables de 8:00 a 20:30. |
-| REQUEST | *"Avísame si Santander baja de 6 euros."* | Un compromiso con condición, que vale una semana. |
-| UNREQUEST | *"Olvida lo de Inditex."* | Borra los compromisos que esa petición anula. |
+| INFORM | *"¿Qué te he pedido esta semana?"* | Recuerda cada petición, qué decidió y cómo pensaba hacerlo. |
+| REQUEST | *"Mañana a las 10 recuérdame que llame al banco."* | Hace un plan, ve que sabe hacerlo y lo encaja en su horario: laborables de 8:00 a 20:30. |
+| REQUEST | *"Avísame si Santander baja de 6 euros."* | Lo rechaza: todavía no sabe mirar un precio, y te lo dice. |
+| UNREQUEST | *"Olvida lo del banco."* | Anula los compromisos que correspondan. |
 
-Si no puede aceptar lo que le pides, te dice por qué. Y si tu mensaje no pide respuesta, como un «👍», no contesta.
+Acepte o no lo que le pides, te dice por qué. Y si tu mensaje no pide respuesta, como un «👍», no contesta.
 
-Borja te contesta primero y guarda después en la memoria lo que has dicho y lo que ha contestado, para no hacerte esperar. Si falla algún paso, te dice cuál en el mismo chat.
+Borja te contesta primero y lo guarda después en la memoria, para no hacerte esperar. Si falla algún paso, te dice cuál en el mismo chat.
 
 <details>
-<summary><b>Quién llama a quién</b> (sacado de los blueprints)</summary>
+<summary><b>Quién llama a quién</b></summary>
 <br>
 <img src="assets/mapa.png" alt="Mapa de las llamadas entre los escenarios">
 </details>
@@ -118,6 +123,8 @@ escenarios/<escenario>/
 └── <escenario>.blueprint.json    el escenario, listo para importar en Make
 ```
 
+Falta el blueprint de Enviar, que todavía no está publicado.
+
 ## Importante
 
 > **Borja es un personaje de ficción.** Lo que dice no es asesoramiento financiero: es un MVP para experimentar con arquitecturas de agentes.
@@ -125,7 +132,7 @@ escenarios/<escenario>/
 > [!CAUTION]
 > No publiques las URL de tus webhooks ni la clave API con la que se llaman entre sí. Si se filtra alguna, regenera el webhook o cambia la clave en todos los escenarios a la vez.
 
-- **Datos.** Supabase guarda literalmente lo que cada usuario dice al bot, y el almacén Compromisos, lo que el agente le ha prometido. Si el bot lo usan otras personas, deben saberlo.
+- **Datos.** Supabase guarda literalmente lo que cada usuario dice y pide al bot, y el almacén Compromisos, lo que el agente le ha prometido. Si el bot lo usan otras personas, deben saberlo.
 - **Créditos.** Si Make se queda sin créditos, todos los escenarios se paran hasta que se renuevan o se compran más. Lo que se escriba al bot mientras tanto queda en cola y se procesa después.
 
 ## Licencia

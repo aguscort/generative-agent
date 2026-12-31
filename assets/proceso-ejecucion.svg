@@ -3,7 +3,7 @@
 <rect x="20" y="24" width="1000" height="1895" fill="none" stroke="#1B1B1F" stroke-width="1.4"/>
 <defs><marker id="f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
 <text x="60" y="90" font-size="34" font-weight="700" fill="#1B1B1F" text-anchor="start">De un compromiso a su cumplimiento</text>
-<text x="60" y="122" font-size="19" font-weight="400" fill="#5F636A" text-anchor="start">Primera versión. El ciclo está construido; las skills, todavía no.</text>
+<text x="60" y="122" font-size="19" font-weight="400" fill="#5F636A" text-anchor="start">El ciclo está construido. De las skills solo está enviar.</text>
 <rect x="60" y="146" width="9" height="20" rx="2" fill="#30A46C"/>
 <text x="77" y="162" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Planificación</text>
 <rect x="212" y="146" width="9" height="20" rx="2" fill="#3E63DD"/>
@@ -17,20 +17,20 @@
 <rect x="150" y="200" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
 <path d="M161,200.9 H164 V311.1 H161 A13,13 0 0 1 150.9,298 V214 A13,13 0 0 1 161,200.9 z" fill="#30A46C"/>
 <text x="180" y="235" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">¿Sé hacerlo?</text>
-<text x="180" y="263" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Al aceptar se fijan el objetivo y sus criterios.</text>
-<text x="180" y="288" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Cada criterio necesita una skill que lo pruebe.</text>
+<text x="180" y="263" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Comprometer hace el objetivo y el plan.</text>
+<text x="180" y="288" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Cada paso pide una herramienta.</text>
 <rect x="150" y="372" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
 <path d="M161,372.9 H164 V483.1 H161 A13,13 0 0 1 150.9,470 V386 A13,13 0 0 1 161,372.9 z" fill="#30A46C"/>
 <text x="180" y="407" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">Compromiso</text>
-<text x="180" y="435" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Objetivo, criterios, plazo y ocho acciones.</text>
+<text x="180" y="435" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Objetivo, plan, plazo y ocho acciones.</text>
 <text x="180" y="460" font-size="18" font-weight="400" fill="#5F636A" text-anchor="start">Llega su hora y Cumplir lo entrega.</text>
 <text x="386.0" y="349" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">sí</text>
 <path d="M592,256 H672" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#f)"/>
 <text x="632.0" y="245" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="middle">no</text>
 <rect x="680" y="200" width="260" height="112" rx="14" fill="#5F636A"/>
 <text x="700" y="235" font-size="24" font-weight="700" fill="#FFF" text-anchor="start">Falta una skill</text>
-<text x="700" y="262" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">No se compromete, te lo</text>
-<text x="700" y="285" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">dice y lo apunta.</text>
+<text x="700" y="262" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">Lo rechaza, te dice cuál</text>
+<text x="700" y="285" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">y lo recuerda.</text>
 <rect x="150" y="528" width="440" height="112" rx="14" fill="#FFF" stroke="#1B1B1F" stroke-width="1.8"/>
 <path d="M161,528.9 H164 V639.1 H161 A13,13 0 0 1 150.9,626 V542 A13,13 0 0 1 161,528.9 z" fill="#3E63DD"/>
 <text x="180" y="563" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">¿Se da su condición?</text>
@@ -71,7 +71,7 @@
 <rect x="680" y="706" width="260" height="284" rx="14" fill="#F6F7F8" stroke="#1B1B1F" stroke-width="1.8"/>
 <text x="700" y="741" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">Skills</text>
 <text x="700" y="767" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">Lo que Borja sabe hacer</text>
-<text x="700" y="810" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">Leen</text>
+<text x="700" y="810" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">Leen (aún no están)</text>
 <text x="700" y="834" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">cotizar, recordar, buscar,</text>
 <text x="700" y="857" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">calcular, cartera</text>
 <text x="700" y="900" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">Te escribe</text>
@@ -85,8 +85,8 @@
 <text x="632.0" y="1079" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="middle">sí</text>
 <rect x="680" y="1050" width="260" height="108" rx="14" fill="#2B8A5B"/>
 <text x="700" y="1085" font-size="24" font-weight="700" fill="#FFF" text-anchor="start">Cumplido</text>
-<text x="700" y="1112" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">Se cierra el compromiso</text>
-<text x="700" y="1135" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">y queda en la memoria.</text>
+<text x="700" y="1112" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">Cumplir lo cierra y lo</text>
+<text x="700" y="1135" font-size="17" font-weight="400" fill="#FFF" text-anchor="start">guarda en la memoria.</text>
 <rect x="680" y="1208" width="260" height="112" rx="14" fill="#FFF" stroke="#2B8A5B" stroke-width="2" stroke-dasharray="7 5"/>
 <text x="700" y="1243" font-size="23" font-weight="700" fill="#1B1B1F" text-anchor="start">Planes que sirven</text>
 <text x="700" y="1271" font-size="17" font-weight="400" fill="#5F636A" text-anchor="start">Se guardan. Reutilizarlos,</text>
@@ -115,7 +115,7 @@
 <path d="M60,1525 H980" stroke="#D9DBDF" stroke-width="1.6"/>
 <rect x="60" y="1557" width="10" height="28" rx="2" fill="#EE4A30"/>
 <text x="82" y="1580" font-size="25" font-weight="700" fill="#1B1B1F" text-anchor="start">Con un ejemplo</text>
-<text x="82" y="1609" font-size="19" font-weight="400" fill="#5F636A" text-anchor="start">«Mañana a las 10 dime cómo abre Inditex»</text>
+<text x="82" y="1609" font-size="19" font-weight="400" fill="#5F636A" text-anchor="start">«Mañana a las 10 dime cómo abre Inditex», cuando existan cotizar y buscar</text>
 <text x="82" y="1651" font-size="20" font-weight="700" fill="#1B1B1F" text-anchor="start">Objetivo</text>
 <text x="220" y="1651" font-size="19" font-weight="400" fill="#1B1B1F" text-anchor="start">Que sepas a qué precio ha abierto Inditex ese día.</text>
 <text x="82" y="1693" font-size="20" font-weight="700" fill="#1B1B1F" text-anchor="start">Plan</text>

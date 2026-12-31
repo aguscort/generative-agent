@@ -9,7 +9,7 @@
 
 Borra de la memoria los recuerdos que ya no aportan nada. Un recuerdo se olvida si cumple todas estas condiciones:
 
-- es una observación del agente;
+- es una observación, es decir, su `tipo` es `observacion`;
 - ya se ha reflejado, es decir, su contenido ya ha pasado por una reflexión;
 - tiene importancia, y es menor que 4;
 - ninguna reflexión lo cita como evidencia;
@@ -55,7 +55,7 @@ POST /rest/v1/rpc/olvidar
 {"p_agente": "<agente>"}
 ```
 
-La función borra los recuerdos que cumplen las condiciones de arriba, 1.000 como mucho por llamada. El borrado es definitivo. Un recuerdo sin importancia no se borra nunca: no tener importancia no es lo mismo que tener poca.
+La función borra los recuerdos que cumplen las condiciones de arriba, 1.000 como mucho por llamada. El borrado es definitivo. Un recuerdo sin importancia no se borra nunca: no tener importancia no es lo mismo que tener poca. Tampoco se borran las reflexiones ni los recuerdos de tipo `compromiso`, para que el agente pueda decir siempre qué se le ha pedido y qué hizo.
 
 Si ha borrado alguno, crea además una observación en GLOBAL, con autor `sistema`:
 
