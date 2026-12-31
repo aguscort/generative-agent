@@ -192,6 +192,6 @@ Este almacén lo comparten varios escenarios. Cada uno usa su propio prefijo de 
 
 | Clave | Contenido | Escribe | Lee |
 |---|---|---|---|
-| `perfil\|<agente>` | Perfil del agente (`resumen`) | — (se crea a mano) | Loop |
+| `perfil\|<agente>` | Perfil del agente (`resumen`) | — (se crea a mano) | Loop, Enviar |
 | `<agente>\|<chat_id>` | Resumen del agente en el chat (`resumen`, `actualizado`) | Resumen | Resumen, Despertador, Noticias |
-| `ventana\|<agente>\|<chat_id>` | Los 12 últimos mensajes del chat, del usuario y del agente (`ventana`) | Recuperar, Loop | Recuperar |
+| `ventana\|<agente>\|<chat_id>` | Los 12 últimos mensajes del chat, del usuario y del agente (`ventana`) | Recuperar, Enviar | Recuperar, Enviar |

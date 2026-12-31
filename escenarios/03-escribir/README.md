@@ -3,7 +3,7 @@
 **Escenario:** `[Human_proxy]:[02-Memoria] (03/20) | Escribir`
 **Blueprint:** [`03-escribir.blueprint.json`](03-escribir.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_ESCRIBIR__`).
-**Lo llaman:** el Loop, Reflexionar y Cumplir, y también el Despertador y Noticias cuando tienen que apuntar un error.
+**Lo llaman:** el Loop, Comprometer, Cumplir y Reflexionar. También el Despertador, Noticias, Actuar, Observar y Refinar, cuando tienen que apuntar un error.
 
 ## Función
 
@@ -21,7 +21,7 @@ Cuerpo JSON del webhook:
 | Campo | Obligatorio | Contenido |
 |---|---|---|
 | `memoria` | sí | Texto del recuerdo. |
-| `tipo` | sí | `observacion`, `reflexion`, `conocimiento` o `plan`. |
+| `tipo` | sí | `observacion` (lo que pasa en un chat, y los errores), `compromiso` (una petición con lo que se decidió, o cómo acabó) o `reflexion` (una conclusión). Es texto libre: Escribir no comprueba el valor. |
 | `agente` | sí | Nombre del agente. |
 | `chat_id` | sí | Chat al que pertenece el recuerdo, o `GLOBAL`. |
 | `autor` | sí | `usuario`, `agente` o `sistema`. |
@@ -110,7 +110,7 @@ Escribir es un escenario llamado. Cada módulo que puede fallar responde 500 con
 
 ## La tabla `memory_stream`
 
-Escribir es el escenario que guarda los recuerdos. Los únicos que no pasan por él son la nota de Olvidar y algunos registros de error, que se guardan directamente, sin importancia ni vector.
+Escribir es el escenario que guarda los recuerdos. No pasan por él la nota de Olvidar, algunos registros de error y los recuerdos que Comprometer y Cumplir guardan por su cuenta cuando Escribir falla. Se guardan directamente, sin importancia ni vector.
 
 | Columna | La rellena |
 |---|---|

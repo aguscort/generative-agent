@@ -3,31 +3,39 @@
 **Escenario:** `[Human_proxy]:[03-Planning] (08/20) | Comprometer`
 **Blueprint:** [`08-comprometer.blueprint.json`](08-comprometer.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_COMPROMETER__`).
-**Lo llaman:** el Loop (peticiones y liberaciones del usuario), Reflexionar y Noticias (decisiones propias) y Cumplir (avisos de caducidad y de fallo).
+**Lo llaman:** el Loop (lo que pide o anula el usuario), y Reflexionar y Noticias (decisiones propias).
 
 ## Función
 
-Es la puerta de entrada al almacén de compromisos. Sigue la idea de AGENT0 (Shoham, 1993): el agente no hace las cosas en el momento en que se le piden, sino que se compromete a hacerlas en un momento dado, y un compromiso solo se acepta si cumple unas reglas. Comprometer aplica esas reglas y decide:
+Es la única puerta de entrada al almacén de compromisos y el segundo paso de la planificación. [Clasificar](../09-clasificar) ya ha convertido la petición en el enunciado de un compromiso; Comprometer decide si el agente puede asumirlo:
+
+1. **Aplica las reglas** de AGENT0 (Shoham, 1993): si la petición está completa, si hay sitio y si no está repetida.
+2. **Hace el objetivo y el plan.** El objetivo es lo que tiene que ser verdad al final. El plan son los pasos para conseguirlo, y cada paso dice qué herramienta necesita.
+3. **Compara el plan con lo que el agente sabe hacer.** Si le falta una herramienta, rechaza la petición. Si las tiene todas, la acepta.
+4. **Se lo dice al usuario,** con la razón, a través de [Enviar](../17-enviar).
+5. **Lo recuerda.** Guarda en la memoria qué se pidió, qué decidió y cómo pensaba hacerlo.
 
 | Acto | Origen | Decisión posible |
 |---|---|---|
 | `REQUEST` | El usuario pide algo. | Aceptarlo o rechazarlo. |
 | `DECISION` | El propio agente decide hacer algo. | Aceptarlo o rechazarlo. |
-| `UNREQUEST` | El usuario libera al agente de algo. | Borrar los compromisos que queden anulados. |
+| `UNREQUEST` | El usuario dice que ya no hace falta. | Anular los compromisos que correspondan. |
 
 Las reglas para aceptar un compromiso nuevo, en el orden en que se comprueban:
 
-1. **Acción.** Es una de las seis a las que el agente puede comprometerse.
+1. **Acción.** Es una de las que el agente conoce.
 2. **Contenido.** Está claro qué hay que hacer: hay contenido.
 3. **Destinatario.** Si la acción es escribir al chat, hay un chat real al que escribir (no GLOBAL).
 4. **Cadena.** El nivel es 0, 1 o 2. Un compromiso que nace de otro sube un nivel, y así se cortan las cadenas largas.
-5. **Capacidad.** Sus skills dan todo lo que hace falta para cumplirlo y para probarlo. Si no, no sabe hacerlo, y queda apuntado qué le ha faltado. Las abstenciones no necesitan ninguna.
-6. **Tope.** El agente no tiene ya 10 compromisos pendientes con ese chat.
-7. **Duplicado.** No tiene ya apuntado uno que pida lo mismo para el mismo día o con la misma condición. Lo juzga Gemini por el significado, no por las palabras.
+5. **Tope.** El agente no tiene ya 10 compromisos vigentes en ese chat.
+6. **Duplicado.** No tiene ya apuntado uno que pida lo mismo para el mismo día o con la misma condición. Lo juzga Gemini por el significado, no por las palabras.
+7. **Capacidad.** Tiene todas las herramientas que pide el plan.
 
-Además, el momento se ajusta al horario de trabajo del agente: laborables de 8:00 a 20:30, hora de Madrid.
+Una petición rechazada está cerrada: no queda en espera. Si el usuario quiere que el agente aprenda lo que le falta, eso es una petición nueva.
 
-Aquí nacen todos los compromisos y aquí se liberan. El recorrido completo, hasta que un compromiso termina, está en [ciclo-de-vida-del-compromiso.md](../../docs/ciclo-de-vida-del-compromiso.md).
+El momento se ajusta al horario de trabajo del agente: laborables de 8:00 a 20:30, hora de Madrid. Si el compromiso es para ahora y cae dentro del horario, Comprometer pone en marcha [Cumplir](../10-cumplir) al terminar, para no esperar a la media hora siguiente.
+
+El recorrido completo, hasta que un compromiso termina, está en [ciclo-de-vida-del-compromiso.md](../../docs/ciclo-de-vida-del-compromiso.md).
 
 ## Entrada
 
@@ -35,106 +43,115 @@ Aquí nacen todos los compromisos y aquí se liberan. El recorrido completo, has
 |---|---|
 | `agente` | Nombre del agente. |
 | `chat_id` | Chat al que pertenece el compromiso, o `GLOBAL`. |
+| `usuario` | Nombre del interlocutor. Opcional: solo lo envía el Loop. |
 | `acto` | `REQUEST`, `UNREQUEST` o `DECISION`. Por defecto, `DECISION`. |
-| `accion` | `informar`, `preguntar`, `investigar`, `cotizar`, `estudiar` o `abstenerse`. |
-| `contenido` | Qué hay que hacer, en una frase. |
-| `condicion` | Condición de la que depende, si la hay. |
-| `simbolos` | Tickers de Yahoo Finance separados por comas, si los hay. |
+| `accion` | `informar`, `preguntar`, `investigar`, `cotizar` o `estudiar`. |
+| `contenido` | El enunciado del compromiso. Lo que no se ha podido concretar va al final, como `[Sin definir: …]`. |
+| `condicion` | Condición de la que depende, en texto, si la hay. |
+| `simbolos` | Símbolos de Yahoo Finance separados por comas, si los hay. |
 | `dia` | `AAAA-MM-DD`, hora de Madrid. Si falta, hoy. |
 | `hora` | `HH:mm`, hora de Madrid. Si falta: las 08:00 cuando hay día, o la hora actual cuando no lo hay. |
-| `fin` | `AAAA-MM-DD`. Fecha límite; vence ese día a las 20:30. |
-| `nivel` | Longitud de la cadena de compromisos. Por defecto, 0. |
-| `origen` | De dónde viene el compromiso. Si falta, se guarda el acto en minúsculas. |
-| `detalle` | El JSON que devuelve [Clasificar](../09-clasificar): objetivo, criterio, lo que hace falta y la condición escrita como comparación. Opcional. |
+| `fin` | `AAAA-MM-DD`. Hasta cuándo vale; acaba ese día a las 20:30. |
+| `cada` | Cada cuánto se repite, si se repite: «todos los lunes». |
 | `peticion` | Lo que dijo el usuario, literal. Opcional. |
+| `nivel` | Longitud de la cadena de compromisos. Por defecto, 0. |
+| `origen` | De dónde viene el compromiso: `noticias`, `reflexion`. Si falta, se guarda el acto en minúsculas. |
 
-Hoy nadie envía los dos últimos: el Loop todavía no los pasa ([issue 34](https://github.com/aguscort/generative-agent/issues/34)). Sin `detalle` se usan los criterios fijos, y se rechazan los encargos con condición.
+El código admite también la acción `abstenerse`, de una versión anterior. Ya no llega ninguna: pedir que no se avise más de algo es anular un compromiso, no crear otro.
 
 ## Respuesta
 
-Siempre 200, en texto plano (`text/plain; charset=utf-8`). El texto empieza por una palabra que resume la decisión:
+Siempre 200, en JSON:
 
-| Inicio | Cuándo | Ejemplo |
-|---|---|---|
-| `ACEPTADO.` | Se da de alta. | `ACEPTADO. Borja se ha comprometido: (DO 17/11 09:00 cotizar «…»). Lo hará el 17/11 a las 09:00.` |
-| `RECHAZADO.` | No cumple alguna regla. | `RECHAZADO. Borja no se compromete porque ya lo tenía apuntado.` |
-| | No sabe hacerlo. | `RECHAZADO. Borja no sabe hacerlo. Le falta: escribir a su interlocutor.` |
-| | Lo haría una skill averiada. | `RECHAZADO. Borja ahora no puede. No funciona: cotizar.` |
-| `LIBERADO.` | Se borran compromisos. | `LIBERADO. Borja queda libre de estos compromisos con este chat: …` |
-| `NADA.` | Una liberación que no anula nada. | `NADA. Borja no tenía ningún compromiso así con este chat.` |
+```json
+{"decision": "El 31/12/2026 Ana pidió a Borja: «…». Borja la aceptó: …",
+ "enviada": "si",
+ "respuesta": "…"}
+```
 
-Si se aplaza el compromiso por caer fuera del horario, el texto de ACEPTADO lo explica. Si el compromiso tiene condición o fecha de fin, también.
+| Campo | Contenido |
+|---|---|
+| `decision` | Lo que se guarda en la memoria: la petición, la decisión y el plan. |
+| `enviada` | `si` cuando el usuario ya ha recibido la respuesta. En las decisiones propias es siempre `no`, porque no se le escribe. |
+| `respuesta` | Lo que se le ha dicho al usuario. Si `enviada` es `no`, el Loop se la da a Telegram para que la envíe. Vacía en las decisiones propias. |
 
 Si falla un paso, responde 500 con `{"error": "Comprometer › <paso> (<servicio>)"}`.
 
 ## El almacén Compromisos
 
-Cada compromiso es un registro del almacén, con clave generada por Make. Solo están los vigentes: cuando un compromiso termina, se borra, y lo que pasó con él queda en la memoria.
+Cada compromiso es un registro del almacén, con clave generada por Make. Solo están los vigentes: cuando un compromiso termina, Cumplir lo borra, y lo que pasó con él queda en la memoria.
 
-| Campo | Contenido |
-|---|---|
-| `agente` | Nombre del agente. |
-| `chat` | Chat del compromiso o `GLOBAL`. |
-| `accion` | Acción. |
-| `contenido`, `simbolos` | Datos de la acción. |
-| `condicion` | La condición, como comparación en JSON. En las abstenciones, el tema del que se abstiene, en texto. |
-| `peticion` | Lo que dijo el usuario, literal. Vacío si no llega. |
-| `objetivo` | Lo que tiene que ser verdad al final. |
-| `criterios` | Cómo se comprueba el objetivo, en JSON. Vacío en las abstenciones. |
-| `momento` | Cuándo hacerlo (ISO 8601, UTC). |
-| `fin` | Cuándo caduca. Solo las abstenciones pueden no tenerlo. |
-| `linea` | El compromiso en una línea legible (ver abajo). |
-| `nivel` | Longitud de la cadena. |
-| `origen` | De dónde viene. |
-| `estado` | `pendiente` al darse de alta; `en_curso` desde que Cumplir lo reserva y lo envía a Actuar. |
-| `intentos` | Veces que Cumplir lo ha enviado a Actuar sin que se haya completado. |
-| `gastadas` | Acciones hechas hasta ahora. Las suma Actuar. |
-| `motivo` | Por qué no se ha podido cumplir. Lo escribe Refinar. |
-| `creado` | Fecha del alta. |
-| `destinatario` | Chat al que escribir, en las acciones que escriben al chat. |
-| `comprometido_con` | El chat, si es una petición del usuario; `yo`, si es una decisión propia. |
+| Campo | Contenido | Quién lo escribe |
+|---|---|---|
+| `agente` | Nombre del agente. | Comprometer |
+| `chat` | Chat del compromiso o `GLOBAL`. | Comprometer |
+| `accion`, `simbolos`, `condicion` | Datos de la acción. La condición va en texto. | Comprometer |
+| `linea` | El compromiso en una línea legible (ver abajo). Contiene el enunciado. | Comprometer |
+| `peticion` | Lo que dijo el usuario, literal. Vacío en las decisiones propias. | Comprometer |
+| `objetivo` | Lo que tiene que ser verdad al final. | Comprometer. Actuar pone el enunciado si falta |
+| `plan` | Los pasos para conseguirlo, en JSON (ver el módulo 1084). | Comprometer |
+| `cada` | Cada cuánto se repite. Vacío si es una sola vez. | Comprometer |
+| `momento` | Cuándo hacerlo (ISO 8601, UTC). | Comprometer, Cumplir, Actuar, Observar y Refinar |
+| `fin` | Cuándo caduca. Vacío en lo que se repite sin fecha final. | Comprometer |
+| `nivel` | Longitud de la cadena. | Comprometer |
+| `origen` | De dónde viene. | Comprometer |
+| `creado` | Fecha del alta. | Comprometer |
+| `destinatario` | Chat al que escribir, en las acciones que escriben al chat. | Comprometer |
+| `comprometido_con` | El chat, si es una petición del usuario; `yo`, si es una decisión propia. | Comprometer |
+| `estado` | `pendiente`, `en_curso` o `cumplido`. | Comprometer, Cumplir, Actuar, Observar y Refinar |
+| `intentos` | Veces que Cumplir lo ha enviado a Actuar sin que se haya completado. | Cumplir, Actuar y Refinar |
+| `criterios` | Cómo se comprueba el objetivo, en JSON. | Actuar, Observar y Refinar |
+| `gastadas` | Acciones hechas hasta ahora. | Actuar |
+| `motivo` | Por qué no se ha podido cumplir. | Refinar |
+| `resultado` | Cómo se ha cumplido, con sus pruebas. | Observar |
+
+En lo que se repite, Cumplir da de alta la vez siguiente con los mismos datos y una fecha nueva.
 
 Los tres campos que identifican a alguien no son lo mismo. `chat` dice en qué conversación vale el compromiso, y es el que se usa para buscarlo. `destinatario` dice a quién se escribe. `comprometido_con` distingue lo que se ha prometido al usuario de lo que el agente ha decidido por su cuenta: solo si se rompe una promesa se avisa.
 
-La `linea` sigue la notación de AGENT0. Se usa para mostrar el compromiso a Gemini y en las respuestas:
+La `linea` es lo que ven Gemini y los avisos:
 
 ```
-(<TIPO> <DD/MM> <HH:mm> <acción>[ chat:<chat>] «<contenido>»)
-(IF (B «<condición>») (<TIPO> …))
+<DD/MM> <HH:mm>[ chat:<chat>] «<enunciado>»
 ```
 
-Donde `<TIPO>` es `DO` para las tareas propias, `INFORM` para informar, `REQUEST` para preguntar y `REFRAIN` para abstenerse. `(B «…»)` indica una creencia: el compromiso se activa cuando el agente cree que se cumple la condición.
+El enunciado no tiene columna propia: los demás escenarios lo sacan de la `linea`, de lo que hay entre las comillas.
 
 ## Flujo
 
 ```
 1 Webhook
 3 Código: preparación del compromiso
-31 Variables: comprobaciones al recibir
+31 Variables: comprobaciones y comienzo del recuerdo
 80 Router de entrada
-├─ Ruta 1: 81 Respuesta RECHAZADO (falta algo)  [Faltan datos o no sabe hacerlo]
-└─ Ruta 2: 6 Almacén: compromisos vigentes  [Es una liberación o los datos están completos]
-           50 Agregador: compromisos de este chat
-           7 Router
-           ├─ Ruta 1  [Es una liberación]
-           │  60 Gemini: compromisos a liberar
-           │  61 Router
-           │  ├─ Ruta 1: 62 Iterador → 1064 Almacén: borrado  [La línea está en la lista]
-           │  └─ Ruta 2: 64 Respuesta LIBERADO o NADA
-           └─ Ruta 2: 1067 Supabase: el catálogo de skills  [Es un compromiso nuevo]
-              1068 Código: ¿sabe hacerlo?
-              70 Router
-              ├─ Ruta 1: 71 Respuesta RECHAZADO (tope)  [Ya tiene 10 pendientes con este chat]
-              ├─ Ruta 2  [Sabe hacerlo y hay sitio]
-              │  43 Gemini: duplicados
-              │  32 Router
-              │  ├─ Ruta 1: 33 Almacén: alta  [No está duplicado]
-              │  │          34 Respuesta ACEPTADO
-              │  └─ Ruta 2: 35 Respuesta RECHAZADO (duplicado)  [Está duplicado]
-              └─ Ruta 3  [No sabe hacerlo, o ahora no puede]
-                 1072 Respuesta RECHAZADO (no sabe)
-                 1075 Supabase: apunta lo que le falta  [Le falta algo que no sabe hacer]
+├─ Ruta 1: 1088 Variables: rechazada  [Faltan datos]
+├─ Ruta 2: 6 Almacén: compromisos vigentes  [Es una liberación o los datos están completos]
+│          50 Agregador: compromisos de este chat
+│          7 Router
+│          ├─ Ruta 1  [Es una liberación]
+│          │  60 Gemini: compromisos que se anulan
+│          │  61 Router
+│          │  ├─ Ruta 1: 62 Iterador → 1064 Almacén: borrado  [La línea está en la lista]
+│          │  └─ Ruta 2: 1091 Variables: anulada, o nada que anular
+│          └─ Ruta 2: 70 Router  [Es un compromiso nuevo]
+│             ├─ Ruta 1: 1089 Variables: rechazada  [Ya tiene 10 pendientes con este chat]
+│             └─ Ruta 2: 43 Gemini: duplicados  [Hay sitio]
+│                        32 Router
+│                        ├─ Ruta 1: 1081 Supabase: herramientas que tiene  [No está duplicado]
+│                        │          1078 Gemini: objetivo y plan
+│                        │          1084 Código: ¿puede hacerlo?
+│                        │          1087 Variables: aceptada o rechazada
+│                        │          33 Almacén: alta  [Puede hacerlo]
+│                        └─ Ruta 2: 1090 Variables: rechazada  [Está duplicado]
+└─ Ruta 3: 1092 Variables: lo que se ha decidido
+           1093 Router
+           ├─ Ruta 1: 1094 HTTP → Enviar → 1096 Respuesta  [Lo ha pedido el usuario]
+           ├─ Ruta 2: 1095 Respuesta  [Lo ha decidido el agente]
+           ├─ Ruta 3: 1100 HTTP → Escribir  [Hay una decisión]
+           └─ Ruta 4: 1103 Make: poner en marcha Cumplir  [Aceptado y toca ahora]
 ```
+
+Las dos primeras rutas del router 80 deciden y la tercera actúa. Cada salida posible deja la misma pareja de variables, `decision` y `respuesta`, y la tercera ruta las recoge. Así, contestar, responder y recordar se hacen en un solo sitio, sea cual sea la decisión. Se usan variables porque en Make una ruta no puede leer los datos de los módulos de otra.
 
 ## Módulos
 
@@ -151,20 +168,18 @@ Recibe los datos del webhook y la hora actual, y hace cuatro cosas:
    - Pone el acto en mayúsculas, con `DECISION` si no llega.
    - Pone la acción en minúsculas.
    - Pone los símbolos en mayúsculas y sin espacios.
-2. **Calcula el momento en hora de Madrid,** con el cambio de hora incluido. Si el momento pedido cae en un laborable entre las 8:00 y las 20:30, se queda tal cual. Si cae antes de las 8:00 de un laborable, pasa a las 8:00 de ese día. En cualquier otro caso pasa a las 8:00 del siguiente laborable, y se apunta que se ha aplazado.
-3. **Decide destinatario y tipo.** Informar, preguntar y abstenerse escriben al chat, y su destinatario es el chat si no es GLOBAL. `comprometido_con` es el chat en un REQUEST, y `yo` en los demás casos.
+2. **Calcula el momento en hora de Madrid,** con el cambio de hora incluido. Si el momento pedido cae en un laborable entre las 8:00 y las 20:30, se queda tal cual. Si cae antes de las 8:00 de un laborable, pasa a las 8:00 de ese día. En cualquier otro caso pasa a las 8:00 del siguiente laborable. Si el resultado no es posterior a la hora actual, `cm_ya` vale `si`: toca ahora.
+3. **Decide destinatario y tipo.** Informar y preguntar escriben al chat, y su destinatario es el chat si no es GLOBAL. `comprometido_con` es el chat en un REQUEST, y `yo` en los demás casos.
 4. **Calcula la fecha de fin:**
    - si llega `fin`, ese día a las 20:30;
-   - si es una abstención, no tiene fin;
+   - si se repite, no tiene fin;
    - si hay condición, una semana después del momento;
    - si es investigar o estudiar, dos días después a las 20:30;
    - si es informar, preguntar o cotizar, el mismo día a las 20:30, y nunca antes de dos horas.
 
-   Además escribe la `linea` y el momento legible (`DD/MM a las HH:mm`).
+Devuelve, con prefijo `cm_`: acto, accion, chat, contenido, simbolos, condicion, nivel_txt, momento, aplazado, ya, dest, con, fin y cuando. Si la fecha o la hora no tienen el formato esperado, el código falla y actúa el manejador.
 
-Devuelve, con prefijo `cm_`: acto, accion, chat, contenido, simbolos, condicion, nivel_txt, momento, aplazado, dest, con, tipo, fin, cuando y linea. Si la fecha o la hora no tienen el formato esperado, el código falla y actúa el manejador.
-
-### 31. Comprobaciones al recibir (*Set multiple variables*)
+### 31. Comprobaciones y comienzo del recuerdo (*Set multiple variables*)
 
 Calcula cuatro respuestas de sí o no, que usa el router 80:
 
@@ -175,33 +190,39 @@ Calcula cuatro respuestas de sí o no, que usa el router 80:
 | `cm_ok_nivel` | ¿La cadena es corta? | El nivel es 0, 1 o 2. |
 | `cm_ok_cont` | ¿Hay contenido? | El contenido no está vacío. |
 
+Escribe también el comienzo del recuerdo, que es igual para todas las decisiones: `cm_inicio` («El 31/12/2026 Ana pidió a Borja: «…».» o, si es una decisión propia, «El 31/12/2026 Borja quiso hacer esto por su cuenta, a partir de la prensa: «…».») y `cm_sujeto`.
+
 ### 80. Router de entrada
 
 | Ruta | Filtro | Condición |
 |---|---|---|
-| 1 | Faltan datos o no sabe hacerlo | No es UNREQUEST y alguna comprobación da «no». |
+| 1 | Faltan datos | No es UNREQUEST y alguna comprobación da «no». |
 | 2 | Es una liberación o los datos están completos | Es UNREQUEST, o las cuatro comprobaciones dan «sí». |
+| 3 | — | Siempre, después de las otras dos. |
 
 Una liberación nunca se rechaza por falta de datos.
 
-### 81. Respuesta RECHAZADO (falta algo)
+### 1088, 1089, 1090, 1091 y 1087. Las decisiones (*Set multiple variables*)
 
-Da el primer motivo que falle, en este orden:
+Cada módulo deja escritas la `decision`, para la memoria, y la `respuesta`, en neutro, para el usuario:
 
-1. «no sabe hacer eso o no le corresponde»;
-2. «no está claro qué tiene que hacer»;
-3. «no sabe a quién tendría que escribir»;
-4. «sería una cadena de compromisos demasiado larga».
+| Módulo | Decisión | Lo que se le dice al usuario |
+|---|---|---|
+| 1088 | Rechazada: faltan datos | «No puedo aceptar este encargo: …», con el primer motivo que falle: no sabe hacer eso o no le corresponde, no está claro qué hay que hacer, no sabe a quién escribir o la cadena es demasiado larga. |
+| 1089 | Rechazada: demasiados | «No puedo aceptar otro encargo: ya tengo 10 pendientes contigo. Antes tendrías que anular alguno.» |
+| 1090 | Rechazada: ya lo tenía | «No hace falta que lo apunte otra vez, porque ya lo tenía: …» |
+| 1091 | Anulada, o nada que anular | «Anulado. Dejo de ocuparme de esto: …» o «No hay nada que anular: no tenía ningún encargo sobre eso.» |
+| 1087 | Aceptada, o rechazada porque le falta una herramienta | Lo que escribe el módulo 1084. |
+
+El 1087 deja además la variable `empezar`, que vale `si` cuando el compromiso se ha aceptado y toca ahora.
 
 ### 6. Compromisos vigentes (almacén, *Search records*)
 
-Busca los compromisos cuyos `agente` y `chat` son los de la llamada, ordenados por momento. Como mucho trae 100. Si no hay ninguno, sigue igualmente (`continueWhenNoRes`).
-
-No hace falta mirar el estado: en el almacén solo hay compromisos vigentes.
+Busca los compromisos cuyos `agente` y `chat` son los de la llamada, ordenados por momento, salvo los que están en estado `cumplido`. Como mucho trae 100. Si no hay ninguno, sigue igualmente (`continueWhenNoRes`).
 
 ### 50. Compromisos de este chat (agregador de texto)
 
-Junta en un texto los compromisos encontrados, uno por línea, con el formato `<clave> · <linea>`. Este texto sirve para tres cosas: el tope, los duplicados y las liberaciones.
+Junta en un texto los compromisos encontrados, uno por línea, con el formato `<clave> · <linea>`. Este texto sirve para tres cosas: el tope, los duplicados y las anulaciones.
 
 ### 7. Router por tipo de llamada
 
@@ -210,7 +231,7 @@ Junta en un texto los compromisos encontrados, uno por línea, con el formato `<
 | 1 | Es una liberación (UNREQUEST) |
 | 2 | Es un compromiso nuevo (REQUEST o DECISION) |
 
-### 60. Compromisos a liberar (Gemini 3.8 Flash, salida JSON)
+### 60. Compromisos que se anulan (Gemini 3.8 Flash, salida JSON)
 
 Instrucción de sistema:
 
@@ -240,62 +261,24 @@ Petición del interlocutor para dejar de hacer algo:
 
 Esquema de respuesta: `{"lineas": [<texto>, …]}`.
 
-### 62 → 1064. Borrado de los liberados
+### 62 → 1064. Borrado de los anulados
 
 El iterador 62 recorre las líneas que devuelve Gemini. El módulo 1064 borra el compromiso cuya clave es la parte de la línea anterior a `·`.
 
 **Filtro: «La línea está en la lista».** Solo se borra si la línea aparece literalmente en el texto del módulo 50. Así, una línea inventada por Gemini nunca borra nada.
 
-Un compromiso liberado se borra, en vez de marcarse, porque deja de importar al sistema. La decisión queda en la memoria: la guarda el Loop con el texto de la respuesta.
+### 70. Router del tope
 
-### 64. Respuesta LIBERADO o NADA
-
-LIBERADO, con las líneas liberadas separadas por ` / `, o NADA si Gemini no ha devuelto ninguna.
-
-### 1067. El catálogo (Supabase)
-
-Lee las skills con la función `ejecucion_leer` de la base de datos. Las liberaciones no pasan por aquí.
-
-### 1068. ¿Sabe hacerlo? (código JavaScript)
-
-Hace cuatro cosas:
-
-1. **Pone los criterios.** El fijo de cada clase de encargo y el propio que llega en `detalle`. Si no llega ninguno, pone uno general: que lo hecho responda a lo que se pidió.
-2. **Reúne lo que hace falta.** Lo que Clasificar ha escrito en `detalle` y el dato que prueba el criterio fijo, que se mira siempre, aunque Gemini no lo mencione.
-3. **Comprueba la condición.** Tiene que ser una comparación con un número que el código pueda hacer con el dato de una skill. La guarda en JSON.
-4. **Lo compara con el catálogo.**
-
-| `sabe` | Cuándo |
-|---|---|
-| `si` | Todo lo da alguna skill que funciona. También en las abstenciones |
-| `no_sabe` | Algo no lo da ninguna skill. En `faltan` va qué, y para qué |
-| `no_puede` | Lo que falta lo daría una skill averiada |
-
-Las reglas se explican en la [sección 4 de ARQUITECTURA.md](../../docs/ARQUITECTURA.md#43-las-skills).
-
-### 70. Router del compromiso nuevo
-
-Primero mira si sabe hacerlo; después, si hay sitio. La expresión del tope comprueba si existe una décima línea en el texto del módulo 50:
+La expresión comprueba si existe una décima línea en el texto del módulo 50:
 
 ```
-if(accion = abstenerse; "no"; if(get(remove(split(50.text; newline); ""); 10); "si"; "no"))
+if(contains(split("abstenerse"; ","); accion); "no"; if(get(remove(split(50.text; newline); ""); 10); "si"; "no"))
 ```
 
 | Ruta | Filtro | Condición |
 |---|---|---|
-| 1 | Ya tiene 10 pendientes con este chat | Sabe hacerlo y la expresión da «si». |
-| 2 | Sabe hacerlo y hay sitio | Sabe hacerlo y la expresión da «no». |
-| 3 | No sabe hacerlo, o ahora no puede | `sabe` no es `si`. |
-
-Una abstención se acepta aunque ya haya diez. Las que ya están apuntadas sí ocupan sitio en la lista.
-
-### 1072 y 1075. No sabe hacerlo
-
-Responde RECHAZADO con la razón. Después, con la respuesta ya enviada, apunta en la tabla `carencias` lo que ha faltado, con la función `carencias_apuntar`. Si solo falla una skill averiada, no apunta nada: sabe hacerlo, pero ahora no puede.
-
-### 71. Respuesta RECHAZADO (tope)
-
-> RECHAZADO. Borja no se compromete porque tiene demasiados compromisos pendientes.
+| 1 | Ya tiene 10 pendientes con este chat | La expresión da «si». |
+| 2 | Hay sitio | La expresión da «no». |
 
 ### 43. Duplicados (Gemini 3.8 Flash, salida JSON)
 
@@ -332,20 +315,74 @@ Esquema de respuesta: `{"duplicado": <texto>}`.
 
 | Ruta | Filtro | Módulos |
 |---|---|---|
-| 1 | No está duplicado (`duplicado` vacío) | 33 → 34 |
-| 2 | Está duplicado | 35 |
+| 1 | No está duplicado (`duplicado` vacío) | 1081 → 1078 → 1084 → 1087 → 33 |
+| 2 | Está duplicado | 1090 |
+
+### 1081. Herramientas que tiene (Supabase)
+
+Llama a la función `catalogo_leer`, que devuelve las skills activas en texto, una por línea: nombre, para qué sirve, qué necesita y qué devuelve.
+
+### 1078. Objetivo y plan (Gemini 3.8 Flash, salida JSON)
+
+Recibe el enunciado del compromiso, la acción, cuándo empieza y hasta cuándo vale, la condición, los valores y las herramientas que tiene el agente. Usa el nivel de razonamiento bajo. Devuelve:
+
+| Campo | Contenido |
+|---|---|
+| `objetivo` | Lo que tiene que ser verdad cuando el compromiso esté cumplido. Es un resultado, no una acción: para «Avisar a Ana si Repsol baja de 10 euros», «Ana sabe que Repsol ha bajado de 10 euros». |
+| `pasos` | Todo lo que hay que hacer para que el objetivo sea verdad, tenga el agente las herramientas o no. De cada paso, `accion`, `herramienta`, `necesita` y `devuelve`. |
+
+Las reglas del plan:
+
+- Los pasos se piensan desde el objetivo hacia atrás y se escriben en el orden en que se hacen.
+- Cada cosa sin definir es un paso aparte, antes de los que dependen de ella. Si el agente la puede averiguar estudiando el mercado o buscando, el paso la averigua. Si solo la sabe el usuario, porque depende de lo que prefiera, el paso se la pregunta.
+- Cada paso usa una sola herramienta.
+- Esperar a que llegue el momento no es un paso.
+
+Hay seis herramientas con nombre fijo: `cotizar`, `calcular`, `buscar`, `recordar`, `cartera` y `enviar`. Si no sirve ninguna, Gemini le pone nombre a la que haría falta, con un infinitivo. Si no se puede saber hasta terminar un paso anterior, escribe «depende del paso N».
+
+### 1084. ¿Puede hacerlo? (código JavaScript)
+
+Gemini dice qué herramienta pide cada paso, pero si el agente la tiene o no lo dice el catálogo, no Gemini. El código hace tres cosas:
+
+1. **Marca cada paso** con `tiene`: `si`, `no` o `no se sabe`, cuando depende de un paso anterior. Así queda guardado el plan:
+
+   ```json
+   [{"n": 1, "accion": "Enviar a Ana el recordatorio", "herramienta": "enviar", "tiene": "si",
+     "necesita": "el texto del recordatorio", "devuelve": "el mensaje enviado"}]
+   ```
+
+2. **Decide.** Si a algún paso le falta su herramienta, rechaza la petición. Un paso que no se sabe no la bloquea.
+3. **Escribe el recuerdo y la respuesta.** El recuerdo lleva la petición, la decisión, las fechas enteras y el plan. La respuesta va en neutro:
+
+| Decisión | Recuerdo | Respuesta |
+|---|---|---|
+| Aceptada | «El 31/12/2026 Ana pidió a Borja: «…». Borja la aceptó: … Empieza el … Cómo decidió hacerlo: 1) … (enviar).» | «Acepto este encargo: … Empiezo el … a las …» |
+| Rechazada | «El 31/12/2026 Ana pidió a Borja: «…». Cómo pensaba hacerlo: 1) … Borja la rechazó porque le falta: cotizar.» | «No puedo aceptar este encargo: … Todavía no sé hacer esto: …» |
+
+Lo que sigue sin definir se dice también: «Queda por definir: …».
 
 ### 33. Alta (almacén, *Add a record*)
 
-Guarda el compromiso con los campos descritos en «El almacén Compromisos», con estado `pendiente`, 0 intentos y 0 acciones gastadas. El objetivo, los criterios y la condición salen del módulo 1068.
+**Filtro: «Puede hacerlo».** Guarda el compromiso con los campos descritos en «El almacén Compromisos», en estado `pendiente`, con 0 intentos y 0 acciones gastadas. Lo que se rechaza no se guarda en el almacén, pero sí en la memoria.
 
-### 34. Respuesta ACEPTADO
+### 1092 y 1093. Lo que se ha decidido
 
-Monta el texto a partir de la línea, el momento, el aplazamiento, la condición y la fecha de fin. Las abstenciones tienen un texto propio: «Borja se compromete a no hacerlo».
+El 1092 recoge `decision`, `respuesta` y `empezar`. El router 1093 tiene cuatro rutas, que se ejecutan en orden:
 
-### 35. Respuesta RECHAZADO (duplicado)
+| Ruta | Filtro | Qué hace |
+|---|---|---|
+| 1 | Lo ha pedido el usuario | 1094: le manda la respuesta con [Enviar](../17-enviar), que le pone la voz del agente. 1096: responde a quien ha llamado, y dice si ha llegado. |
+| 2 | Lo ha decidido el agente | 1095: responde, sin escribir al usuario. |
+| 3 | Hay una decisión | 1100: guarda el recuerdo con [Escribir](../03-escribir). |
+| 4 | Aceptado y toca ahora | 1103: lanza Cumplir con el módulo *Run a scenario* de Make, sin esperar a que termine. |
 
-> RECHAZADO. Borja no se compromete porque ya lo tenía apuntado.
+Si Enviar no contesta, el manejador del 1094 (1097) sigue adelante, `enviada` queda en `no` y el Loop le da la respuesta a Telegram.
+
+### 1100. El recuerdo (HTTP → Escribir)
+
+Guarda la `decision` como un recuerdo de tipo `compromiso`, uno por petición. El `autor` es `usuario` si la petición es suya y `agente` si es una decisión propia. Sustituye a los recuerdos sueltos que guardaba el Loop con el mensaje, la respuesta y la decisión.
+
+Tiene tipo propio por dos razones: Clasificar puede encontrar las peticiones anteriores sin buscar entre las demás observaciones, y Olvidar no las borra, porque solo borra las de tipo `observacion`.
 
 ## Gestión de errores
 
@@ -355,15 +392,38 @@ Monta el texto a partir de la línea, el momento, el aplazamiento, la condición
 | 6 | 906 → 1006 | `Comprometer › lectura de los compromisos (almacén Compromisos)` |
 | 60 | 960 → 1060 | `Comprometer › compromisos a liberar (Gemini)` |
 | 1064 | 1065 → 1066 | `Comprometer › liberación de compromisos (almacén Compromisos)` |
-| 1067 | 1069 → 1070 | `Comprometer › lectura de lo que sabe hacer (Supabase)` |
-| 1068 | 1071 → 1073 | `Comprometer › comprobación de lo que sabe hacer (código)` |
 | 43 | 943 → 1043 | `Comprometer › comprobación de duplicados (Gemini)` |
+| 1081 | 1082 → 1083 | `Comprometer › lectura de las herramientas (Supabase)` |
+| 1078 | 1079 → 1080 | `Comprometer › objetivo y plan (Gemini)` |
+| 1084 | 1085 → 1086 | `Comprometer › herramientas que le faltan (código)` |
 | 33 | 933 → 1033 | `Comprometer › alta del compromiso (almacén Compromisos)` |
-| 81, 64, 71, 34, 35, 1072 | 981, 964, 971, 934, 935, 1074 | Solo Commit. |
+| 1096, 1095 | 1099, 1098 | Solo Commit. |
 
 En todos los casos con cuerpo, el manejador responde 500 con ese cuerpo y hace Commit.
 
-El 1075 es distinto, porque cuando falla ya se ha respondido. Su manejador (1076 → 1077) deja el error en la memoria, a través de Escribir: `Error en Comprometer › registro de lo que le falta (Supabase) con el encargo «…».`
+Los que vienen después de decidir son distintos, porque el compromiso ya está apuntado:
+
+| Módulo | Manejador | Qué hace |
+|---|---|---|
+| 1094 | 1097 | Resume: sigue sin la confirmación de Enviar. |
+| 1100 | 1101 → 1102 | Guarda el recuerdo directamente en Supabase, sin importancia ni vector, y hace Commit. |
+| 1103 | 1104 | Ignore: el compromiso sale en la vuelta siguiente de Cumplir. |
+
+## Comprobaciones
+
+Probado el 31 de diciembre de 2026, llamando al escenario con un agente de prueba:
+
+| Caso | Resultado |
+|---|---|
+| Un recordatorio, que solo necesita `enviar` | Aceptado y apuntado, con su objetivo y su plan |
+| «Avísame si Santander baja de 6 euros» | Rechazado: no sabe mirar el precio. No se guarda en el almacén, pero sí en la memoria |
+| Una decisión de Noticias que necesita buscar | Rechazada y guardada en la memoria, sin escribir al usuario |
+| La misma petición, dicha de otra forma | Rechazada: ya lo tenía |
+| Anular un compromiso | Anulado |
+| Anular algo que no estaba | «No hay nada que anular» |
+| Algo que se repite cada lunes | Sin fecha de fin. Probados solo los módulos 3 y 1084 |
+
+El arranque inmediato de Cumplir (1103) está probado por partes: el cálculo de `empezar` y el lanzamiento del escenario. Falta verlo con una petición real.
 
 ## Configuración al importar
 
@@ -371,8 +431,9 @@ El 1075 es distinto, porque cuando falla ya se ha respondido. Su manejador (1076
 |---|---|
 | `__HOOK_COMPROMETER__` | Un webhook nuevo. Su URL es `__WEBHOOK_COMPROMETER__` en los escenarios que lo llaman. |
 | `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 6, 1064 y 33), con los campos descritos arriba. |
-| `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 60 y 43). |
-| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 1067 y 1075). |
-| `__CONEXION_API_KEY_MAKE__`, `__WEBHOOK_ESCRIBIR__` | La conexión de API key y la URL de Escribir, para el aviso de error del módulo 1076. |
+| `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 60, 43 y 1078). |
+| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 1081 y 1101). |
+| `__CONEXION_API_KEY_MAKE__`, `__WEBHOOK_ENVIAR__`, `__WEBHOOK_ESCRIBIR__` | La conexión de API key y las URL de Enviar (módulo 1094) y de Escribir (módulo 1100). |
+| `__CONEXION_MAKE__`, `__ID_ESCENARIO_CUMPLIR__` | La conexión con Make que lanza Cumplir y el escenario Cumplir, que se elige en la lista del módulo 1103. Cumplir tiene que estar importado antes. |
 
 Después de importar hay que fijar la programación en *Immediately*.

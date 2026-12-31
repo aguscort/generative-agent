@@ -5,6 +5,9 @@
 **Disparador:** instantáneo, por webhook (`__HOOK_REFLEXIONAR__`).
 **Lo llama:** el Despertador, cada mañana, una vez por cada chat que tenga observaciones sin reflejar.
 
+> [!NOTE]
+> El blueprint publicado es anterior a esta ficha. Cambia el módulo 972: en la consulta, `tipo` es `eq.observacion`.
+
 ## Función
 
 Implementa la reflexión de Park et al. (2023): a partir de las experiencias recientes, el agente saca conclusiones de nivel superior y las guarda en la memoria como recuerdos nuevos.
@@ -85,14 +88,14 @@ Recibe el agente y el chat.
 
 ### 972. Observaciones sin reflejar (Supabase, *Make an API Call*)
 
-Lee de la tabla `memory_stream` las observaciones del chat que todavía no se han reflejado:
+Lee de la tabla `memory_stream` las observaciones del chat que todavía no se han reflejado. Entran también los recuerdos de tipo `compromiso`, que cuentan qué se pidió, qué se decidió y cómo acabó: de ahí puede salir una conclusión sobre cómo trabaja el agente.
 
 ```
 GET /rest/v1/memory_stream
     select=id,memoria,importancia
     agente=eq.<agente>
     chat_id=eq.<chat>
-    tipo=eq.observacion
+    tipo=in.(observacion,compromiso)
     reflejada=is.false
     order=creado.desc
     limit=500
@@ -280,7 +283,7 @@ Las cuatro rutas se ejecutan en orden.
 | Ruta | Filtro | Módulos | Qué hace |
 |---|---|---|---|
 | 1 | — | 10 → 11 → 973 | Por cada conclusión: la guarda con Escribir como `reflexion` en el chat y después le añade las evidencias, con un `PATCH` a la columna `evidencias` de la fila creada. |
-| 2 | La reflexión exige actuar | 31 | Si `necesaria` es true y hay `accion` y `contenido`, pide a Comprometer el compromiso como DECISION. Comprometer aplica sus reglas: capacidades, chat, tope y duplicados. |
+| 2 | La reflexión exige actuar | 31 | Si `necesaria` es true y hay `accion` y `contenido`, pide a Comprometer el compromiso como DECISION. Comprometer aplica sus reglas, hace el plan y decide si lo acepta. |
 | 3 | — | 974 | Marca como reflejadas las observaciones que leyó el módulo 972, con una llamada a la función `marcar_reflejadas`. |
 | 4 | — | 32 | Responde con el número de conclusiones. |
 

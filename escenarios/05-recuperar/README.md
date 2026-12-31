@@ -118,7 +118,7 @@ Lee el registro `ventana|<agente>|<chat>`, cuyo campo `ventana` guarda como text
 
 Recibe el resultado de la búsqueda, `n`, la ventana y los datos para apuntar el mensaje. Hace dos cosas:
 
-- **Prepara la ventana.** Si `n` > 0, saca los `n` últimos mensajes de la ventana, hasta 12, sin el actual. Después prepara la ventana nueva añadiendo al final `<usuario> le dijo a <agente>: «<consulta>»` y conservando los 12 últimos. La respuesta del agente la añade después el Loop.
+- **Prepara la ventana.** Si `n` > 0, saca los `n` últimos mensajes de la ventana, hasta 12, sin el actual. Después prepara la ventana nueva añadiendo al final `<usuario> le dijo a <agente>: «<consulta>»` y conservando los 12 últimos. Lo que dice el agente lo añade después [Enviar](../17-enviar).
 - **Monta la respuesta,** que es el resultado de la búsqueda con esos mensajes en el campo `mensajes`.
 
 Si lo que llega de Supabase no es el resultado de una búsqueda, da error.

@@ -5,15 +5,20 @@
 **Disparador:** instantáneo, por el webhook del bot de Telegram.
 **Procesamiento:** secuencial (`sequential: true`). Los mensajes se atienden de uno en uno y en orden de llegada.
 
+> [!NOTE]
+> El blueprint publicado es anterior a esta ficha. Cambia el módulo 981: en el filtro falta la condición del chat, y en la consulta, `tipo` es `eq.observacion`.
+
 ## Función
 
 Es la puerta de entrada del sistema. Recibe los mensajes que los usuarios escriben al bot de Telegram y hace tres comprobaciones:
 
 1. que el mensaje sea texto y no un comando;
-2. que el remitente sea el usuario autorizado;
+2. que el remitente sea el usuario autorizado y escriba desde su chat privado con el bot;
 3. que no haya superado el límite de mensajes recientes.
 
-Si pasa las tres, entrega el mensaje al Loop y devuelve al usuario el texto que el Loop responda. No interpreta el mensaje ni escribe en la memoria: esas tareas son del Loop.
+Si pasa las tres, entrega el mensaje al Loop. No interpreta el mensaje ni escribe en la memoria.
+
+Lo normal es que la respuesta no la mande este escenario, sino [Enviar](../17-enviar), al que llaman el Loop y Comprometer. Telegram solo escribe al usuario cuando el Loop le devuelve un texto que no ha podido salir por ahí, o un aviso de avería.
 
 ## Entrada
 
@@ -32,7 +37,7 @@ La actualización de Telegram que recibe el módulo *Watch Updates*. Se usan est
 |---|---|---|
 | 70 | Loop (`__WEBHOOK_LOOP__`) | `{"agente": "Borja", "chat_id": <chat>, "usuario": <nombre>, "mensaje": <texto>}` |
 
-La llamada usa la conexión de API key de Make y espera la respuesta del Loop un máximo de 180 segundos. De la respuesta se usan `respuesta`, que es el texto que se envía al usuario, y `acto`, que solo llega cuando no hay nada que contestar.
+La llamada usa la conexión de API key de Make y espera la respuesta del Loop un máximo de 180 segundos. De la respuesta se usan `acto`, que es `NINGUNO` cuando no hay nada más que enviar, y `respuesta`, el texto que se envía en los demás casos.
 
 ## Flujo
 
@@ -63,7 +68,7 @@ Tiene dos rutas, que dependen del remitente.
 
 ### 981. Mensajes recientes (Supabase, *Make an API Call*)
 
-**Filtro de entrada: «Es Usuario Identificado».** El identificador del remitente (`message.from.id`) tiene que ser igual a `__ID_USUARIO_TELEGRAM_AUTORIZADO__`.
+**Filtro de entrada: «Es Usuario Identificado».** El identificador del remitente (`message.from.id`) y el del chat (`message.chat.id`) tienen que ser iguales a `__ID_USUARIO_TELEGRAM_AUTORIZADO__`. En un chat privado con el bot los dos coinciden con el del usuario. En un grupo no, así que el bot no atiende ahí ni al usuario autorizado.
 
 Lee de la tabla `memory_stream` los mensajes que el usuario ha escrito en este chat en los últimos 10 minutos. Como mucho devuelve 10.
 
@@ -72,7 +77,7 @@ GET /rest/v1/memory_stream
     select=id
     agente=eq.Borja
     chat_id=eq.<chat>
-    tipo=eq.observacion
+    tipo=in.(observacion,compromiso)
     autor=eq.usuario
     creado=gt.<hace 10 minutos, en UTC>
     limit=10
@@ -80,7 +85,7 @@ GET /rest/v1/memory_stream
 
 Devuelve una lista en `body`, vacía si no hay mensajes recientes. Los filtros del router 8 cuentan sus elementos.
 
-El recuento se hace sobre los mensajes ya guardados en la memoria, que guarda el Loop. Por eso el mensaje que se está procesando todavía no cuenta.
+El recuento se hace sobre lo que ya está guardado en la memoria: los mensajes, que guarda el Loop como `observacion`, y las peticiones, que guarda Comprometer como `compromiso`. Por eso el mensaje que se está procesando todavía no cuenta.
 
 ### 8. Router del límite
 
@@ -97,7 +102,7 @@ Envía el mensaje al Loop. Tiene desactivado *Return error if HTTP request fails
 
 ### 71. Respuesta al usuario (Telegram, *Send a Text Message or a Reply*)
 
-**Filtro de entrada: «Hay algo que contestar».** El campo `acto` de la respuesta es distinto de `NINGUNO`. El Loop lo envía cuando el mensaje no pide contestación, por ejemplo un «👍», y en ese caso el bot no escribe nada.
+**Filtro de entrada: «Hay algo que contestar».** El campo `acto` de la respuesta es distinto de `NINGUNO`. El Loop envía `NINGUNO` cuando el usuario ya tiene la respuesta, porque se la ha mandado Enviar, y cuando el mensaje no pide contestación, por ejemplo un «👍». En los dos casos este módulo no escribe nada.
 
 Envía al chat el campo `respuesta` del Loop. Si viene vacío, envía:
 
@@ -113,7 +118,7 @@ El mensaje no llega al Loop.
 
 ### 967. Aviso de usuario no autorizado (Telegram)
 
-**Filtro de entrada: «No es Usuario Identificado».** El remitente es distinto del usuario autorizado. En ese caso envía:
+**Filtro de entrada: «No es Usuario Identificado».** El remitente es distinto del usuario autorizado. Si es él pero escribe desde un grupo, no se cumple ninguno de los dos filtros y el bot no contesta. En los demás casos envía:
 
 > No eres un usuario autentificado. Si necesitas un agente, puedes informarte de como despliegar tu propia infraestructura en: https://github.com/aguscort/generative-agent
 

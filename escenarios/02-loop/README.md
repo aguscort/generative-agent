@@ -5,6 +5,9 @@
 **Disparador:** instantáneo, por webhook (`__HOOK_LOOP__`).
 **Lo llama:** [01 · Telegram](../01-telegram/), módulo 70.
 
+> [!WARNING]
+> El blueprint publicado es anterior a esta ficha, que describe el escenario como está hoy en Make. El anterior espera un texto de Comprometer y no llama a Enviar, así que no funciona con el Comprometer publicado.
+
 ## Función
 
 Es el núcleo de la conversación. Por cada mensaje del usuario, el Loop hace cinco cosas:
@@ -12,14 +15,13 @@ Es el núcleo de la conversación. Por cada mensaje del usuario, el Loop hace ci
 1. Lee el perfil del agente.
 2. Pide el resumen de la relación con el usuario.
 3. Recupera los recuerdos relevantes y los mensajes anteriores.
-4. Pide a Clasificar que interprete el mensaje y redacte la respuesta.
-5. Si el mensaje pide o cancela algo, pasa la petición a Comprometer.
+4. Pide a Clasificar que interprete el mensaje y diga qué hay que hacer.
+5. Según lo que sea, actúa:
+   - si el mensaje pide o anula algo, se lo pasa a Comprometer, que decide, contesta al usuario y lo guarda en la memoria;
+   - si basta con contestar, manda la respuesta por medio de Enviar y guarda la conversación en la memoria;
+   - si no pide nada, solo lo guarda.
 
-Entonces devuelve a Telegram el texto con el que responde Borja. Con la respuesta ya enviada, la apunta en la ventana de la conversación y guarda en la memoria lo que se ha dicho y lo que se ha decidido, para que el usuario no tenga que esperar al guardado.
-
-Borja nunca promete algo que no se ha aceptado: si Comprometer rechaza la petición, el usuario recibe el motivo en lugar de la respuesta que había redactado Clasificar.
-
-El Loop no razona por sí mismo. Toda la inteligencia está en los escenarios a los que llama. El Loop los encadena y escribe la memoria.
+El Loop no razona por sí mismo ni escribe lo que dice Borja. Toda la inteligencia está en los escenarios a los que llama; él los encadena. La memoria se guarda siempre después de contestar, para que el usuario no tenga que esperar.
 
 ## Entrada
 
@@ -36,11 +38,13 @@ Cuerpo JSON del webhook:
 
 | Caso | Código | Cuerpo |
 |---|---|---|
-| Correcto | 200 | `{"respuesta": "<texto de Borja>"}` |
-| El mensaje no pide contestación | 200 | `{"respuesta": "", "acto": "NINGUNO"}` |
+| El usuario ya ha recibido la respuesta, o el mensaje no pide ninguna | 200 | `{"respuesta": "…", "acto": "NINGUNO"}` |
+| La respuesta no ha podido salir por Enviar | 200 | `{"respuesta": "<texto en neutro>", "acto": "REQUEST"}` o `"INFORM"` |
 | Fallo en un paso anterior a la respuesta | 500 | `{"respuesta": "Perdona, no puedo atenderte: … (escenario X) …"}` |
 
-Los avisos de error van también en el campo `respuesta` y están redactados como si los dijera Borja. Telegram los envía al usuario igual que una respuesta normal.
+Lo normal es que el usuario ya tenga la respuesta cuando el Loop contesta a Telegram, porque se la ha mandado Enviar. `"acto": "NINGUNO"` le dice a Telegram que no escriba nada más. Cualquier otro valor le dice que mande el texto él mismo.
+
+Los avisos de error van también en el campo `respuesta` y están redactados como si los dijera Borja.
 
 ## Llamadas a otros escenarios
 
@@ -51,8 +55,9 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 | 61 | Resumen (`__WEBHOOK_RESUMEN__`) | `agente`, `chat_id`, `modo: "ON"` | 180 s |
 | 2 | Recuperar (`__WEBHOOK_RECUPERAR__`) | `agente`, `chat_id`, `usuario`, `consulta` (el mensaje), `k: 5`, `n: 12` | 60 s |
 | 80 | Clasificar (`__WEBHOOK_CLASIFICAR__`) | `agente`, `chat_id`, `usuario`, `mensaje`, `descripcion`, `resumen`, `recuerdos`, `mensajes` | 60 s |
-| 96 | Comprometer (`__WEBHOOK_COMPROMETER__`) | `agente`, `chat_id`, `acto`, `accion`, `dia`, `hora`, `fin`, `condicion`, `simbolos`, `contenido` | 60 s |
-| 97, 98, 100, 93, 94, 980 | Escribir (`__WEBHOOK_ESCRIBIR__`) | `memoria`, `tipo`, `agente`, `chat_id`, `autor` | 120 s |
+| 96 | Comprometer (`__WEBHOOK_COMPROMETER__`) | `agente`, `chat_id`, `usuario`, `acto`, `accion`, `dia`, `hora`, `fin`, `cada`, `condicion`, `simbolos`, `contenido`, `peticion` (el mensaje literal) | 60 s |
+| 985 | Enviar (`__WEBHOOK_ENVIAR__`) | `agente`, `chat_id`, `usuario`, `texto` | 60 s |
+| 93, 94, 980 | Escribir (`__WEBHOOK_ESCRIBIR__`) | `memoria`, `tipo`, `agente`, `chat_id`, `autor` | 120 s |
 
 ## Flujo
 
@@ -65,15 +70,11 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 90 Router
 ├─ Ruta 1  [REQUEST o UNREQUEST]
 │  96 HTTP → Comprometer
-│  972 Variables: respuesta definitiva
+│  972 Variables: qué se le dice a Telegram
 │  99 Respuesta 200
-│  977 Almacén Caché: apunta la respuesta en la ventana
-│  97 HTTP → Escribir: mensaje del usuario
-│  98 HTTP → Escribir: respuesta de Borja
-│  100 HTTP → Escribir: decisión de Comprometer
 ├─ Ruta 2  [INFORM]
+│  985 HTTP → Enviar: contesta al usuario
 │  95 Respuesta 200
-│  973 Almacén Caché: apunta la respuesta en la ventana
 │  93 HTTP → Escribir: mensaje del usuario
 │  94 HTTP → Escribir: respuesta de Borja
 └─ Ruta 3  [NINGUNO]
@@ -97,9 +98,9 @@ Pide al escenario Resumen el resumen de lo que el agente sabe de sí mismo, de s
 
 ### 2. Recuerdos y mensajes anteriores (HTTP → Recuperar)
 
-Envía el mensaje como consulta. Pide los 5 recuerdos más útiles (`k: 5`) y los 12 últimos mensajes de la conversación (`n: 12`), que son los del usuario y los de Borja. Como `n` es mayor que 0, Recuperar apunta además este mensaje en la ventana de la conversación. De la respuesta se usan `texto`, los recuerdos numerados; `mensajes`; y `ventana`, la ventana ya actualizada, a la que después se añade la respuesta de Borja.
+Envía el mensaje como consulta. Pide los 5 recuerdos más útiles (`k: 5`) y los 12 últimos mensajes de la conversación (`n: 12`), que son los del usuario y los de Borja. Como `n` es mayor que 0, Recuperar apunta además este mensaje en la ventana de la conversación. De la respuesta se usan `texto`, los recuerdos numerados, y `mensajes`.
 
-### 80. Clasificación y respuesta (HTTP → Clasificar)
+### 80. Clasificación (HTTP → Clasificar)
 
 Envía a Clasificar el mensaje con todo el contexto reunido:
 
@@ -110,7 +111,7 @@ Envía a Clasificar el mensaje con todo el contexto reunido:
 | `recuerdos` | Recuerdos recuperados (2). |
 | `mensajes` | Mensajes anteriores (2). |
 
-Clasificar devuelve el acto comunicativo (`acto`), la respuesta redactada (`respuesta`) y, si el mensaje pide algo, los datos del posible compromiso: `accion`, `dia`, `hora`, `fin`, `condicion`, `simbolos` y `contenido`.
+Clasificar devuelve el acto comunicativo (`acto`) y, según el caso, la respuesta en neutro (`respuesta`) o los datos del posible compromiso: `accion`, `dia`, `hora`, `fin`, `cada`, `condicion`, `simbolos` y `contenido`.
 
 ### 90. Router por acto
 
@@ -124,55 +125,44 @@ Son los cuatro actos que puede devolver Clasificar, así que siempre se toma una
 
 ### 96. Decisión sobre el compromiso (HTTP → Comprometer)
 
-Solo en la ruta 1. Pasa a Comprometer el acto y los datos del compromiso tal como los devuelve Clasificar. Comprometer decide si lo acepta, lo rechaza o, en un UNREQUEST, qué compromisos libera, y responde con un texto que empieza por ACEPTADO, RECHAZADO, LIBERADO o NADA.
+Solo en la ruta 1. Pasa a Comprometer el acto y los datos del compromiso tal como los devuelve Clasificar, y el mensaje literal del usuario. Comprometer hace el plan, decide, se lo dice al usuario por medio de Enviar y guarda la petición y la decisión en la memoria. Devuelve `decision`, `enviada` y `respuesta`.
 
-### 972. Respuesta definitiva (*Set multiple variables*)
+En esta ruta el Loop no guarda nada: hay un solo recuerdo por petición, y lo escribe Comprometer.
 
-Clasificar redacta su respuesta antes de que Comprometer decida. Este módulo elige qué se le dice al usuario según la primera palabra de la decisión:
+### 972. Qué se le dice a Telegram (*Set multiple variables*)
 
-| Decisión | Respuesta |
+| Variable | Valor |
 |---|---|
-| `ACEPTADO` o `LIBERADO` | La que redactó Clasificar. |
-| `NADA` | «No tenía nada apuntado sobre eso.» |
-| `RECHAZADO`, porque ya lo tenía apuntado | «Eso ya lo tengo apuntado.» |
-| `RECHAZADO`, porque tiene demasiados compromisos | «No puedo: ya tengo demasiados compromisos pendientes. Líbrame antes de alguno.» |
-| `RECHAZADO`, porque no está claro qué hay que hacer | «No me queda claro qué quieres que haga. Dímelo con más detalle.» |
-| `RECHAZADO`, por cualquier otro motivo | «Eso no puedo hacerlo.» |
-| Cualquier otro texto | «Perdona, no he podido apuntarlo (escenario Comprometer). Repítemelo en un momento.» |
+| `respuesta` | La que devuelve Comprometer. Si no llega ninguna, «Perdona, no he podido apuntarlo (escenario Comprometer). Repítemelo en un momento.» |
+| `acto` | `NINGUNO` si `enviada` es `si`, porque el usuario ya la tiene. Si no, `REQUEST`. |
 
-La última fila cubre el caso de que Make conteste en lugar de Comprometer, por ejemplo con «Accepted» cuando el escenario está desactivado.
+La respuesta de reserva cubre el caso de que Make conteste en lugar de Comprometer, por ejemplo con «Accepted» cuando el escenario está desactivado.
+
+### 985. Contestar al usuario (HTTP → Enviar)
+
+Solo en la ruta 2. Manda a [Enviar](../17-enviar) la respuesta en neutro que ha escrito Clasificar. Enviar le pone la voz del agente, la manda por Telegram y la apunta en la ventana de la conversación.
 
 ### 99, 95 y 976. Respuesta a Telegram
 
-Responden 200. El 99 envía la respuesta definitiva del módulo 972, y el 95, la que redactó Clasificar. El 976 envía una respuesta vacía con `"acto": "NINGUNO"`, para que Telegram no escriba nada.
+Responden 200. El 99 envía las variables del módulo 972. El 95, la respuesta en neutro, con `"acto": "NINGUNO"` si Enviar la ha entregado o `"INFORM"` si no. El 976, una respuesta vacía con `"acto": "NINGUNO"`.
 
 Make entrega la respuesta en cuanto se ejecuta este módulo, y el escenario sigue con el guardado.
 
-### 977 y 973. Ventana de la conversación (almacén Caché, *Update a record*)
-
-Añaden la respuesta de Borja al final de la ventana que devolvió Recuperar, en el registro `ventana|<agente>|<chat>`. Así, el mensaje siguiente del usuario se interpreta con lo que Borja acaba de decir: un «sí» puede aceptar algo que él ha ofrecido.
-
-### 97, 93 y 980. Mensaje del usuario (HTTP → Escribir)
+### 93 y 980. Mensaje del usuario (HTTP → Escribir)
 
 Guarda en la memoria una observación con autor `usuario`:
 
 > `<usuario> le dijo a <agente>: «<mensaje>»`
 
-### 98 y 94. Respuesta de Borja (HTTP → Escribir)
+### 94. Respuesta de Borja (HTTP → Escribir)
 
-Guarda una observación con autor `agente` con lo que se ha respondido al usuario:
+Guarda una observación con autor `agente` con lo que se ha respondido al usuario, tal como lo ha recibido:
 
 > `<agente> le respondió a <usuario>: «<respuesta>»`
 
-### 100. Decisión de Comprometer (HTTP → Escribir)
-
-Solo en la ruta 1. Guarda una observación con autor `agente`:
-
-> `Decisión de <agente> sobre sus compromisos: <respuesta de Comprometer>`
-
 ### Si llega otro mensaje durante el guardado
 
-El guardado dura unos segundos. Si el usuario escribe otra vez en ese rato, Borja ya cuenta con el mensaje anterior y con su propia respuesta, porque los dos están en la ventana de la conversación. Lo que puede faltar todavía es que aparezcan como recuerdos.
+El guardado dura unos segundos. Si el usuario escribe otra vez en ese rato, Borja ya cuenta con el mensaje anterior y con su propia respuesta, porque Recuperar y Enviar los han apuntado en la ventana de la conversación. Lo que puede faltar todavía es que aparezcan como recuerdos.
 
 ## Gestión de errores
 
@@ -188,28 +178,29 @@ Cada fallo se convierte en un aviso para el usuario, y la forma de avisar depend
 | 80 | 117 → 118 | «… ha fallado la clasificación de tu mensaje (escenario Clasificar) …» |
 | 96 | 135 → 136 | «… ha fallado la decisión sobre lo que me pides (escenario Comprometer) …» |
 
+**Al contestar.** Si Enviar no responde (985), el manejador hace Resume (986) y el 95 le da la respuesta en neutro a Telegram para que la mande.
+
 **Después de la respuesta.** La respuesta solo se puede enviar una vez, así que el manejador manda otro mensaje de Telegram al chat, en el que Borja pide al usuario que repita lo que ha dicho. Commit detiene también los guardados que quedaban.
 
 | Módulo | Manejador | Aviso |
 |---|---|---|
-| 97, 93, 980 | 964 → 138, 962 → 132, 982 → 983 | «Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Escribir).» |
-| 98, 94 | 965 → 140, 963 → 134 | «Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Escribir).» |
-| 100 | 966 → 142 | «Perdona, ¿me repites lo que me has pedido? No he podido guardar lo que he decidido (escenario Escribir).» |
+| 93, 980 | 962 → 132, 982 → 983 | «Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Escribir).» |
+| 94 | 963 → 134 | «Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Escribir).» |
 
-Si falla también ese envío, un manejador anidado hace Commit (967 a 971 y 984) y el fallo queda solo en el historial de ejecuciones de Make.
-
-**La ventana.** Si falla su actualización (977 o 973), el manejador hace Resume (981 o 978) y el guardado sigue. Solo se pierde esa respuesta en la ventana.
+Si falla también ese envío, un manejador anidado hace Commit (967, 968 y 984) y el fallo queda solo en el historial de ejecuciones de Make.
 
 **La propia respuesta.** Si falla el envío a Telegram (99, 95 o 976), el manejador solo hace Commit (974, 975 y 979).
+
+Los avisos de avería no pasan por Enviar: los manda el Loop directamente, para que no dependan de otro escenario.
 
 ## Configuración al importar
 
 | Marcador | Qué poner |
 |---|---|
 | `__HOOK_LOOP__` | Un webhook nuevo para este escenario. Su URL es la que usa Telegram (módulo 70) como `__WEBHOOK_LOOP__`. |
-| `__ALMACEN_CACHE__` | El almacén Caché: el perfil del agente, con la clave `perfil\|<agente>` y el campo `resumen` (módulo 960), y la ventana de la conversación (977 y 973). |
+| `__ALMACEN_CACHE__` | El almacén Caché, con el perfil del agente en la clave `perfil\|<agente>`, campo `resumen` (módulo 960). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key con la que se llaman los webhooks de los escenarios. |
-| `__CONEXION_TELEGRAM__` | La conexión con el bot de Telegram, para los avisos posteriores a la respuesta (módulos 962 a 966 y 982). |
-| `__WEBHOOK_RESUMEN__`, `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_CLASIFICAR__`, `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ESCRIBIR__` | Las URL de los webhooks de esos escenarios. |
+| `__CONEXION_TELEGRAM__` | La conexión con el bot de Telegram, para los avisos posteriores a la respuesta (módulos 962, 963 y 982). |
+| `__WEBHOOK_RESUMEN__`, `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_CLASIFICAR__`, `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ENVIAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de los webhooks de esos escenarios. |
 
 Después de importar hay que fijar la programación en *Immediately*.

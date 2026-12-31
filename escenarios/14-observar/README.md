@@ -4,15 +4,20 @@
 **Blueprint:** [`14-observar.blueprint.json`](14-observar.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_OBSERVAR__`).
 
+> [!WARNING]
+> El blueprint publicado es anterior a esta ficha, que describe el escenario como está hoy en Make. El anterior borra el compromiso cumplido y lo guarda él mismo en la memoria, en vez de dejárselo a Cumplir.
+
 ## Función
 
 Comprueba si lo que ha hecho Actuar cumple los criterios del compromiso y decide cómo seguir:
 
 | Situación | Qué hace Observar |
 |---|---|
-| Se cumplen todos los criterios | Cierra el plan, borra el compromiso y guarda en la memoria lo conseguido |
+| Se cumplen todos los criterios | Cierra el plan y marca el compromiso como `cumplido`, con las pruebas |
 | Falta alguno y quedan pasos | Llama a Actuar |
 | Algo ha fallado, un criterio no se cumple o no quedan pasos | Llama a Refinar |
+
+No borra el compromiso ni escribe en la memoria que se ha cumplido: eso lo hace [Cumplir](../10-cumplir) en su vuelta siguiente, igual que con los que fallan. Así todos los compromisos se cierran en un solo sitio.
 
 Recibe la clave del compromiso, de Actuar o de sí mismo: `{"clave": "<clave del compromiso>"}`.
 
@@ -34,8 +39,7 @@ Recibe la clave del compromiso, de Actuar o de sí mismo: `{"clave": "<clave del
 │  1026 HTTP → Observar
 ├─ Ruta 2  [Cumplido]
 │  1021 Supabase: cierra el plan
-│  1030 Almacén Compromisos: borrado
-│  1029 HTTP → Escribir: lo ha cumplido
+│  1057 Almacén Compromisos: lo marca como cumplido
 ├─ Ruta 3  [Continuar]
 │  1022 Almacén Compromisos: guarda los criterios
 │  1031 HTTP → Actuar
@@ -58,11 +62,21 @@ Gemini recibe lo que se pidió, los criterios y los resultados, y para cada crit
 
 Después el escenario se llama a sí mismo (1026) para decidir con los criterios ya juzgados.
 
-### 1021, 1030 y 1029. Cumplido
+### 1021 y 1057. Cumplido
 
-Cierra el plan como `cumplido`, borra el compromiso del almacén y guarda en la memoria del chat:
+Cierra el plan como `cumplido` y pone en el compromiso tres campos:
 
-> `<agente> cumplió su compromiso «<contenido>». Pruebas: <pruebas>.`
+| Campo | Valor |
+|---|---|
+| `estado` | `cumplido` |
+| `momento` | Ahora, para que Cumplir lo recoja en la vuelta siguiente |
+| `resultado` | Qué se hizo en cada paso, con su prueba, y lo que se ha averiguado |
+
+El `resultado` lo escribe el módulo 1018 con los pasos hechos del plan:
+
+> `1) enviar, con el mensaje «…» (prueba: Telegram, mensaje 1234, 30/12/2026 10:00).`
+
+Si algún paso ha averiguado algo, se añade «Lo que averiguó: …», con su fuente. Es lo que Cumplir guarda después en la memoria como «Cómo lo hizo».
 
 ## Gestión de errores
 
@@ -82,16 +96,15 @@ El compromiso no se pierde: sigue reservado, y Cumplir lo vuelve a enviar a la m
 | 1027 | 1044 → 1051 | guardado del juicio (almacén Compromisos) |
 | 1026 | 1045 → 1052 | llamada para decidir tras el juicio (webhook) |
 | 1021 | 1036 → 1040 | cierre del plan (Supabase) |
-| 1030 | 1046 → 1053 | borrado del compromiso cumplido (almacén Compromisos) |
-| 1029 | 1047 → 1054 | recuerdo del compromiso cumplido (Escribir) |
+| 1057 | 1058 → 1059 | marca del compromiso cumplido (almacén Compromisos) |
 | 1022 | 1037 → 1041 | guardado de los criterios antes de continuar (almacén Compromisos) |
 | 1031 | 1048 → 1055 | llamada a Actuar (webhook) |
 | 1023 | 1038 → 1042 | guardado de los criterios antes de refinar (almacén Compromisos) |
 | 1032 | 1049 → 1056 | llamada a Refinar (webhook) |
 
-Hay dos casos aparte. Si falla el borrado (1030), el compromiso vuelve a salir aunque ya esté cumplido: Actuar no repite nada, pero Cumplir acaba cerrándolo como fallido. Si falla el recuerdo (1029), el compromiso ya se ha borrado, y el aviso del error lleva el texto de lo que se ha conseguido.
+Hay un caso aparte. Si falla la marca (1057), el plan ya está cerrado pero el compromiso sigue `en_curso` y vuelve a salir: Actuar no repite nada, y Cumplir acaba cerrándolo como fallido aunque se haya cumplido.
 
-El 1017 y el 1047 escriben directamente en Supabase: el primero, porque aún no se sabe de qué agente es el compromiso; el segundo, porque lo que ha fallado es Escribir. Los demás usan Escribir.
+El 1017 escribe directamente en Supabase, porque aún no se sabe de qué agente es el compromiso. Los demás usan Escribir.
 
 ## Configuración al importar
 
