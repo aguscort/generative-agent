@@ -35,18 +35,18 @@ El recorrido completo de un compromiso está en [ciclo-de-vida-del-compromiso.md
 21 Router (por cada compromiso)
 ├─ Ruta 1  [Ha pasado su fecha de fin]
 │  70 Almacén: borrado
-│  1219 HTTP → Escribir: no se ha cumplido, y por qué
+│  1219 HTTP → Recordar: no se ha cumplido, y por qué
 │  71 HTTP → Enviar: se lo dice al usuario  [Era una promesa a un chat]
 ├─ Ruta 2  [Ha fallado tres veces]
 │  72 Almacén: borrado
-│  1220 HTTP → Escribir: no se ha cumplido, y por qué
+│  1220 HTTP → Recordar: no se ha cumplido, y por qué
 │  73 HTTP → Enviar: se lo dice al usuario  [Era una promesa a un chat]
 ├─ Ruta 3  [Vigente y con menos de tres intentos: reservar]
 │  80 Almacén: reserva (en_curso, +30 min, +1 intento)
 │  1197 HTTP → Actuar
 ├─ Ruta 4  [Está cumplido]
 │  1227 Almacén: borrado
-│  1229 HTTP → Escribir: se ha cumplido, y cómo
+│  1229 HTTP → Recordar: se ha cumplido, y cómo
 └─ Ruta 5  [Se repite y esta vez ya ha acabado]
    1228 Gemini: cuándo toca la próxima vez
    1230 Código: comprueba la fecha
@@ -89,7 +89,7 @@ Las cuatro primeras son excluyentes: cada compromiso toma una sola. La quinta se
 
 Borra el compromiso por su clave.
 
-### 1219, 1220 y 1229. Constancia en la memoria (HTTP → Escribir)
+### 1219, 1220 y 1229. Constancia en la memoria (HTTP → Recordar)
 
 Guardan en el chat del compromiso un recuerdo de tipo `compromiso` y autor `agente`, con la misma forma con la que Comprometer guardó la petición:
 
@@ -157,16 +157,16 @@ La observación se guarda en el chat del compromiso, o en GLOBAL si no tiene cha
 | Módulo | Registro | Paso | Después |
 |---|---|---|---|
 | 20 | 1205, directo en Supabase, sin agente, en GLOBAL | búsqueda de compromisos vencidos (almacén Compromisos) | Commit (920) |
-| 70 | 1170, por Escribir | borrado del compromiso caducado (almacén Compromisos) | Ignore (1206) |
-| 71 | 1171, por Escribir | aviso de caducidad al chat (Enviar) | Ignore (1207) |
-| 72 | 1172, por Escribir | borrado del compromiso fallido (almacén Compromisos) | Ignore (1208) |
-| 73 | 1173, por Escribir | aviso de fallo al chat (Enviar) | Ignore (1209) |
-| 80 | 1180, por Escribir | reserva del compromiso (almacén Compromisos) | Ignore (1210) |
-| 1197 | 1198, por Escribir | envío del compromiso a Actuar (Actuar) | Ignore (1211) |
-| 1227 | 1231, por Escribir | cierre del compromiso cumplido (almacén Compromisos) | Ignore (1234) |
-| 1228 | 1232, por Escribir | cálculo de la próxima vez (Gemini) | Ignore (1236) |
-| 1230 | 1238, por Escribir | comprobación de la próxima fecha (código) | Ignore (1240) |
-| 1233 | 1244, por Escribir | alta de la próxima vez (almacén Compromisos) | Ignore (1245) |
+| 70 | 1170, por Recordar | borrado del compromiso caducado (almacén Compromisos) | Ignore (1206) |
+| 71 | 1171, por Recordar | aviso de caducidad al chat (Enviar) | Ignore (1207) |
+| 72 | 1172, por Recordar | borrado del compromiso fallido (almacén Compromisos) | Ignore (1208) |
+| 73 | 1173, por Recordar | aviso de fallo al chat (Enviar) | Ignore (1209) |
+| 80 | 1180, por Recordar | reserva del compromiso (almacén Compromisos) | Ignore (1210) |
+| 1197 | 1198, por Recordar | envío del compromiso a Actuar (Actuar) | Ignore (1211) |
+| 1227 | 1231, por Recordar | cierre del compromiso cumplido (almacén Compromisos) | Ignore (1234) |
+| 1228 | 1232, por Recordar | cálculo de la próxima vez (Gemini) | Ignore (1236) |
+| 1230 | 1238, por Recordar | comprobación de la próxima fecha (código) | Ignore (1240) |
+| 1233 | 1244, por Recordar | alta de la próxima vez (almacén Compromisos) | Ignore (1245) |
 
 Si falla la búsqueda inicial, todavía no se sabe de qué agente es el error. Por eso ese registro se escribe directamente en Supabase, sin agente.
 
@@ -204,7 +204,7 @@ El chat de la prueba no existía, así que Telegram rechazó el aviso, como era 
 |---|---|
 | `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 20, 70, 72, 80, 1227 y 1233). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_ENVIAR__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. |
+| `__WEBHOOK_ENVIAR__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_RECORDAR__` | Las URL de esos escenarios. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 1228). |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase, para los registros directos de los módulos 1205, 1221, 1222 y 1239. |
 

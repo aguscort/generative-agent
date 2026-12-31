@@ -81,7 +81,7 @@
 <path d="M237,876 V894" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <rect x="112" y="900" width="250" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M121,900.8 H124 V965.2 H121 A11,11 0 0 1 112.8,954 V912 A11,11 0 0 1 121,900.8 z" fill="#8E4EC6"/>
-<text x="138" y="928" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Escribir</text>
+<text x="138" y="928" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Recordar</text>
 <text x="138" y="951" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
 <circle cx="76" cy="933" r="15" fill="#1B1B1F"/>
 <text x="76" y="939" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">6</text>
@@ -103,7 +103,7 @@
 <text x="556" y="1153" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">13 · Ejecución</text>
 <rect x="530" y="1192" width="160" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M539,1192.8 H542 V1257.2 H539 A11,11 0 0 1 530.8,1246 V1204 A11,11 0 0 1 539,1192.8 z" fill="#8E4EC6"/>
-<text x="556" y="1220" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Escribir</text>
+<text x="556" y="1220" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Recordar</text>
 <text x="556" y="1243" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
 <rect x="530" y="1282" width="160" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M539,1282.8 H542 V1347.2 H539 A11,11 0 0 1 530.8,1336 V1294 A11,11 0 0 1 539,1282.8 z" fill="#D98E04"/>
@@ -160,7 +160,7 @@
 <path d="M510,1737 H542" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <rect x="550" y="1704" width="156" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M559,1704.8 H562 V1769.2 H559 A11,11 0 0 1 550.8,1758 V1716 A11,11 0 0 1 559,1704.8 z" fill="#8E4EC6"/>
-<text x="576" y="1732" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Escribir</text>
+<text x="576" y="1732" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Recordar</text>
 <text x="576" y="1755" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
 <path d="M708,1737 H740" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <rect x="748" y="1704" width="186" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>

@@ -73,7 +73,7 @@ El compromiso no se pierde: sigue reservado, y Cumplir lo vuelve a enviar a la m
 | 1019 | 1029 → 1031 | cierre del plan (Supabase) |
 | 1025 | 1034 → 1038 | devolución a Cumplir (almacén Compromisos) |
 
-El 1015 escribe directamente en Supabase, en GLOBAL, porque todavía no se sabe de qué agente es el compromiso. Los demás usan Escribir.
+El 1015 escribe directamente en Supabase, en GLOBAL, porque todavía no se sabe de qué agente es el compromiso. Los demás usan Recordar.
 
 ## Configuración al importar
 
@@ -83,4 +83,4 @@ El 1015 escribe directamente en Supabase, en GLOBAL, porque todavía no se sabe 
 | `__ALMACEN_COMPROMISOS__` | El almacén de compromisos. |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase. |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_ACTUAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. |
+| `__WEBHOOK_ACTUAR__`, `__WEBHOOK_RECORDAR__` | Las URL de esos escenarios. |

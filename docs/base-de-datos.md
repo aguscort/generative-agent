@@ -44,7 +44,7 @@ erDiagram
 | `tipo` | text | sí | | Clase de recuerdo |
 | `autor` | text | no | | `usuario`, `agente` o `sistema` |
 | `memoria` | text | sí | | El recuerdo en lenguaje natural |
-| `importancia` | smallint | no | | Trascendencia económica, de 1 a 10. La pone Gemini en Escribir |
+| `importancia` | smallint | no | | Trascendencia económica, de 1 a 10. La pone Gemini en Recordar |
 | `embedding` | vector(768) | no | | Vector semántico, de `gemini-embedding-2` |
 | `evidencias` | text[] | sí | lista vacía | Identificadores de los recuerdos en los que se apoya una reflexión |
 | `reflejada` | boolean | sí | `false` | Si la observación ya ha pasado por una reflexión |
@@ -64,7 +64,7 @@ En los datos hay además recuerdos de versiones anteriores, de tipo `conocimient
 
 Los de tipo `compromiso` se tratan casi como una observación: cuentan para el límite de mensajes de Telegram, si son del usuario, y pasan por la reflexión. La diferencia es que Olvidar no los borra, para que el agente pueda decir siempre qué se le ha pedido. A cambio, se acumulan.
 
-**Recuerdos sin importancia ni vector.** Son los que no pasan por Escribir: los registros de error que un escenario guarda directamente, la nota que deja Olvidar y los recuerdos de un compromiso que Comprometer o Cumplir guardan por su cuenta cuando Escribir falla. Compiten en la búsqueda con importancia y relevancia cero, y Olvidar nunca los borra.
+**Recuerdos sin importancia ni vector.** Son los que no pasan por Recordar: los registros de error que un escenario guarda directamente, la nota que deja Olvidar y los recuerdos de un compromiso que Comprometer o Cumplir guardan por su cuenta cuando Recordar falla. Compiten en la búsqueda con importancia y relevancia cero, y Olvidar nunca los borra.
 
 ## 3. Decisiones de diseño
 
@@ -159,7 +159,7 @@ Make se conecta con el módulo oficial de Supabase. Para escribir una fila nueva
 | Escenario | Módulo | Llamada |
 |---|---|---|
 | Telegram | 981 | `GET /rest/v1/memory_stream`: mensajes y peticiones del usuario en los últimos 10 minutos, 10 como máximo |
-| Escribir | 912 | *Create a Row* con el recuerdo, su importancia y su vector |
+| Recordar | 912 | *Create a Row* con el recuerdo, su importancia y su vector |
 | Recuperar | 917 | `POST /rest/v1/rpc/recuperar` |
 | Reflexionar | 972 | `GET /rest/v1/memory_stream`: observaciones y recuerdos de compromisos del chat sin reflejar, 500 como máximo |
 | Reflexionar | 973 | `PATCH /rest/v1/memory_stream?id=eq.<id>`: evidencias de la conclusión |
@@ -168,8 +168,8 @@ Make se conecta con el módulo oficial de Supabase. Para escribir una fila nueva
 | Despertador | 1120 | `GET /rest/v1/memory_stream`: chats con observaciones sin reflejar |
 | Clasificar | 956 | `GET /rest/v1/memory_stream`: peticiones anteriores del chat, con lo que se decidió, y mensajes del usuario; 40 como máximo |
 | Comprometer | 1081 | `POST /rest/v1/rpc/catalogo_leer` |
-| Comprometer | 1101 | *Create a Row* con el recuerdo de la petición, si falla Escribir |
-| Cumplir | 1221, 1222 y 1239 | *Create a Row* con el recuerdo de cómo acabó un compromiso, si falla Escribir |
+| Comprometer | 1101 | *Create a Row* con el recuerdo de la petición, si falla Recordar |
+| Cumplir | 1221, 1222 y 1239 | *Create a Row* con el recuerdo de cómo acabó un compromiso, si falla Recordar |
 | Actuar, Observar y Refinar | 1143, 1019 y 1017 | `POST /rest/v1/rpc/ejecucion_leer` |
 | Actuar, Observar y Refinar | 1145, 1147, 1150 y 1154; 1021; 1018 y 1019 | `POST /rest/v1/rpc/plan_guardar` |
 | Despertador, Noticias, Cumplir | 1118 y 1119; 1113 y 1114; 1205 | *Create a Row* con un registro de error |
@@ -190,7 +190,7 @@ El cuerpo de la llamada a `recuperar`:
 - **En `map`, el nombre del campo va entre comillas:** `map(972.body; "importancia")`.
 - **Las fechas de los filtros van en UTC y con la Z al final:** `formatDate(addMinutes(now; -10); "YYYY-MM-DDTHH:mm:ss[Z]"; "UTC")`.
 - **Una lectura devuelve una sola lista en `body`,** vacía si no hay nada. No hace falta agregador: basta `length(972.body)`.
-- **Los recuerdos nuevos se guardan a través de Escribir.** Es quien pone la importancia y el vector. *Create a Row* directo queda para los registros de error y para cuando Escribir falla.
+- **Los recuerdos nuevos se guardan a través de Recordar.** Es quien pone la importancia y el vector. *Create a Row* directo queda para los registros de error y para cuando Recordar falla.
 
 ## 7. Implementación
 
@@ -600,7 +600,7 @@ where agente = 'Borja' and tipo = 'observacion' and reflejada and importancia < 
 
 ## 10. Límites conocidos
 
-- **Los registros de error entran en la búsqueda.** Los que llevan agente ocupan sitio entre los 300 recuerdos recientes. Si se guardaron a través de Escribir, tienen importancia y vector, y compiten como cualquier otro recuerdo.
+- **Los registros de error entran en la búsqueda.** Los que llevan agente ocupan sitio entre los 300 recuerdos recientes. Si se guardaron a través de Recordar, tienen importancia y vector, y compiten como cualquier otro recuerdo.
 - **Los recuerdos de compromisos no se olvidan.** Es a propósito, pero crecen sin límite: uno por petición y otro por final.
 - **Lo que está en `GLOBAL` no se olvida.** Reflexionar trabaja por chat, así que esas observaciones nunca quedan marcadas como reflejadas.
 - **Nada impide borrar a mano un recuerdo citado.** La protección está en `olvidar`, no en la tabla.
