@@ -47,11 +47,15 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 
 | Módulo | Destino | Cuerpo | Espera |
 |---|---|---|---|
-| 2 | Recuperar (`__WEBHOOK_RECUPERAR__`) | `agente`, `chat_id`, `usuario`, `consulta` (el mensaje), `k: 5`, `n: 12` | 60 s |
+| 2 | Recuperar (`__WEBHOOK_RECUPERAR__`) | `agente`, `chat_id`, `usuario`, `consulta` (el mensaje), `k: 5`, `n: 12` | 90 s |
 | 80 | Clasificar (`__WEBHOOK_CLASIFICAR__`) | `agente`, `chat_id`, `usuario`, `mensaje`, `descripcion`, `resumen`, `recuerdos`, `mensajes` | 60 s |
-| 96 | Comprometer (`__WEBHOOK_COMPROMETER__`) | `agente`, `chat_id`, `usuario`, `acto`, `accion`, `dia`, `hora`, `fin`, `cada`, `condicion`, `simbolos`, `contenido`, `peticion` (el mensaje literal) | 60 s |
+| 96 | Comprometer (`__WEBHOOK_COMPROMETER__`) | `agente`, `chat_id`, `usuario`, `acto`, `accion`, `dia`, `hora`, `fin`, `cada`, `condicion`, `simbolos`, `contenido`, `peticion` (el mensaje literal) | 120 s |
 | 985 | Enviar (`__WEBHOOK_ENVIAR__`) | `agente`, `chat_id`, `usuario`, `texto` | 60 s |
 | 93, 94, 980 | Memorizar (`__WEBHOOK_MEMORIZAR__`) | `memoria`, `tipo`, `agente`, `chat_id`, `autor` | 120 s |
+
+A Comprometer se le espera más que a los otros porque llama varias veces a Gemini y después espera a Enviar. Si el Loop se rindiera antes de tiempo, el usuario recibiría un aviso de fallo y, después, la respuesta de Comprometer.
+
+Las esperas no pueden crecer mucho más: si un webhook tarda más de 180 segundos en responder, [Make contesta por él](https://apps.make.com/gateway) con «Accepted».
 
 ## Flujo
 
@@ -62,7 +66,6 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 90 Router
 ├─ Ruta 1  [REQUEST o UNREQUEST]
 │  96 HTTP → Comprometer
-│  972 Variables: qué se le dice a Telegram
 │  99 Respuesta 200
 ├─ Ruta 2  [INFORM]
 │  985 HTTP → Enviar: contesta al usuario
@@ -124,22 +127,21 @@ Solo en la ruta 1. Pasa a Comprometer el acto y los datos del compromiso tal com
 
 En esta ruta el Loop no guarda nada: hay un solo recuerdo por petición, y lo escribe Comprometer.
 
-### 972. Qué se le dice a Telegram (*Set multiple variables*)
-
-| Variable | Valor |
-|---|---|
-| `respuesta` | La que devuelve Comprometer. Si no llega ninguna, «Perdona, no he podido apuntarlo (escenario Comprometer). Repítemelo en un momento.» |
-| `acto` | `NINGUNO` si `enviada` es `si`, porque el usuario ya la tiene. Si no, `REQUEST`. |
-
-La respuesta de reserva cubre el caso de que Make conteste en lugar de Comprometer, por ejemplo con «Accepted» cuando el escenario está desactivado.
-
 ### 985. Contestar al usuario (HTTP → Enviar)
 
 Solo en la ruta 2. Manda a [Enviar](../17-enviar) la respuesta en neutro que ha escrito Clasificar. Enviar le pone la voz del agente, la manda por Telegram y la apunta en la ventana de la conversación.
 
 ### 99, 95 y 976. Respuesta a Telegram
 
-Responden 200. El 99 envía las variables del módulo 972. El 95, la respuesta en neutro, con `"acto": "NINGUNO"` si Enviar la ha entregado o `"INFORM"` si no. El 976, una respuesta vacía con `"acto": "NINGUNO"`.
+Responden 200 y le dicen a Telegram si queda algo que mandar:
+
+| Módulo | `respuesta` | `acto` |
+|---|---|---|
+| 99 | La que devuelve Comprometer. Si no llega ninguna, «Perdona, no he podido apuntarlo (escenario Comprometer). Repítemelo en un momento.» | `NINGUNO` si `enviada` es `si`, porque el usuario ya la tiene. Si no, `REQUEST`. |
+| 95 | La respuesta en neutro que ha escrito Clasificar. | `NINGUNO` si Enviar la ha entregado. Si no, `INFORM`. |
+| 976 | Vacía. | `NINGUNO` |
+
+El texto de reserva del 99 cubre el caso de que Make conteste en lugar de Comprometer, por ejemplo con «Accepted» cuando el escenario está desactivado.
 
 Make entrega la respuesta en cuanto se ejecuta este módulo, y el escenario sigue con el guardado.
 
@@ -182,7 +184,7 @@ Cada fallo se convierte en un aviso para el usuario, y la forma de avisar depend
 
 Si falla también ese envío, un manejador anidado hace Commit (967, 968 y 984) y el fallo queda solo en el historial de ejecuciones de Make.
 
-**La propia respuesta.** Si falla el envío a Telegram (99, 95 o 976), el manejador solo hace Commit (974, 975 y 979).
+**La propia respuesta.** Si falla la respuesta a Telegram en el 95 o en el 976, el manejador hace Resume (987 y 988) y el escenario sigue hasta guardar la conversación. En el 99 hace Commit (974), porque detrás no queda nada: en ese camino guarda Comprometer.
 
 Los avisos de avería no pasan por Enviar: los manda el Loop directamente, para que no dependan de otro escenario.
 

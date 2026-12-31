@@ -111,7 +111,9 @@ Si fallan, todos menos el Loop y Enviar responden 500 con `{"error": "<Escenario
 | Llamada | Espera máxima |
 | --- | --- |
 | Telegram → Loop | 180 s |
-| Loop → Recuperar, Clasificar, Comprometer o Enviar | 60 s |
+| Loop → Recuperar | 90 s |
+| Loop → Clasificar o Enviar | 60 s |
+| Loop → Comprometer | 120 s |
 | Loop → Memorizar (cada una) | 120 s |
 | Recuperar → Resumen | 120 s |
 | Reflexionar → Recuperar | 180 s |
@@ -123,7 +125,7 @@ Si fallan, todos menos el Loop y Enviar responden 500 con `{"error": "<Escenario
 | Noticias → Comprometer | 120 s |
 | Despertador → Reflexionar u Olvidar | 300 s |
 
-Recuperar puede esperar a Resumen más de lo que el Loop espera a Recuperar. Solo se notaría si Gemini tardase cerca de un minuto en actualizar lo aprendido.
+Recuperar puede esperar a Resumen más de lo que el Loop espera a Recuperar. Solo se notaría si Gemini tardase más de un minuto en actualizar lo aprendido. No se ha subido más porque el Loop tiene que responder a Telegram antes de 180 segundos: pasado ese tiempo, [Make contesta por él](https://apps.make.com/gateway) con «Accepted».
 
 ---
 
