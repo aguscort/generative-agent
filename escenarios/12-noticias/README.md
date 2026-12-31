@@ -112,16 +112,16 @@ Comprometer ajusta el momento al horario de trabajo del agente. Como la prensa s
 
 ## Gestión de errores
 
-Noticias no tiene a quién responder. Cuando falla un paso, el manejador deja constancia del error en la memoria, como una observación de autor `sistema`, y después continúa con lo que queda:
+Noticias no tiene a quién responder. Cuando falla un paso, el manejador apunta el error y después continúa con lo que queda. Lo manda a Memorizar con tipo `error`, que lo guarda en la tabla `errores`. Los dos que se escriben directamente en Supabase entran todavía en `memory_stream`, como una observación de autor `sistema`:
 
 > `Error en Noticias › <paso> (<servicio>).`
 
 | Módulo | Registro | Paso | Después |
 |---|---|---|---|
 | 12 | 1113, directo en Supabase, sin agente, en GLOBAL | lectura de los resúmenes de los chats (almacén Caché) | Commit (912) |
-| 7 | 1107, por Recordar, en el chat | lectura de la cartera del chat (almacén de carteras) | Ignore (1115) |
-| 8 | 1108, por Recordar, en el chat | elección de los compromisos (Gemini) | Ignore (1116) |
-| 9 | 1109, por Recordar, en el chat | lectura de los compromisos elegidos (JSON) | Ignore (1117) |
+| 7 | 1107, por Memorizar, en el chat | lectura de la cartera del chat (almacén de carteras) | Ignore (1115) |
+| 8 | 1108, por Memorizar, en el chat | elección de los compromisos (Gemini) | Ignore (1116) |
+| 9 | 1109, por Memorizar, en el chat | lectura de los compromisos elegidos (JSON) | Ignore (1117) |
 | 11 | 1114, directo en Supabase, en el chat | alta del compromiso (Comprometer), con el contenido del compromiso | Ignore (1118) |
 
 Ignore descarta solo el chat o el compromiso que ha fallado y sigue con los demás. La búsqueda inicial de chats es la excepción. Si falla, no hay lista que recorrer, y Commit termina la ejecución sin marcarla como fallida.
@@ -139,6 +139,6 @@ La lectura del RSS (módulo 1) no tiene manejador. Si falla, la ejecución queda
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 8). |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 1113 y 1114). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_RECORDAR__` | Las URL de esos escenarios. |
+| `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_MEMORIZAR__` | Las URL de esos escenarios. |
 
 Después de importar hay que dejar la programación en *On demand* y activar el escenario, para que el Despertador pueda lanzarlo. Make preguntará desde qué noticia empieza a leer: basta con las nuevas.

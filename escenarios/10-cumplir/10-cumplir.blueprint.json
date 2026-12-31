@@ -171,7 +171,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -180,7 +180,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › borrado del compromiso caducado (almacén Compromisos) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › borrado del compromiso caducado (almacén Compromisos) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -283,7 +283,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                 "method": "post",
                                 "timeout": "120",
                                 "contentType": "json",
@@ -315,7 +315,7 @@
                                         "table": "memory_stream",
                                         "agente": "{{20.data.agente}}",
                                         "chat_id": "{{ifempty(20.data.chat; \"GLOBAL\")}}",
-                                        "memoria": "Error en Cumplir › registro del compromiso caducado (Recordar) con el compromiso «{{20.data.linea}}».",
+                                        "memoria": "Error en Cumplir › registro del compromiso caducado (Memorizar) con el compromiso «{{20.data.linea}}».",
                                         "ultimo_acceso": "{{now}}"
                                     },
                                     "metadata": {
@@ -461,7 +461,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -470,7 +470,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › aviso de caducidad al chat (Comprometer) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › aviso de caducidad al chat (Comprometer) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -629,7 +629,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -638,7 +638,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › borrado del compromiso fallido (almacén Compromisos) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › borrado del compromiso fallido (almacén Compromisos) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -741,7 +741,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                 "method": "post",
                                 "timeout": "120",
                                 "contentType": "json",
@@ -773,7 +773,7 @@
                                         "table": "memory_stream",
                                         "agente": "{{20.data.agente}}",
                                         "chat_id": "{{ifempty(20.data.chat; \"GLOBAL\")}}",
-                                        "memoria": "Error en Cumplir › registro del compromiso fallido (Recordar) con el compromiso «{{20.data.linea}}».",
+                                        "memoria": "Error en Cumplir › registro del compromiso fallido (Memorizar) con el compromiso «{{20.data.linea}}».",
                                         "ultimo_acceso": "{{now}}"
                                     },
                                     "metadata": {
@@ -919,7 +919,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -928,7 +928,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › aviso de fallo al chat (Comprometer) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › aviso de fallo al chat (Comprometer) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1114,7 +1114,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1123,7 +1123,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › reserva del compromiso (almacén Compromisos) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › reserva del compromiso (almacén Compromisos) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1308,7 +1308,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1317,7 +1317,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › envío del compromiso a Actuar (Actuar) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Cumplir › envío del compromiso a Actuar (Actuar) con el compromiso «{{escapeJSON(20.data.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{20.data.agente}}\", \"chat_id\": \"{{ifempty(20.data.chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {

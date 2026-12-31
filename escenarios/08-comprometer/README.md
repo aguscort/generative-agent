@@ -147,7 +147,7 @@ El enunciado no tiene columna propia: los demás escenarios lo sacan de la `line
            1093 Router
            ├─ Ruta 1: 1094 HTTP → Enviar → 1096 Respuesta  [Lo ha pedido el usuario]
            ├─ Ruta 2: 1095 Respuesta  [Lo ha decidido el agente]
-           ├─ Ruta 3: 1100 HTTP → Recordar  [Hay una decisión]
+           ├─ Ruta 3: 1100 HTTP → Memorizar  [Hay una decisión]
            └─ Ruta 4: 1103 Make: poner en marcha Cumplir  [Aceptado y toca ahora]
 ```
 
@@ -373,12 +373,12 @@ El 1092 recoge `decision`, `respuesta` y `empezar`. El router 1093 tiene cuatro 
 |---|---|---|
 | 1 | Lo ha pedido el usuario | 1094: le manda la respuesta con [Enviar](../17-enviar), que le pone la voz del agente. 1096: responde a quien ha llamado, y dice si ha llegado. |
 | 2 | Lo ha decidido el agente | 1095: responde, sin escribir al usuario. |
-| 3 | Hay una decisión | 1100: guarda el recuerdo con [Recordar](../03-recordar). |
+| 3 | Hay una decisión | 1100: guarda el recuerdo con [Memorizar](../03-memorizar). |
 | 4 | Aceptado y toca ahora | 1103: lanza Cumplir con el módulo *Run a scenario* de Make, sin esperar a que termine. |
 
 Si Enviar no contesta, el manejador del 1094 (1097) sigue adelante, `enviada` queda en `no` y el Loop le da la respuesta a Telegram.
 
-### 1100. El recuerdo (HTTP → Recordar)
+### 1100. El recuerdo (HTTP → Memorizar)
 
 Guarda la `decision` como un recuerdo de tipo `compromiso`, uno por petición. El `autor` es `usuario` si la petición es suya y `agente` si es una decisión propia. Sustituye a los recuerdos sueltos que guardaba el Loop con el mensaje, la respuesta y la decisión.
 
@@ -433,7 +433,7 @@ El arranque inmediato de Cumplir (1103) está probado por partes: el cálculo de
 | `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 6, 1064 y 33), con los campos descritos arriba. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 60, 43 y 1078). |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 1081 y 1101). |
-| `__CONEXION_API_KEY_MAKE__`, `__WEBHOOK_ENVIAR__`, `__WEBHOOK_RECORDAR__` | La conexión de API key y las URL de Enviar (módulo 1094) y de Recordar (módulo 1100). |
+| `__CONEXION_API_KEY_MAKE__`, `__WEBHOOK_ENVIAR__`, `__WEBHOOK_MEMORIZAR__` | La conexión de API key y las URL de Enviar (módulo 1094) y de Memorizar (módulo 1100). |
 | `__CONEXION_MAKE__`, `__ID_ESCENARIO_CUMPLIR__` | La conexión con Make que lanza Cumplir y el escenario Cumplir, que se elige en la lista del módulo 1103. Cumplir tiene que estar importado antes. |
 
 Después de importar hay que fijar la programación en *Immediately*.

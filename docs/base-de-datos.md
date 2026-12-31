@@ -1,6 +1,6 @@
 # Base de datos de la memoria
 
-La memoria de Borja es una base de datos PostgreSQL 17 alojada en Supabase, en el proyecto `human_proxy`. Tiene una tabla, `memory_stream`, y tres funciones que hacen dentro de la base de datos lo que antes hacían los escenarios de Make: buscar, marcar y olvidar.
+La memoria de Borja es una base de datos PostgreSQL 17 alojada en Supabase, en el proyecto `human_proxy`. Tiene una tabla de recuerdos, `memory_stream`, otra para los fallos técnicos, `errores`, y tres funciones que hacen dentro de la base de datos lo que antes hacían los escenarios de Make: buscar, marcar y olvidar.
 
 En la misma base de datos están las tres tablas de la ejecución: `skills`, `planes` y `carencias`. Su diseño se explica en la [sección 4.5 de ARQUITECTURA.md](ARQUITECTURA.md#45-qué-se-guarda); aquí está el SQL para crearlas, en el último bloque de la [implementación](#7-implementación).
 
@@ -8,7 +8,7 @@ Este documento describe el diseño, las razones de cada decisión y cómo está 
 
 ## 1. Qué guarda
 
-Guarda el *memory stream* de Park *et al.* (2023): una lista de recuerdos en lenguaje natural, cada uno con su fecha, su importancia y su vector. En la misma tabla conviven lo que se dice en cada chat, lo que se le pide al agente y cómo acaba, sus reflexiones y los registros de error de los escenarios.
+Guarda el *memory stream* de Park *et al.* (2023): una lista de recuerdos en lenguaje natural, cada uno con su fecha, su importancia y su vector. En la misma tabla conviven lo que se dice en cada chat, lo que se le pide al agente y cómo acaba, y sus reflexiones. Los fallos de los escenarios van aparte, en la [tabla `errores`](#la-tabla-errores).
 
 No guarda los compromisos vigentes, el perfil del agente ni la ventana de mensajes. Están en los almacenes de datos de Make. Lo que sí guarda es el recuerdo de cada petición, con lo que se decidió.
 
@@ -39,12 +39,12 @@ erDiagram
 | Columna | Tipo | Obligatoria | Por defecto | Contenido |
 |---|---|---|---|---|
 | `id` | text, clave primaria | sí | `rec` y 14 caracteres al azar | Identificador del recuerdo |
-| `agente` | text | sí | vacío | Nombre del agente. Queda vacío en los errores de escenarios que no trabajan para un agente concreto |
+| `agente` | text | sí | vacío | Nombre del agente. Queda vacío en los avisos de fallo que se escriben aquí directamente, cuando no se sabe de qué agente son |
 | `chat_id` | text | sí | | Conversación a la que pertenece, o `GLOBAL` si vale para todas |
 | `tipo` | text | sí | | Clase de recuerdo |
 | `autor` | text | no | | `usuario`, `agente` o `sistema` |
 | `memoria` | text | sí | | El recuerdo en lenguaje natural |
-| `importancia` | smallint | no | | Trascendencia económica, de 1 a 10. La pone Gemini en Recordar |
+| `importancia` | smallint | no | | Importancia para la economía o para la relación con el interlocutor, de 1 a 10. La pone Gemini en Memorizar |
 | `embedding` | vector(768) | no | | Vector semántico, de `gemini-embedding-2` |
 | `evidencias` | text[] | sí | lista vacía | Identificadores de los recuerdos en los que se apoya una reflexión |
 | `reflejada` | boolean | sí | `false` | Si la observación ya ha pasado por una reflexión |
@@ -56,7 +56,7 @@ erDiagram
 
 | `tipo` | Qué es | Quién lo escribe |
 |---|---|---|
-| `observacion` | Lo que se dice en un chat, los errores y la nota de Olvidar | El Loop, Olvidar y todos los que apuntan errores |
+| `observacion` | Lo que se dice en un chat | El Loop |
 | `compromiso` | Una petición, con lo que se decidió y cómo se pensaba hacer; o cómo acabó un compromiso | Comprometer y Cumplir |
 | `reflexion` | Las conclusiones del agente | Reflexionar |
 
@@ -64,7 +64,21 @@ En los datos hay además recuerdos de versiones anteriores, de tipo `conocimient
 
 Los de tipo `compromiso` se tratan casi como una observación: cuentan para el límite de mensajes de Telegram, si son del usuario, y pasan por la reflexión. La diferencia es que Olvidar no los borra, para que el agente pueda decir siempre qué se le ha pedido. A cambio, se acumulan.
 
-**Recuerdos sin importancia ni vector.** Son los que no pasan por Recordar: los registros de error que un escenario guarda directamente, la nota que deja Olvidar y los recuerdos de un compromiso que Comprometer o Cumplir guardan por su cuenta cuando Recordar falla. Compiten en la búsqueda con importancia y relevancia cero, y Olvidar nunca los borra.
+**Recuerdos sin importancia o sin vector.** Son los que Memorizar guarda cuando Gemini falla, y los que no pasan por él: los recuerdos de un compromiso que Comprometer o Cumplir guardan por su cuenta cuando Memorizar no responde, y ocho avisos de fallo que se escriben aquí directamente. Compiten en la búsqueda con importancia o relevancia cero, y Olvidar nunca borra los que no tienen importancia.
+
+### La tabla `errores`
+
+Guarda los fallos técnicos de los escenarios. No forman parte de la memoria: un fallo de Make no es algo que el agente haya vivido, y si estuviera entre los recuerdos saldría en las búsquedas y entraría en las reflexiones.
+
+| Columna | Tipo | Obligatoria | Por defecto | Contenido |
+|---|---|---|---|---|
+| `id` | bigint, clave primaria | sí | número correlativo | Número del error |
+| `creado` | timestamptz | sí | ahora | Cuándo se apuntó |
+| `agente` | text | sí | vacío | Agente para el que trabajaba el escenario |
+| `chat_id` | text | sí | | Conversación, o `GLOBAL` |
+| `error` | text | sí | | `Error en <Escenario> › <paso> (<servicio>)`, con el compromiso o el recuerdo que se estaba tratando |
+
+La escribe Memorizar, con lo que le llega de tipo `error` y con sus propios fallos de Gemini. Ningún escenario la lee: es para quien mantiene el agente.
 
 ## 3. Decisiones de diseño
 
@@ -137,9 +151,11 @@ Recibe `p_agente` y borra, hasta 1.000 por llamada, los recuerdos que cumplen to
 - son observaciones y ya se han reflejado;
 - tienen importancia, y es menor que 4;
 - ninguna reflexión los cita como evidencia;
-- se crearon antes de las 00:00 (UTC) de hace 15 días.
+- no se usan desde antes de las 00:00 (UTC) de hace 15 días, según `ultimo_acceso`.
 
-Si borra alguno, guarda en `GLOBAL` una observación que dice cuántos. Si no borra ninguno, no escribe nada. Devuelve `{"borrados": n}`. El borrado y la nota van en la misma transacción: o se hacen los dos, o ninguno.
+Devuelve `{"borrados": n}` y no escribe nada en la memoria.
+
+El plazo cuenta desde el último uso, y no desde que se creó, para no borrar algo que el agente sigue recordando. Es el mismo dato con el que `recuperar` mide la recencia.
 
 `p_ahora` permite probarla con otra fecha.
 
@@ -159,21 +175,21 @@ Make se conecta con el módulo oficial de Supabase. Para escribir una fila nueva
 | Escenario | Módulo | Llamada |
 |---|---|---|
 | Telegram | 981 | `GET /rest/v1/memory_stream`: mensajes y peticiones del usuario en los últimos 10 minutos, 10 como máximo |
-| Recordar | 912 | *Create a Row* con el recuerdo, su importancia y su vector |
+| Memorizar | 912 | *Create a Row* en `memory_stream` con el recuerdo, su importancia y su vector |
+| Memorizar | 920, 914 y 915 | *Create a Row* en `errores` |
 | Recuperar | 917 | `POST /rest/v1/rpc/recuperar` |
 | Reflexionar | 972 | `GET /rest/v1/memory_stream`: observaciones y recuerdos de compromisos del chat sin reflejar, 500 como máximo |
-| Reflexionar | 973 | `PATCH /rest/v1/memory_stream?id=eq.<id>`: evidencias de la conclusión |
 | Reflexionar | 974, 975 | `POST /rest/v1/rpc/marcar_reflejadas` |
 | Olvidar | 1007 | `POST /rest/v1/rpc/olvidar` |
 | Despertador | 1120 | `GET /rest/v1/memory_stream`: chats con observaciones sin reflejar |
 | Clasificar | 956 | `GET /rest/v1/memory_stream`: peticiones anteriores del chat, con lo que se decidió, y mensajes del usuario; 40 como máximo |
 | Comprometer | 1081 | `POST /rest/v1/rpc/catalogo_leer` |
-| Comprometer | 1101 | *Create a Row* con el recuerdo de la petición, si falla Recordar |
-| Cumplir | 1221, 1222 y 1239 | *Create a Row* con el recuerdo de cómo acabó un compromiso, si falla Recordar |
+| Comprometer | 1101 | *Create a Row* con el recuerdo de la petición, si falla Memorizar |
+| Cumplir | 1221, 1222 y 1239 | *Create a Row* con el recuerdo de cómo acabó un compromiso, si falla Memorizar |
 | Actuar, Observar y Refinar | 1143, 1019 y 1017 | `POST /rest/v1/rpc/ejecucion_leer` |
 | Actuar, Observar y Refinar | 1145, 1147, 1150 y 1154; 1021; 1018 y 1019 | `POST /rest/v1/rpc/plan_guardar` |
-| Despertador, Noticias, Cumplir | 1118 y 1119; 1113 y 1114; 1205 | *Create a Row* con un registro de error |
-| Actuar, Observar y Refinar | 1141, 1017 y 1015 | *Create a Row* con un registro de error |
+| Despertador, Noticias, Cumplir | 1118 y 1119; 1113 y 1114; 1205 | *Create a Row* en `memory_stream` con un aviso de fallo |
+| Actuar, Observar y Refinar | 1141, 1017 y 1015 | *Create a Row* en `memory_stream` con un aviso de fallo |
 
 El cuerpo de la llamada a `recuperar`:
 
@@ -185,16 +201,17 @@ El cuerpo de la llamada a `recuperar`:
 
 ### Reglas para no tropezar
 
-- **Los vectores se unen con `join`:** `[{{join(3.embedding.values; ",")}}]`. Si se mapea la lista directamente, Make la separa con un espacio de no separación y PostgreSQL la rechaza.
-- **Las evidencias se escriben con la sintaxis de listas de PostgreSQL:** `{ {{join(10.evidencias; ",")}} }`. Funciona también con la lista vacía.
+- **Los vectores se unen con `join`:** `[{{join(2.embedding.values; ",")}}]`. Si se mapea la lista directamente, Make la separa con un espacio de no separación y PostgreSQL la rechaza.
+- **Un vector que puede faltar** lleva los corchetes dentro de la fórmula: `{{if(3.embedding.values; replace("[x]"; "x"; join(3.embedding.values; ",")); null)}}`. Así el campo queda vacío de verdad. Con los corchetes sueltos llegaría `[]`, y PostgreSQL lo rechaza.
+- **Las evidencias se escriben con la sintaxis de listas de PostgreSQL:** `{ {{join(1.evidencias; ",")}} }`. Funciona también con la lista vacía, pero no con un texto: `join` lo deja vacío.
 - **En `map`, el nombre del campo va entre comillas:** `map(972.body; "importancia")`.
 - **Las fechas de los filtros van en UTC y con la Z al final:** `formatDate(addMinutes(now; -10); "YYYY-MM-DDTHH:mm:ss[Z]"; "UTC")`.
 - **Una lectura devuelve una sola lista en `body`,** vacía si no hay nada. No hace falta agregador: basta `length(972.body)`.
-- **Los recuerdos nuevos se guardan a través de Recordar.** Es quien pone la importancia y el vector. *Create a Row* directo queda para los registros de error y para cuando Recordar falla.
+- **Los recuerdos nuevos se guardan a través de Memorizar.** Es quien pone la importancia y el vector. *Create a Row* directo queda para cuando Memorizar no responde.
 
 ## 7. Implementación
 
-La base de datos se construyó con cuatro migraciones, que Supabase conserva en su historial:
+La memoria se ha construido con seis migraciones, que Supabase conserva en su historial:
 
 | Migración | Qué hace |
 |---|---|
@@ -202,13 +219,15 @@ La base de datos se construyó con cuatro migraciones, que Supabase conserva en 
 | `crear_recuperar` | Función `recuperar` |
 | `crear_marcar_reflejadas_y_olvidar` | Extensión `pgcrypto`, formato de los identificadores nuevos, `agente` vacío por defecto y las otras dos funciones |
 | `olvidar_sin_registro_si_no_borra` | `olvidar` deja de escribir cuando no borra nada |
+| `crear_errores` | Tabla `errores` y sus permisos |
+| `olvidar_desde_ultimo_uso_y_sin_nota` | `olvidar` cuenta desde el último uso y no escribe nada |
 
 Después de la primera se cargaron los 471 recuerdos que ya existían y se compararon las huellas de todos los campos y vectores.
 
-El SQL siguiente reúne el resultado de las cuatro y sirve para recrear la base de datos en un proyecto vacío, ejecutado en este orden. El de las funciones es copia literal del aplicado. La tabla se recreó aparte para comprobarlo, y coincidieron las columnas, los valores por defecto, las restricciones, el índice y los permisos.
+El SQL siguiente reúne el resultado de todas y sirve para recrear la base de datos en un proyecto vacío, ejecutado en este orden. El de las funciones es copia literal del aplicado. La tabla se recreó aparte para comprobarlo, y coincidieron las columnas, los valores por defecto, las restricciones, el índice y los permisos.
 
 <details>
-<summary><b>Tabla, índice y permisos</b></summary>
+<summary><b>Tablas, índice y permisos</b></summary>
 
 ```sql
 create extension if not exists vector with schema extensions;
@@ -238,6 +257,19 @@ create index memory_stream_agente_chat_creado on public.memory_stream (agente, c
 alter table public.memory_stream enable row level security;
 revoke all on public.memory_stream from anon, authenticated;
 grant all on public.memory_stream to service_role;
+
+-- Fallos técnicos de los escenarios. No forman parte de la memoria del agente
+create table public.errores (
+  id      bigint generated always as identity primary key,
+  creado  timestamptz not null default now(),
+  agente  text not null default '',
+  chat_id text not null,
+  error   text not null
+);
+
+alter table public.errores enable row level security;
+revoke all on public.errores from public, anon, authenticated;
+grant select, insert, update, delete on public.errores to service_role;
 ```
 
 </details>
@@ -363,24 +395,17 @@ create or replace function public.olvidar(p_agente text, p_ahora timestamptz def
 returns jsonb language plpgsql set search_path to '' as $$
 declare v_n integer;
 begin
-  -- Se olvidan las observaciones reflejadas, de importancia menor que 4, sin citar y de hace más de 15 días
+  -- Se olvidan las observaciones reflejadas, de importancia menor que 4, sin citar y sin usar desde hace más de 15 días
   with olvidables as (
     select m.id from public.memory_stream m
      where m.agente = p_agente and m.tipo = 'observacion' and m.reflejada and m.importancia < 4
-       and m.creado < (date_trunc('day', p_ahora at time zone 'UTC') - interval '15 days') at time zone 'UTC'
+       and m.ultimo_acceso < (date_trunc('day', p_ahora at time zone 'UTC') - interval '15 days') at time zone 'UTC'
        and not exists (select 1 from public.memory_stream r where m.id = any (r.evidencias))
-     order by m.creado limit 1000),
+     order by m.ultimo_acceso limit 1000),
   borradas as (
     delete from public.memory_stream m using olvidables o where m.id = o.id returning 1)
   select count(*) into v_n from borradas;
 
-  -- Si no hay nada que borrar, no se escribe nada en la memoria
-  if v_n > 0 then
-    insert into public.memory_stream (agente, chat_id, tipo, autor, memoria, ultimo_acceso)
-    values (p_agente, 'GLOBAL', 'observacion', 'sistema',
-            format('Olvido diario de %s: %s recuerdos de poca importancia borrados (observaciones ya reflejadas, sin citar en ninguna reflexión y de hace más de 15 días).', p_agente, v_n),
-            p_ahora);
-  end if;
   return jsonb_build_object('borrados', v_n);
 end $$;
 
@@ -582,8 +607,13 @@ select creado, agente, chat_id, memoria
 from memory_stream where tipo = 'compromiso' order by creado desc;
 
 -- Errores registrados en los últimos 7 días
-select creado, agente, chat_id, memoria
-from memory_stream where autor = 'sistema' and memoria like 'Error en %' and creado > now() - interval '7 days'
+select creado, agente, chat_id, error
+from errores where creado > now() - interval '7 days'
+order by creado desc;
+
+-- Recuerdos que se guardaron sin importancia o sin vector porque Gemini falló
+select id, creado, agente, chat_id, tipo, memoria
+from memory_stream where (importancia is null or embedding is null) and autor is distinct from 'sistema'
 order by creado desc;
 
 -- Una reflexión con las evidencias que cita
@@ -592,15 +622,17 @@ from memory_stream r join memory_stream e on e.id = any (r.evidencias)
 where r.id = 'rec…';
 
 -- Qué borraría Olvidar hoy, sin borrar nada
-select id, creado, importancia, memoria from memory_stream m
+select id, creado, ultimo_acceso, importancia, memoria from memory_stream m
 where agente = 'Borja' and tipo = 'observacion' and reflejada and importancia < 4
-  and creado < (date_trunc('day', now() at time zone 'UTC') - interval '15 days') at time zone 'UTC'
+  and ultimo_acceso < (date_trunc('day', now() at time zone 'UTC') - interval '15 days') at time zone 'UTC'
   and not exists (select 1 from memory_stream r where m.id = any (r.evidencias));
 ```
 
 ## 10. Límites conocidos
 
-- **Los registros de error entran en la búsqueda.** Los que llevan agente ocupan sitio entre los 300 recuerdos recientes. Si se guardaron a través de Recordar, tienen importancia y vector, y compiten como cualquier otro recuerdo.
+- **Ocho avisos de fallo entran todavía en la memoria.** Son los que se escriben directamente en `memory_stream`. Solo uno de ellos, el 1114 de Noticias, lleva agente, y es el único que puede salir en una búsqueda.
+- **Nadie completa los recuerdos guardados sin importancia o sin vector.** Se quedan así aunque Gemini vuelva a funcionar.
+- **La tabla `errores` crece sin límite.** Hay que vaciarla a mano.
 - **Los recuerdos de compromisos no se olvidan.** Es a propósito, pero crecen sin límite: uno por petición y otro por final.
 - **Lo que está en `GLOBAL` no se olvida.** Reflexionar trabaja por chat, así que esas observaciones nunca quedan marcadas como reflejadas.
 - **Nada impide borrar a mano un recuerdo citado.** La protección está en `olvidar`, no en la tabla.

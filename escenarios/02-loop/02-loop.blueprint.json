@@ -28,30 +28,84 @@
             }
         },
         {
-            "id": 960,
-            "module": "datastore:GetRecord",
-            "version": 1,
+            "id": 2,
+            "module": "http:MakeRequest",
+            "version": 4,
             "parameters": {
-                "datastore": "__ALMACEN_CACHE__"
+                "tlsType": "",
+                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                "authenticationType": "apiKeyConnection"
             },
             "mapper": {
-                "key": "perfil|{{1.agente}}",
-                "returnWrapped": false
+                "url": "https://hook.eu1.make.com/__WEBHOOK_RECUPERAR__",
+                "method": "post",
+                "timeout": 60,
+                "contentType": "json",
+                "inputMethod": "jsonString",
+                "shareCookies": false,
+                "parseResponse": true,
+                "allowRedirects": true,
+                "stopOnHttpError": true,
+                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"usuario\": \"{{escapeJSON(1.usuario)}}\", \"consulta\": \"{{escapeJSON(1.mensaje)}}\", \"k\": 5, \"n\": 12}",
+                "requestCompressedContent": true
             },
             "metadata": {
                 "designer": {
                     "x": 300,
                     "y": 0
+                },
+                "restore": {
+                    "expect": {
+                        "method": {
+                            "mode": "chose",
+                            "label": "POST"
+                        },
+                        "headers": {
+                            "mode": "chose"
+                        },
+                        "contentType": {
+                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                        },
+                        "inputMethod": {
+                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                        },
+                        "shareCookies": {
+                            "mode": "chose"
+                        },
+                        "parseResponse": {
+                            "mode": "chose"
+                        },
+                        "allowRedirects": {
+                            "mode": "chose"
+                        },
+                        "paginationType": {
+                            "label": "Empty"
+                        },
+                        "queryParameters": {
+                            "mode": "chose"
+                        },
+                        "stopOnHttpError": {
+                            "mode": "chose"
+                        },
+                        "requestCompressedContent": {
+                            "mode": "chose"
+                        }
+                    },
+                    "parameters": {
+                        "tlsType": {
+                            "label": "Empty"
+                        }
+                    }
                 }
             },
             "onerror": [
                 {
-                    "id": 101,
+                    "id": 107,
                     "module": "gateway:WebhookRespond",
                     "version": 1,
                     "parameters": {},
                     "mapper": {
-                        "body": "{\"respuesta\":\"Perdona, no puedo atenderte: ha fallado la lectura de mi perfil (Loop › almacén Caché). Escríbeme de nuevo en un momento.\"}",
+                        "body": "{\"respuesta\":\"Perdona, no puedo atenderte: ha fallado la recuperación de mis recuerdos (escenario Recuperar). Escríbeme de nuevo en un momento.\"}",
                         "status": "500",
                         "headers": [
                             {
@@ -68,7 +122,7 @@
                     }
                 },
                 {
-                    "id": 102,
+                    "id": 108,
                     "module": "builtin:Commit",
                     "version": 1,
                     "parameters": {},
@@ -83,7 +137,7 @@
             ]
         },
         {
-            "id": 61,
+            "id": 80,
             "module": "http:MakeRequest",
             "version": 4,
             "parameters": {
@@ -92,16 +146,16 @@
                 "authenticationType": "apiKeyConnection"
             },
             "mapper": {
-                "url": "https://hook.eu1.make.com/__WEBHOOK_RESUMEN__",
+                "url": "https://hook.eu1.make.com/__WEBHOOK_CLASIFICAR__",
                 "method": "post",
-                "timeout": 180,
+                "timeout": 60,
                 "contentType": "json",
                 "inputMethod": "jsonString",
                 "shareCookies": false,
                 "parseResponse": true,
                 "allowRedirects": true,
                 "stopOnHttpError": true,
-                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"modo\": \"ON\"}",
+                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"usuario\": \"{{escapeJSON(1.usuario)}}\", \"mensaje\": \"{{escapeJSON(1.mensaje)}}\", \"descripcion\": \"{{escapeJSON(ifempty(2.data.descripcion; 1.agente))}}\", \"resumen\": \"{{escapeJSON(2.data.cache)}}\", \"recuerdos\": \"{{escapeJSON(2.data.texto)}}\", \"mensajes\": \"{{escapeJSON(2.data.mensajes)}}\"}",
                 "requestCompressedContent": true
             },
             "metadata": {
@@ -149,254 +203,6 @@
                     "parameters": {
                         "tlsType": {
                             "label": "Empty"
-                        },
-                        "apiKeyAccount": {
-                            "data": {
-                                "scoped": "true",
-                                "connection": "http-v4-apikey"
-                            },
-                            "label": "API Key connection (Any public HTTPS service)"
-                        },
-                        "authenticationType": {
-                            "label": "API keyUse a saved API key connection with service URL restrictions."
-                        }
-                    }
-                }
-            },
-            "onerror": [
-                {
-                    "id": 105,
-                    "module": "gateway:WebhookRespond",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {
-                        "body": "{\"respuesta\":\"Perdona, no puedo atenderte: ha fallado el resumen de nuestra conversación (escenario Resumen). Escríbeme de nuevo en un momento.\"}",
-                        "status": "500",
-                        "headers": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ]
-                    },
-                    "metadata": {
-                        "designer": {
-                            "x": 600,
-                            "y": 300
-                        }
-                    }
-                },
-                {
-                    "id": 106,
-                    "module": "builtin:Commit",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {},
-                    "metadata": {
-                        "designer": {
-                            "x": 600,
-                            "y": 600
-                        }
-                    }
-                }
-            ]
-        },
-        {
-            "id": 2,
-            "module": "http:MakeRequest",
-            "version": 4,
-            "parameters": {
-                "tlsType": "",
-                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                "authenticationType": "apiKeyConnection"
-            },
-            "mapper": {
-                "url": "https://hook.eu1.make.com/__WEBHOOK_RECUPERAR__",
-                "method": "post",
-                "timeout": 60,
-                "contentType": "json",
-                "inputMethod": "jsonString",
-                "shareCookies": false,
-                "parseResponse": true,
-                "allowRedirects": true,
-                "stopOnHttpError": true,
-                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"usuario\": \"{{escapeJSON(1.usuario)}}\", \"consulta\": \"{{escapeJSON(1.mensaje)}}\", \"k\": 5, \"n\": 12}",
-                "requestCompressedContent": true
-            },
-            "metadata": {
-                "designer": {
-                    "x": 900,
-                    "y": 0
-                },
-                "restore": {
-                    "expect": {
-                        "method": {
-                            "mode": "chose",
-                            "label": "POST"
-                        },
-                        "headers": {
-                            "mode": "chose"
-                        },
-                        "contentType": {
-                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                        },
-                        "inputMethod": {
-                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                        },
-                        "shareCookies": {
-                            "mode": "chose"
-                        },
-                        "parseResponse": {
-                            "mode": "chose"
-                        },
-                        "allowRedirects": {
-                            "mode": "chose"
-                        },
-                        "paginationType": {
-                            "label": "Empty"
-                        },
-                        "queryParameters": {
-                            "mode": "chose"
-                        },
-                        "stopOnHttpError": {
-                            "mode": "chose"
-                        },
-                        "requestCompressedContent": {
-                            "mode": "chose"
-                        }
-                    },
-                    "parameters": {
-                        "tlsType": {
-                            "label": "Empty"
-                        },
-                        "apiKeyAccount": {
-                            "data": {
-                                "scoped": "true",
-                                "connection": "http-v4-apikey"
-                            },
-                            "label": "API Key connection (Any public HTTPS service)"
-                        },
-                        "authenticationType": {
-                            "label": "API keyUse a saved API key connection with service URL restrictions."
-                        }
-                    }
-                }
-            },
-            "onerror": [
-                {
-                    "id": 107,
-                    "module": "gateway:WebhookRespond",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {
-                        "body": "{\"respuesta\":\"Perdona, no puedo atenderte: ha fallado la recuperación de mis recuerdos (escenario Recuperar). Escríbeme de nuevo en un momento.\"}",
-                        "status": "500",
-                        "headers": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ]
-                    },
-                    "metadata": {
-                        "designer": {
-                            "x": 900,
-                            "y": 300
-                        }
-                    }
-                },
-                {
-                    "id": 108,
-                    "module": "builtin:Commit",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {},
-                    "metadata": {
-                        "designer": {
-                            "x": 900,
-                            "y": 600
-                        }
-                    }
-                }
-            ]
-        },
-        {
-            "id": 80,
-            "module": "http:MakeRequest",
-            "version": 4,
-            "parameters": {
-                "tlsType": "",
-                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                "authenticationType": "apiKeyConnection"
-            },
-            "mapper": {
-                "url": "https://hook.eu1.make.com/__WEBHOOK_CLASIFICAR__",
-                "method": "post",
-                "timeout": 60,
-                "contentType": "json",
-                "inputMethod": "jsonString",
-                "shareCookies": false,
-                "parseResponse": true,
-                "allowRedirects": true,
-                "stopOnHttpError": true,
-                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"usuario\": \"{{escapeJSON(1.usuario)}}\", \"mensaje\": \"{{escapeJSON(1.mensaje)}}\", \"descripcion\": \"{{escapeJSON(ifempty(960.resumen; 1.agente))}}\", \"resumen\": \"{{escapeJSON(61.data.resumen)}}\", \"recuerdos\": \"{{escapeJSON(2.data.texto)}}\", \"mensajes\": \"{{escapeJSON(2.data.mensajes)}}\"}",
-                "requestCompressedContent": true
-            },
-            "metadata": {
-                "designer": {
-                    "x": 1200,
-                    "y": 0
-                },
-                "restore": {
-                    "expect": {
-                        "method": {
-                            "mode": "chose",
-                            "label": "POST"
-                        },
-                        "headers": {
-                            "mode": "chose"
-                        },
-                        "contentType": {
-                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                        },
-                        "inputMethod": {
-                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                        },
-                        "shareCookies": {
-                            "mode": "chose"
-                        },
-                        "parseResponse": {
-                            "mode": "chose"
-                        },
-                        "allowRedirects": {
-                            "mode": "chose"
-                        },
-                        "paginationType": {
-                            "label": "Empty"
-                        },
-                        "queryParameters": {
-                            "mode": "chose"
-                        },
-                        "stopOnHttpError": {
-                            "mode": "chose"
-                        },
-                        "requestCompressedContent": {
-                            "mode": "chose"
-                        }
-                    },
-                    "parameters": {
-                        "tlsType": {
-                            "label": "Empty"
-                        },
-                        "apiKeyAccount": {
-                            "data": {
-                                "scoped": "true",
-                                "connection": "http-v4-apikey"
-                            },
-                            "label": "API Key connection (Any public HTTPS service)"
-                        },
-                        "authenticationType": {
-                            "label": "API keyUse a saved API key connection with service URL restrictions."
                         }
                     }
                 }
@@ -419,7 +225,7 @@
                     },
                     "metadata": {
                         "designer": {
-                            "x": 1200,
+                            "x": 600,
                             "y": 300
                         }
                     }
@@ -432,7 +238,7 @@
                     "mapper": {},
                     "metadata": {
                         "designer": {
-                            "x": 1200,
+                            "x": 600,
                             "y": 600
                         }
                     }
@@ -446,7 +252,7 @@
             "mapper": null,
             "metadata": {
                 "designer": {
-                    "x": 1500,
+                    "x": 900,
                     "y": 0
                 }
             },
@@ -491,12 +297,12 @@
                                 "parseResponse": true,
                                 "allowRedirects": true,
                                 "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"acto\": \"{{escapeJSON(80.data.acto)}}\", \"accion\": \"{{escapeJSON(80.data.accion)}}\", \"dia\": \"{{escapeJSON(80.data.dia)}}\", \"hora\": \"{{escapeJSON(80.data.hora)}}\", \"fin\": \"{{escapeJSON(80.data.fin)}}\", \"condicion\": \"{{escapeJSON(80.data.condicion)}}\", \"simbolos\": \"{{escapeJSON(80.data.simbolos)}}\", \"contenido\": \"{{escapeJSON(80.data.contenido)}}\"}",
+                                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"usuario\": \"{{escapeJSON(1.usuario)}}\", \"acto\": \"{{escapeJSON(80.data.acto)}}\", \"accion\": \"{{escapeJSON(80.data.accion)}}\", \"dia\": \"{{escapeJSON(80.data.dia)}}\", \"hora\": \"{{escapeJSON(80.data.hora)}}\", \"fin\": \"{{escapeJSON(80.data.fin)}}\", \"cada\": \"{{escapeJSON(80.data.cada)}}\", \"condicion\": \"{{escapeJSON(80.data.condicion)}}\", \"simbolos\": \"{{escapeJSON(80.data.simbolos)}}\", \"contenido\": \"{{escapeJSON(80.data.contenido)}}\", \"peticion\": \"{{escapeJSON(1.mensaje)}}\"}",
                                 "requestCompressedContent": true
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 1800,
+                                    "x": 1200,
                                     "y": 0
                                 },
                                 "restore": {
@@ -539,16 +345,6 @@
                                     "parameters": {
                                         "tlsType": {
                                             "label": "Empty"
-                                        },
-                                        "apiKeyAccount": {
-                                            "data": {
-                                                "scoped": "true",
-                                                "connection": "http-v4-apikey"
-                                            },
-                                            "label": "API Key connection (Any public HTTPS service)"
-                                        },
-                                        "authenticationType": {
-                                            "label": "API keyUse a saved API key connection with service URL restrictions."
                                         }
                                     }
                                 }
@@ -571,7 +367,7 @@
                                     },
                                     "metadata": {
                                         "designer": {
-                                            "x": 1800,
+                                            "x": 1200,
                                             "y": 300
                                         }
                                     }
@@ -584,7 +380,7 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 1800,
+                                            "x": 1200,
                                             "y": 600
                                         }
                                     }
@@ -601,13 +397,17 @@
                                 "variables": [
                                     {
                                         "name": "respuesta",
-                                        "value": "{{switch(first(split(96.data; \".\")); \"ACEPTADO\"; 80.data.respuesta; \"LIBERADO\"; 80.data.respuesta; \"NADA\"; \"No tenía nada apuntado sobre eso.\"; \"RECHAZADO\"; if(contains(96.data; \"ya lo tenía apuntado\"); \"Eso ya lo tengo apuntado.\"; if(contains(96.data; \"demasiados compromisos\"); \"No puedo: ya tengo demasiados compromisos pendientes. Líbrame antes de alguno.\"; if(contains(96.data; \"no está claro\"); \"No me queda claro qué quieres que haga. Dímelo con más detalle.\"; \"Eso no puedo hacerlo.\"))); \"Perdona, no he podido apuntarlo (escenario Comprometer). Repítemelo en un momento.\")}}"
+                                        "value": "{{ifempty(96.data.respuesta; \"Perdona, no he podido apuntarlo (escenario Comprometer). Repítemelo en un momento.\")}}"
+                                    },
+                                    {
+                                        "name": "acto",
+                                        "value": "{{if(96.data.enviada = \"si\"; \"NINGUNO\"; \"REQUEST\")}}"
                                     }
                                 ]
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 2100,
+                                    "x": 1500,
                                     "y": 0
                                 }
                             }
@@ -618,7 +418,7 @@
                             "version": 1,
                             "parameters": {},
                             "mapper": {
-                                "body": "{\"respuesta\": \"{{escapeJSON(972.respuesta)}}\"}",
+                                "body": "{\"respuesta\": \"{{escapeJSON(972.respuesta)}}\", \"acto\": \"{{972.acto}}\"}",
                                 "status": "200",
                                 "headers": [
                                     {
@@ -629,7 +429,7 @@
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 2400,
+                                    "x": 1800,
                                     "y": 0
                                 }
                             },
@@ -642,450 +442,8 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 2400,
+                                            "x": 1800,
                                             "y": 300
-                                        }
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "id": 977,
-                            "module": "datastore:UpdateRecord",
-                            "version": 1,
-                            "parameters": {
-                                "datastore": "__ALMACEN_CACHE__"
-                            },
-                            "mapper": {
-                                "key": "ventana|{{1.agente}}|{{1.chat_id}}",
-                                "data": {
-                                    "ventana": "{{substring(2.data.ventana; 0; length(2.data.ventana) - 1)}}, \"{{escapeJSON(1.agente)}} le respondió a {{escapeJSON(1.usuario)}}: «{{escapeJSON(972.respuesta)}}»\"]"
-                                },
-                                "upsert": false,
-                                "overwriteArrays": false
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 2700,
-                                    "y": 0
-                                }
-                            },
-                            "onerror": [
-                                {
-                                    "id": 981,
-                                    "module": "builtin:Resume",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {},
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 2700,
-                                            "y": 300
-                                        }
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "id": 97,
-                            "module": "http:MakeRequest",
-                            "version": 4,
-                            "parameters": {
-                                "tlsType": "",
-                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                                "authenticationType": "apiKeyConnection"
-                            },
-                            "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
-                                "method": "post",
-                                "timeout": 120,
-                                "contentType": "json",
-                                "inputMethod": "jsonString",
-                                "shareCookies": false,
-                                "parseResponse": true,
-                                "allowRedirects": true,
-                                "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"memoria\": \"{{escapeJSON(1.usuario)}} le dijo a {{1.agente}}: «{{escapeJSON(1.mensaje)}}»\", \"tipo\": \"observacion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"autor\": \"usuario\"}",
-                                "requestCompressedContent": true
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 3000,
-                                    "y": 0
-                                },
-                                "restore": {
-                                    "expect": {
-                                        "method": {
-                                            "mode": "chose",
-                                            "label": "POST"
-                                        },
-                                        "headers": {
-                                            "mode": "chose"
-                                        },
-                                        "contentType": {
-                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                                        },
-                                        "inputMethod": {
-                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                                        },
-                                        "shareCookies": {
-                                            "mode": "chose"
-                                        },
-                                        "parseResponse": {
-                                            "mode": "chose"
-                                        },
-                                        "allowRedirects": {
-                                            "mode": "chose"
-                                        },
-                                        "paginationType": {
-                                            "label": "Empty"
-                                        },
-                                        "queryParameters": {
-                                            "mode": "chose"
-                                        },
-                                        "stopOnHttpError": {
-                                            "mode": "chose"
-                                        },
-                                        "requestCompressedContent": {
-                                            "mode": "chose"
-                                        }
-                                    },
-                                    "parameters": {
-                                        "tlsType": {
-                                            "label": "Empty"
-                                        },
-                                        "apiKeyAccount": {
-                                            "data": {
-                                                "scoped": "true",
-                                                "connection": "http-v4-apikey"
-                                            },
-                                            "label": "API Key connection (Any public HTTPS service)"
-                                        },
-                                        "authenticationType": {
-                                            "label": "API keyUse a saved API key connection with service URL restrictions."
-                                        }
-                                    }
-                                }
-                            },
-                            "onerror": [
-                                {
-                                    "id": 964,
-                                    "module": "telegram:SendReplyMessage",
-                                    "version": 1,
-                                    "parameters": {
-                                        "__IMTCONN__": "__CONEXION_TELEGRAM__"
-                                    },
-                                    "mapper": {
-                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Recordar).",
-                                        "chatId": "{{1.chat_id}}",
-                                        "parseMode": "",
-                                        "replyMarkup": "",
-                                        "messageThreadId": "",
-                                        "replyToMessageId": "",
-                                        "replyMarkupAssembleType": "reply_markup_enter"
-                                    },
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 3000,
-                                            "y": 300
-                                        }
-                                    },
-                                    "onerror": [
-                                        {
-                                            "id": 969,
-                                            "module": "builtin:Commit",
-                                            "version": 1,
-                                            "parameters": {},
-                                            "mapper": {},
-                                            "metadata": {
-                                                "designer": {
-                                                    "x": 3150,
-                                                    "y": 450
-                                                }
-                                            }
-                                        }
-                                    ]
-                                },
-                                {
-                                    "id": 138,
-                                    "module": "builtin:Commit",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {},
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 3000,
-                                            "y": 750
-                                        }
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "id": 98,
-                            "module": "http:MakeRequest",
-                            "version": 4,
-                            "parameters": {
-                                "tlsType": "",
-                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                                "authenticationType": "apiKeyConnection"
-                            },
-                            "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
-                                "method": "post",
-                                "timeout": 120,
-                                "contentType": "json",
-                                "inputMethod": "jsonString",
-                                "shareCookies": false,
-                                "parseResponse": true,
-                                "allowRedirects": true,
-                                "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"memoria\": \"{{1.agente}} le respondió a {{escapeJSON(1.usuario)}}: «{{escapeJSON(972.respuesta)}}»\", \"tipo\": \"observacion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"autor\": \"agente\"}",
-                                "requestCompressedContent": true
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 3300,
-                                    "y": 0
-                                },
-                                "restore": {
-                                    "expect": {
-                                        "method": {
-                                            "mode": "chose",
-                                            "label": "POST"
-                                        },
-                                        "headers": {
-                                            "mode": "chose"
-                                        },
-                                        "contentType": {
-                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                                        },
-                                        "inputMethod": {
-                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                                        },
-                                        "shareCookies": {
-                                            "mode": "chose"
-                                        },
-                                        "parseResponse": {
-                                            "mode": "chose"
-                                        },
-                                        "allowRedirects": {
-                                            "mode": "chose"
-                                        },
-                                        "paginationType": {
-                                            "label": "Empty"
-                                        },
-                                        "queryParameters": {
-                                            "mode": "chose"
-                                        },
-                                        "stopOnHttpError": {
-                                            "mode": "chose"
-                                        },
-                                        "requestCompressedContent": {
-                                            "mode": "chose"
-                                        }
-                                    },
-                                    "parameters": {
-                                        "tlsType": {
-                                            "label": "Empty"
-                                        },
-                                        "apiKeyAccount": {
-                                            "data": {
-                                                "scoped": "true",
-                                                "connection": "http-v4-apikey"
-                                            },
-                                            "label": "API Key connection (Any public HTTPS service)"
-                                        },
-                                        "authenticationType": {
-                                            "label": "API keyUse a saved API key connection with service URL restrictions."
-                                        }
-                                    }
-                                }
-                            },
-                            "onerror": [
-                                {
-                                    "id": 965,
-                                    "module": "telegram:SendReplyMessage",
-                                    "version": 1,
-                                    "parameters": {
-                                        "__IMTCONN__": "__CONEXION_TELEGRAM__"
-                                    },
-                                    "mapper": {
-                                        "text": "Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Recordar).",
-                                        "chatId": "{{1.chat_id}}",
-                                        "parseMode": "",
-                                        "replyMarkup": "",
-                                        "messageThreadId": "",
-                                        "replyToMessageId": "",
-                                        "replyMarkupAssembleType": "reply_markup_enter"
-                                    },
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 3300,
-                                            "y": 300
-                                        }
-                                    },
-                                    "onerror": [
-                                        {
-                                            "id": 970,
-                                            "module": "builtin:Commit",
-                                            "version": 1,
-                                            "parameters": {},
-                                            "mapper": {},
-                                            "metadata": {
-                                                "designer": {
-                                                    "x": 3450,
-                                                    "y": 450
-                                                }
-                                            }
-                                        }
-                                    ]
-                                },
-                                {
-                                    "id": 140,
-                                    "module": "builtin:Commit",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {},
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 3300,
-                                            "y": 750
-                                        }
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "id": 100,
-                            "module": "http:MakeRequest",
-                            "version": 4,
-                            "parameters": {
-                                "tlsType": "",
-                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                                "authenticationType": "apiKeyConnection"
-                            },
-                            "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
-                                "method": "post",
-                                "timeout": 120,
-                                "contentType": "json",
-                                "inputMethod": "jsonString",
-                                "shareCookies": false,
-                                "parseResponse": true,
-                                "allowRedirects": true,
-                                "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"memoria\": \"Decisión de {{1.agente}} sobre sus compromisos: {{escapeJSON(96.data)}}\", \"tipo\": \"observacion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"autor\": \"agente\"}",
-                                "requestCompressedContent": true
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 3600,
-                                    "y": 0
-                                },
-                                "restore": {
-                                    "expect": {
-                                        "method": {
-                                            "mode": "chose",
-                                            "label": "POST"
-                                        },
-                                        "headers": {
-                                            "mode": "chose"
-                                        },
-                                        "contentType": {
-                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                                        },
-                                        "inputMethod": {
-                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                                        },
-                                        "shareCookies": {
-                                            "mode": "chose"
-                                        },
-                                        "parseResponse": {
-                                            "mode": "chose"
-                                        },
-                                        "allowRedirects": {
-                                            "mode": "chose"
-                                        },
-                                        "paginationType": {
-                                            "label": "Empty"
-                                        },
-                                        "queryParameters": {
-                                            "mode": "chose"
-                                        },
-                                        "stopOnHttpError": {
-                                            "mode": "chose"
-                                        },
-                                        "requestCompressedContent": {
-                                            "mode": "chose"
-                                        }
-                                    },
-                                    "parameters": {
-                                        "tlsType": {
-                                            "label": "Empty"
-                                        },
-                                        "apiKeyAccount": {
-                                            "data": {
-                                                "scoped": "true",
-                                                "connection": "http-v4-apikey"
-                                            },
-                                            "label": "API Key connection (Any public HTTPS service)"
-                                        },
-                                        "authenticationType": {
-                                            "label": "API keyUse a saved API key connection with service URL restrictions."
-                                        }
-                                    }
-                                }
-                            },
-                            "onerror": [
-                                {
-                                    "id": 966,
-                                    "module": "telegram:SendReplyMessage",
-                                    "version": 1,
-                                    "parameters": {
-                                        "__IMTCONN__": "__CONEXION_TELEGRAM__"
-                                    },
-                                    "mapper": {
-                                        "text": "Perdona, ¿me repites lo que me has pedido? No he podido guardar lo que he decidido (escenario Recordar).",
-                                        "chatId": "{{1.chat_id}}",
-                                        "parseMode": "",
-                                        "replyMarkup": "",
-                                        "messageThreadId": "",
-                                        "replyToMessageId": "",
-                                        "replyMarkupAssembleType": "reply_markup_enter"
-                                    },
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 3600,
-                                            "y": 300
-                                        }
-                                    },
-                                    "onerror": [
-                                        {
-                                            "id": 971,
-                                            "module": "builtin:Commit",
-                                            "version": 1,
-                                            "parameters": {},
-                                            "mapper": {},
-                                            "metadata": {
-                                                "designer": {
-                                                    "x": 3750,
-                                                    "y": 450
-                                                }
-                                            }
-                                        }
-                                    ]
-                                },
-                                {
-                                    "id": 142,
-                                    "module": "builtin:Commit",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {},
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 3600,
-                                            "y": 750
                                         }
                                     }
                                 }
@@ -1096,10 +454,14 @@
                 {
                     "flow": [
                         {
-                            "id": 95,
-                            "module": "gateway:WebhookRespond",
-                            "version": 1,
-                            "parameters": {},
+                            "id": 985,
+                            "module": "http:MakeRequest",
+                            "version": 4,
+                            "parameters": {
+                                "tlsType": "",
+                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                "authenticationType": "apiKeyConnection"
+                            },
                             "filter": {
                                 "name": "INFORM",
                                 "conditions": [
@@ -1113,7 +475,91 @@
                                 ]
                             },
                             "mapper": {
-                                "body": "{\"respuesta\": \"{{escapeJSON(80.data.respuesta)}}\"}",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_ENVIAR__",
+                                "method": "post",
+                                "timeout": 60,
+                                "contentType": "json",
+                                "inputMethod": "jsonString",
+                                "shareCookies": false,
+                                "parseResponse": true,
+                                "allowRedirects": true,
+                                "stopOnHttpError": true,
+                                "jsonStringBodyContent": "{\"agente\": \"{{escapeJSON(1.agente)}}\", \"chat_id\": \"{{1.chat_id}}\", \"usuario\": \"{{escapeJSON(1.usuario)}}\", \"texto\": \"{{escapeJSON(80.data.respuesta)}}\"}",
+                                "requestCompressedContent": true
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 900,
+                                    "name": "Contestar al usuario (Enviar)"
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "method": {
+                                            "mode": "chose",
+                                            "label": "POST"
+                                        },
+                                        "headers": {
+                                            "mode": "chose"
+                                        },
+                                        "contentType": {
+                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                                        },
+                                        "inputMethod": {
+                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                                        },
+                                        "shareCookies": {
+                                            "mode": "chose"
+                                        },
+                                        "parseResponse": {
+                                            "mode": "chose"
+                                        },
+                                        "allowRedirects": {
+                                            "mode": "chose"
+                                        },
+                                        "paginationType": {
+                                            "label": "Empty"
+                                        },
+                                        "queryParameters": {
+                                            "mode": "chose"
+                                        },
+                                        "stopOnHttpError": {
+                                            "mode": "chose"
+                                        },
+                                        "requestCompressedContent": {
+                                            "mode": "chose"
+                                        }
+                                    },
+                                    "parameters": {
+                                        "tlsType": {
+                                            "label": "Empty"
+                                        }
+                                    }
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 986,
+                                    "module": "builtin:Resume",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1200,
+                                            "y": 1200
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 95,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "body": "{\"respuesta\": \"{{escapeJSON(80.data.respuesta)}}\", \"acto\": \"{{if(985.data.estado = \"hecho\"; \"NINGUNO\"; \"INFORM\")}}\"}",
                                 "status": "200",
                                 "headers": [
                                     {
@@ -1124,8 +570,8 @@
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 1800,
-                                    "y": 1050
+                                    "x": 1500,
+                                    "y": 900
                                 }
                             },
                             "onerror": [
@@ -1137,45 +583,8 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 1800,
-                                            "y": 1350
-                                        }
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "id": 973,
-                            "module": "datastore:UpdateRecord",
-                            "version": 1,
-                            "parameters": {
-                                "datastore": "__ALMACEN_CACHE__"
-                            },
-                            "mapper": {
-                                "key": "ventana|{{1.agente}}|{{1.chat_id}}",
-                                "data": {
-                                    "ventana": "{{substring(2.data.ventana; 0; length(2.data.ventana) - 1)}}, \"{{escapeJSON(1.agente)}} le respondió a {{escapeJSON(1.usuario)}}: «{{escapeJSON(80.data.respuesta)}}»\"]"
-                                },
-                                "upsert": false,
-                                "overwriteArrays": false
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 2100,
-                                    "y": 1050
-                                }
-                            },
-                            "onerror": [
-                                {
-                                    "id": 978,
-                                    "module": "builtin:Resume",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {},
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 2100,
-                                            "y": 1350
+                                            "x": 1500,
+                                            "y": 1200
                                         }
                                     }
                                 }
@@ -1191,7 +600,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -1205,8 +614,8 @@
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 2400,
-                                    "y": 1050
+                                    "x": 1800,
+                                    "y": 900
                                 },
                                 "restore": {
                                     "expect": {
@@ -1248,16 +657,6 @@
                                     "parameters": {
                                         "tlsType": {
                                             "label": "Empty"
-                                        },
-                                        "apiKeyAccount": {
-                                            "data": {
-                                                "scoped": "true",
-                                                "connection": "http-v4-apikey"
-                                            },
-                                            "label": "API Key connection (Any public HTTPS service)"
-                                        },
-                                        "authenticationType": {
-                                            "label": "API keyUse a saved API key connection with service URL restrictions."
                                         }
                                     }
                                 }
@@ -1271,7 +670,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Recordar).",
+                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Memorizar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -1281,8 +680,8 @@
                                     },
                                     "metadata": {
                                         "designer": {
-                                            "x": 2400,
-                                            "y": 1350
+                                            "x": 1800,
+                                            "y": 1200
                                         }
                                     },
                                     "onerror": [
@@ -1294,8 +693,8 @@
                                             "mapper": {},
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2550,
-                                                    "y": 1500
+                                                    "x": 1950,
+                                                    "y": 1350
                                                 }
                                             }
                                         }
@@ -1309,8 +708,8 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 2400,
-                                            "y": 1800
+                                            "x": 1800,
+                                            "y": 1500
                                         }
                                     }
                                 }
@@ -1326,7 +725,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -1335,13 +734,13 @@
                                 "parseResponse": true,
                                 "allowRedirects": true,
                                 "stopOnHttpError": true,
-                                "jsonStringBodyContent": "{\"memoria\": \"{{1.agente}} le respondió a {{escapeJSON(1.usuario)}}: «{{escapeJSON(80.data.respuesta)}}»\", \"tipo\": \"observacion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"autor\": \"agente\"}",
+                                "jsonStringBodyContent": "{\"memoria\": \"{{1.agente}} le respondió a {{escapeJSON(1.usuario)}}: «{{escapeJSON(ifempty(985.data.datos.texto; 80.data.respuesta))}}»\", \"tipo\": \"observacion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"autor\": \"agente\"}",
                                 "requestCompressedContent": true
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 2700,
-                                    "y": 1050
+                                    "x": 2100,
+                                    "y": 900
                                 },
                                 "restore": {
                                     "expect": {
@@ -1383,16 +782,6 @@
                                     "parameters": {
                                         "tlsType": {
                                             "label": "Empty"
-                                        },
-                                        "apiKeyAccount": {
-                                            "data": {
-                                                "scoped": "true",
-                                                "connection": "http-v4-apikey"
-                                            },
-                                            "label": "API Key connection (Any public HTTPS service)"
-                                        },
-                                        "authenticationType": {
-                                            "label": "API keyUse a saved API key connection with service URL restrictions."
                                         }
                                     }
                                 }
@@ -1406,7 +795,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Recordar).",
+                                        "text": "Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Memorizar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -1416,8 +805,8 @@
                                     },
                                     "metadata": {
                                         "designer": {
-                                            "x": 2700,
-                                            "y": 1350
+                                            "x": 2100,
+                                            "y": 1200
                                         }
                                     },
                                     "onerror": [
@@ -1429,8 +818,8 @@
                                             "mapper": {},
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2850,
-                                                    "y": 1500
+                                                    "x": 2250,
+                                                    "y": 1350
                                                 }
                                             }
                                         }
@@ -1444,8 +833,8 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 2700,
-                                            "y": 1800
+                                            "x": 2100,
+                                            "y": 1500
                                         }
                                     }
                                 }
@@ -1484,8 +873,8 @@
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 1800,
-                                    "y": 2100
+                                    "x": 1200,
+                                    "y": 1800
                                 }
                             },
                             "onerror": [
@@ -1497,8 +886,8 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 1800,
-                                            "y": 2400
+                                            "x": 1200,
+                                            "y": 2100
                                         }
                                     }
                                 }
@@ -1514,7 +903,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -1528,8 +917,8 @@
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 2100,
-                                    "y": 2100
+                                    "x": 1500,
+                                    "y": 1800
                                 }
                             },
                             "onerror": [
@@ -1541,7 +930,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Recordar).",
+                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Memorizar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -1551,8 +940,8 @@
                                     },
                                     "metadata": {
                                         "designer": {
-                                            "x": 2100,
-                                            "y": 2400
+                                            "x": 1500,
+                                            "y": 2100
                                         }
                                     },
                                     "onerror": [
@@ -1564,8 +953,8 @@
                                             "mapper": {},
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2250,
-                                                    "y": 2550
+                                                    "x": 1650,
+                                                    "y": 2250
                                                 }
                                             }
                                         }
@@ -1579,8 +968,8 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 2100,
-                                            "y": 2850
+                                            "x": 1500,
+                                            "y": 2400
                                         }
                                     }
                                 }

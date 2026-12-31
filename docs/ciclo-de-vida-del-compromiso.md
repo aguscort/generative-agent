@@ -142,7 +142,7 @@ El 30 de diciembre se probaron, con la versión anterior, el ajuste al horario (
 - **Las condiciones no se pueden mirar.** Hacen falta herramientas que el agente no tiene, así que hoy se rechazan.
 - **No hay prioridades.** Todos los compromisos valen lo mismo. Cuando hay varios a la misma hora, salen en el orden en que los devuelve el almacén.
 - **No hay un histórico con todos los datos.** De un compromiso terminado queda la frase de la memoria y, en Supabase, los planes con los que se ejecutó, pero no el registro.
-- **Una repetición se puede cortar.** Si falla el cálculo de la vez siguiente, el error queda en la memoria y no se apunta otra.
+- **Una repetición se puede cortar.** Si falla el cálculo de la vez siguiente, el error queda en la tabla `errores` y no se apunta otra.
 - **Dos peticiones a la vez podrían duplicarse.** Si dos llamadas a Comprometer coinciden en el mismo segundo, ninguna ve todavía el compromiso de la otra.
 
 ## Referencia

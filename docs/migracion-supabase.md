@@ -45,7 +45,7 @@ Se sustituyeron 23 módulos de Airtable en 12 escenarios. Los números son los d
 | Recuperar | Dos lecturas (3 y 15), dos agregadores (4 y 16), cálculo en código (5) y marcado del acceso por lotes (11 y 7) | Una llamada a la función `recuperar` (917). El código (5) solo prepara la ventana de mensajes y la respuesta |
 | Reflexionar | Lectura y agregador (12 y 21), evidencias (14) y marcado uno a uno (40 y 13, 41 y 42) | Lectura (972), evidencias (973) y una llamada a `marcar_reflejadas` (974 o 975) |
 | Olvidar | Búsqueda (2), borrado uno a uno (3), agregador (4) y registro (5) | Una llamada a la función `olvidar` (1007) |
-| Recordar | Crear registro (4) | Crear fila (912) |
+| Memorizar | Crear registro (4) | Crear fila (912) |
 | Telegram | Búsqueda y suma de los mensajes recientes (6 y 7) | Una lectura (981); el filtro cuenta los resultados |
 | Despertador | Búsqueda y agregador (7 y 8), dos registros de error (1101 y 1117) | Una lectura (1120), dos registros de error (1118 y 1119) |
 | Interpelar | Dos recuentos (3 y 4) | Dos recuentos (908 y 909) |
@@ -97,11 +97,11 @@ Las cifras de antes están calculadas a partir del flujo, porque Make ya no cons
 | Búsqueda en SQL frente al código de Make | 2.796 búsquedas con los 15 primeros resultados de cada una: mismo contenido y mismo orden. Diferencia máxima en la puntuación: 0,0001 |
 | Código nuevo de Recuperar frente al anterior | 336 combinaciones de entrada, sin diferencias |
 | Selección de `olvidar` frente a la fórmula de Airtable | Los mismos recuerdos en dos fechas: 10 y 29 |
-| Recordar, Recuperar, Reflexionar y Olvidar, llamados por su webhook | Correctos, también con varias consultas, sin observaciones y por debajo del umbral |
+| Memorizar, Recuperar, Reflexionar y Olvidar, llamados por su webhook | Correctos, también con varias consultas, sin observaciones y por debajo del umbral |
 | Conversación completa por el Loop | Respondió, y guardó el mensaje y la respuesta |
 | Telegram, Despertador e Interpelar | Probado solo el módulo nuevo, con datos simulados. Correcto |
 | Registros de error | Probados dos de los ocho. Los demás tienen la misma configuración |
-| Fallos provocados en Recuperar y Recordar | Responden 500 con el paso y el servicio que falló |
+| Fallos provocados en Recuperar y Memorizar | Responden 500 con el paso y el servicio que falló |
 
 La comparación de la búsqueda se hizo ejecutando el código de Make fuera de Make, con los datos exportados. La prueba desde Telegram se hizo después, ese mismo día: tres mensajes reales, contestados y guardados.
 

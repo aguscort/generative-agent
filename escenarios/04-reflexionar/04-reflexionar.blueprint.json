@@ -50,7 +50,7 @@
                     },
                     {
                         "key": "tipo",
-                        "value": "eq.observacion"
+                        "value": "in.(observacion,compromiso)"
                     },
                     {
                         "key": "reflejada",
@@ -114,7 +114,7 @@
             ]
         },
         {
-            "id": 44,
+            "id": 22,
             "module": "builtin:BasicRouter",
             "version": 1,
             "mapper": null,
@@ -128,24 +128,24 @@
                 {
                     "flow": [
                         {
-                            "id": 45,
+                            "id": 23,
                             "module": "gateway:WebhookRespond",
                             "version": 1,
                             "parameters": {},
                             "filter": {
-                                "name": "No hay observaciones",
+                                "name": "No llega al umbral",
                                 "conditions": [
                                     [
                                         {
-                                            "a": "{{length(972.body)}}",
-                                            "b": "0",
-                                            "o": "number:equal"
+                                            "a": "{{ifempty(sum(map(972.body; \"importancia\")); 0)}}",
+                                            "b": "30",
+                                            "o": "number:less"
                                         }
                                     ]
                                 ]
                             },
                             "mapper": {
-                                "body": "{\"estado\": \"sin material suficiente\", \"agente\": \"{{1.agente}}\"}",
+                                "body": "{\"estado\": \"sin material suficiente\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\"}",
                                 "status": "200",
                                 "headers": [
                                     {
@@ -162,7 +162,7 @@
                             },
                             "onerror": [
                                 {
-                                    "id": 963,
+                                    "id": 962,
                                     "module": "builtin:Commit",
                                     "version": 1,
                                     "parameters": {},
@@ -181,25 +181,250 @@
                 {
                     "flow": [
                         {
-                            "id": 22,
-                            "module": "builtin:BasicRouter",
+                            "id": 7,
+                            "module": "gemini-ai:createACompletionGeminiPro",
                             "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_GEMINI__"
+                            },
                             "filter": {
-                                "name": "Hay observaciones",
+                                "name": "Llega al umbral",
                                 "conditions": [
                                     [
                                         {
-                                            "a": "{{length(972.body)}}",
-                                            "b": "0",
-                                            "o": "number:greater"
+                                            "a": "{{ifempty(sum(map(972.body; \"importancia\")); 0)}}",
+                                            "b": "30",
+                                            "o": "number:greaterorequal"
                                         }
                                     ]
                                 ]
                             },
-                            "mapper": null,
+                            "mapper": {
+                                "model": "gemini-3.8-flash",
+                                "contents": [
+                                    {
+                                        "role": "user",
+                                        "parts": [
+                                            {
+                                                "text": "Esto es lo que ha vivido {{1.agente}} desde su última reflexión, de lo más reciente a lo más antiguo:\n{{join(map(972.body; \"memoria\"); newline)}}\n\n¿Cuáles son las tres preguntas más importantes que estos recuerdos permiten responder sobre su interlocutor, su economía o la actuación de {{1.agente}}?\n\nEscribe una pregunta por línea, sin numerarlas. Si no dan para ninguna, responde NINGUNA.",
+                                                "type": "text"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "generationConfig": {
+                                    "imageConfig": {},
+                                    "thinkingConfig": {}
+                                },
+                                "system_instruction": {}
+                            },
                             "metadata": {
                                 "designer": {
                                     "x": 900,
+                                    "y": 600
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "model": {
+                                            "mode": "chose",
+                                            "label": "Gemini 3.8 Flash"
+                                        },
+                                        "contents": {
+                                            "mode": "chose",
+                                            "items": [
+                                                {
+                                                    "role": {
+                                                        "mode": "chose",
+                                                        "label": "User"
+                                                    },
+                                                    "parts": {
+                                                        "mode": "chose",
+                                                        "items": [
+                                                            {
+                                                                "type": {
+                                                                    "mode": "chose",
+                                                                    "label": "Text"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "serviceTier": {
+                                            "mode": "chose",
+                                            "label": "Empty"
+                                        },
+                                        "url_context": {
+                                            "mode": "chose"
+                                        },
+                                        "code_execution": {
+                                            "mode": "chose"
+                                        },
+                                        "safetySettings": {
+                                            "mode": "chose"
+                                        },
+                                        "generationConfig": {
+                                            "nested": {
+                                                "imageConfig": {
+                                                    "nested": {
+                                                        "imageSize": {
+                                                            "mode": "chose",
+                                                            "label": "Empty"
+                                                        }
+                                                    }
+                                                },
+                                                "stopSequences": {
+                                                    "mode": "chose"
+                                                },
+                                                "thinkingConfig": {
+                                                    "nested": {
+                                                        "thinking_level": {
+                                                            "mode": "chose",
+                                                            "label": "Empty"
+                                                        },
+                                                        "include_thoughts": {
+                                                            "mode": "chose"
+                                                        }
+                                                    }
+                                                },
+                                                "mediaResolution": {
+                                                    "mode": "chose",
+                                                    "label": "Empty"
+                                                },
+                                                "responseMimeType": {
+                                                    "mode": "chose",
+                                                    "label": "Empty"
+                                                },
+                                                "responseModalities": {
+                                                    "mode": "chose"
+                                                }
+                                            }
+                                        },
+                                        "system_instruction": {
+                                            "nested": {
+                                                "parts": {
+                                                    "mode": "chose"
+                                                }
+                                            }
+                                        },
+                                        "google_maps_context": {
+                                            "mode": "chose"
+                                        },
+                                        "google_search_context": {
+                                            "mode": "chose"
+                                        },
+                                        "file_search_store_context": {
+                                            "mode": "chose"
+                                        },
+                                        "function_declarations_context": {
+                                            "mode": "chose"
+                                        }
+                                    }
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 943,
+                                    "module": "gateway:WebhookRespond",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {
+                                        "body": "{\"error\": \"Reflexionar › preguntas de alto nivel (Gemini)\"}",
+                                        "status": "500",
+                                        "headers": [
+                                            {
+                                                "key": "Content-Type",
+                                                "value": "application/json"
+                                            }
+                                        ]
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 900
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 944,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 1200
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 15,
+                            "module": "builtin:BasicFeeder",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "array": "{{split(7.result; newline)}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 600
+                                }
+                            }
+                        },
+                        {
+                            "id": 24,
+                            "module": "builtin:BasicAggregator",
+                            "version": 1,
+                            "parameters": {
+                                "feeder": 15
+                            },
+                            "filter": {
+                                "name": "Es una pregunta",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{trim(15.value)}}",
+                                            "o": "exist"
+                                        },
+                                        {
+                                            "a": "{{trim(15.value)}}",
+                                            "b": "NINGUNA",
+                                            "o": "text:notequal:ci"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "json": "\"{{escapeJSON(trim(15.value))}}\"",
+                                "pregunta": "{{trim(15.value)}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 600
+                                },
+                                "restore": {
+                                    "extra": {
+                                        "feeder": {
+                                            "label": "Iterator [15]"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "id": 25,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 1800,
                                     "y": 600
                                 }
                             },
@@ -207,76 +432,177 @@
                                 {
                                     "flow": [
                                         {
-                                            "id": 23,
-                                            "module": "gateway:WebhookRespond",
-                                            "version": 1,
-                                            "parameters": {},
+                                            "id": 16,
+                                            "module": "http:MakeRequest",
+                                            "version": 4,
+                                            "parameters": {
+                                                "tlsType": "",
+                                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                                "authenticationType": "apiKeyConnection"
+                                            },
                                             "filter": {
-                                                "name": "No llega al umbral",
+                                                "name": "Hay preguntas",
                                                 "conditions": [
                                                     [
                                                         {
-                                                            "a": "{{ifempty(sum(map(972.body; \"importancia\")); 0)}}",
-                                                            "b": "30",
-                                                            "o": "number:less"
+                                                            "a": "{{length(24.array)}}",
+                                                            "b": "0",
+                                                            "o": "number:greater"
                                                         }
                                                     ]
                                                 ]
                                             },
                                             "mapper": {
-                                                "body": "{\"estado\": \"sin material suficiente\", \"agente\": \"{{1.agente}}\"}",
-                                                "status": "200",
-                                                "headers": [
-                                                    {
-                                                        "key": "Content-Type",
-                                                        "value": "application/json"
-                                                    }
-                                                ]
+                                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECUPERAR__",
+                                                "method": "post",
+                                                "timeout": "180",
+                                                "contentType": "json",
+                                                "inputMethod": "jsonString",
+                                                "shareCookies": false,
+                                                "parseResponse": true,
+                                                "allowRedirects": true,
+                                                "stopOnHttpError": true,
+                                                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"consultas\": [{{join(map(24.array; \"json\"); \", \")}}], \"k\": 10}",
+                                                "requestCompressedContent": true
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 1200,
+                                                    "x": 2100,
                                                     "y": 600
+                                                },
+                                                "restore": {
+                                                    "expect": {
+                                                        "method": {
+                                                            "mode": "chose",
+                                                            "label": "POST"
+                                                        },
+                                                        "headers": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "contentType": {
+                                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                                                        },
+                                                        "inputMethod": {
+                                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                                                        },
+                                                        "shareCookies": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "parseResponse": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "allowRedirects": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "paginationType": {
+                                                            "label": "Empty"
+                                                        },
+                                                        "queryParameters": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "stopOnHttpError": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "requestCompressedContent": {
+                                                            "mode": "chose"
+                                                        }
+                                                    },
+                                                    "parameters": {
+                                                        "tlsType": {
+                                                            "label": "Empty"
+                                                        }
+                                                    }
                                                 }
                                             },
                                             "onerror": [
                                                 {
-                                                    "id": 962,
+                                                    "id": 945,
+                                                    "module": "gateway:WebhookRespond",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {
+                                                        "body": "{\"error\": \"Reflexionar › recuperación de recuerdos (Recuperar)\"}",
+                                                        "status": "500",
+                                                        "headers": [
+                                                            {
+                                                                "key": "Content-Type",
+                                                                "value": "application/json"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 2100,
+                                                            "y": 900
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "id": 946,
                                                     "module": "builtin:Commit",
                                                     "version": 1,
                                                     "parameters": {},
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1200,
-                                                            "y": 900
+                                                            "x": 2100,
+                                                            "y": 1200
                                                         }
                                                     }
                                                 }
                                             ]
-                                        }
-                                    ]
-                                },
-                                {
-                                    "flow": [
+                                        },
                                         {
-                                            "id": 7,
+                                            "id": 26,
+                                            "module": "builtin:BasicFeeder",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {
+                                                "array": "{{16.data.resultados}}"
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 2400,
+                                                    "y": 600
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "id": 17,
+                                            "module": "util:TextAggregator",
+                                            "version": 1,
+                                            "parameters": {
+                                                "feeder": 26,
+                                                "rowSeparator": "\n"
+                                            },
+                                            "mapper": {
+                                                "value": "Pregunta: {{get(map(24.array; \"pregunta\"); 26.__IMTINDEX__)}}\n{{26.texto_ids}}\nConclusiones anteriores entre estas afirmaciones: {{join(map(26.memorias; \"id\"; \"tipo\"; \"reflexion\"); \", \")}}\n"
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 2700,
+                                                    "y": 600
+                                                },
+                                                "restore": {
+                                                    "extra": {
+                                                        "feeder": {
+                                                            "label": "Iterator [26]"
+                                                        }
+                                                    },
+                                                    "parameters": {
+                                                        "rowSeparator": {
+                                                            "label": "New row"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "id": 8,
                                             "module": "gemini-ai:createACompletionGeminiPro",
                                             "version": 1,
                                             "parameters": {
                                                 "__IMTCONN__": "__CONEXION_GEMINI__"
-                                            },
-                                            "filter": {
-                                                "name": "Llega al umbral",
-                                                "conditions": [
-                                                    [
-                                                        {
-                                                            "a": "{{ifempty(sum(map(972.body; \"importancia\")); 0)}}",
-                                                            "b": "30",
-                                                            "o": "number:greaterorequal"
-                                                        }
-                                                    ]
-                                                ]
                                             },
                                             "mapper": {
                                                 "model": "gemini-3.8-flash",
@@ -285,7 +611,7 @@
                                                         "role": "user",
                                                         "parts": [
                                                             {
-                                                                "text": "<role>\nEres el módulo de autoevaluación y reflexión estratégica de {{1.agente}}. Tu función es analizar sus observaciones nuevas para formular las preguntas clave que guiarán la extracción de nuevas conclusiones en el sistema de memoria.\n</role>\n\n<context>\nObservaciones nuevas de {{1.agente}} desde su última reflexión, de la más reciente a la más antigua:\n<observaciones_nuevas>\n{{join(map(972.body; \"memoria\"); newline)}}\n</observaciones_nuevas>\n</context>\n\n<instructions>\n{{1.agente}} quiere ser más eficaz en su labor profesional y en su desempeño con su interlocutor. Basándote únicamente en la información de <observaciones_nuevas>, formula una pregunta útil para revisar su actuación reciente por cada uno de estos aspectos en el que las observaciones muestren algún indicio:\n1. Qué hizo que no dio resultado o se puede hacer mejor.\n2. Qué oportunidades económicas dejó pasar por ignorancia o desatención.\n3. Qué necesitaba su interlocutor que no recibió.\n\nSi en un aspecto las observaciones no muestran ningún indicio, no formules pregunta para él.\n</instructions>\n\n<output_format>\nResponde únicamente con las preguntas, una por línea, como máximo 3. NO incluyas números (ej. 1., 2.), ni prefijos/viñetas (ej. -, *), ni introducciones conversacionales ni texto adicional. Si ningún aspecto muestra indicios, responde únicamente: NINGUNA\n</output_format>",
+                                                                "text": "Eres {{1.agente}} y estás repasando lo que recuerdas. Ahora es {{formatDate(now; \"YYYY-MM-DD [a las] HH:mm\"; \"Europe/Madrid\")}}, hora de Madrid.\n\n{{17.text}}\n\nPrimero, escribe como máximo dos conclusiones nuevas que se deduzcan de estos recuerdos: algo que debas tener presente a partir de ahora sobre tu interlocutor, su economía o tu manera de actuar. Cada una en una frase, con los identificadores de los recuerdos en los que se apoya. No repitas las conclusiones anteriores. Si no hay ninguna nueva, no escribas ninguna. Un encargo pendiente no es una conclusión.\n\nDespués, decide si lo que has visto te obliga a hacer algo concreto, de un solo paso. Casi nunca hará falta. Si hace falta, di qué harás y, si importan, el día, la hora o la condición.",
                                                                 "type": "text"
                                                             }
                                                         ]
@@ -293,14 +619,16 @@
                                                 ],
                                                 "generationConfig": {
                                                     "imageConfig": {},
-                                                    "thinkingConfig": {}
+                                                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"insights\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"insight\":{\"type\":\"string\",\"description\":\"La conclusión\"},\"evidencias\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Identificadores de los recuerdos, sin paréntesis. Empiezan por rec\"}},\"required\":[\"insight\",\"evidencias\"]}},\"accion\":{\"type\":\"object\",\"properties\":{\"necesaria\":{\"type\":\"boolean\",\"description\":\"Si hace falta actuar. Si es false, los demás campos van vacíos\"},\"accion\":{\"type\":\"string\",\"description\":\"informar, preguntar, investigar, cotizar o estudiar\"},\"dia\":{\"type\":\"string\",\"description\":\"AAAA-MM-DD; vacío si es para ahora\"},\"hora\":{\"type\":\"string\",\"description\":\"HH:mm; vacío si es para ahora\"},\"condicion\":{\"type\":\"string\",\"description\":\"Condición de la que depende; vacío si no hay\"},\"simbolos\":{\"type\":\"string\",\"description\":\"Tickers de Yahoo Finance separados por comas; vacío si no hay\"},\"contenido\":{\"type\":\"string\",\"description\":\"Lo que harás, en una frase con todos los datos\"}},\"required\":[\"necesaria\",\"accion\",\"dia\",\"hora\",\"condicion\",\"simbolos\",\"contenido\"]}},\"required\":[\"insights\",\"accion\"]}",
+                                                    "thinkingConfig": {},
+                                                    "responseMimeType": "application/json"
                                                 },
                                                 "system_instruction": {}
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 1200,
-                                                    "y": 1200
+                                                    "x": 3000,
+                                                    "y": 600
                                                 },
                                                 "restore": {
                                                     "expect": {
@@ -373,7 +701,10 @@
                                                                 },
                                                                 "responseMimeType": {
                                                                     "mode": "chose",
-                                                                    "label": "Empty"
+                                                                    "label": "JSON Output"
+                                                                },
+                                                                "new_responseSchema": {
+                                                                    "mode": "chose"
                                                                 },
                                                                 "responseModalities": {
                                                                     "mode": "chose"
@@ -399,26 +730,17 @@
                                                         "function_declarations_context": {
                                                             "mode": "chose"
                                                         }
-                                                    },
-                                                    "parameters": {
-                                                        "__IMTCONN__": {
-                                                            "data": {
-                                                                "scoped": "true",
-                                                                "connection": "gemini-ai-q9zyjp"
-                                                            },
-                                                            "label": "Gemini AI connection"
-                                                        }
                                                     }
                                                 }
                                             },
                                             "onerror": [
                                                 {
-                                                    "id": 943,
+                                                    "id": 947,
                                                     "module": "gateway:WebhookRespond",
                                                     "version": 1,
                                                     "parameters": {},
                                                     "mapper": {
-                                                        "body": "{\"error\": \"Reflexionar › preguntas de alto nivel (Gemini)\"}",
+                                                        "body": "{\"error\": \"Reflexionar › conclusiones (Gemini)\"}",
                                                         "status": "500",
                                                         "headers": [
                                                             {
@@ -429,98 +751,111 @@
                                                     },
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1200,
-                                                            "y": 1500
+                                                            "x": 3000,
+                                                            "y": 900
                                                         }
                                                     }
                                                 },
                                                 {
-                                                    "id": 944,
+                                                    "id": 948,
                                                     "module": "builtin:Commit",
                                                     "version": 1,
                                                     "parameters": {},
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1200,
-                                                            "y": 1800
+                                                            "x": 3000,
+                                                            "y": 1200
                                                         }
                                                     }
                                                 }
                                             ]
                                         },
                                         {
-                                            "id": 15,
-                                            "module": "builtin:BasicFeeder",
-                                            "version": 1,
-                                            "parameters": {},
-                                            "mapper": {
-                                                "array": "{{split(7.result; newline)}}"
-                                            },
-                                            "metadata": {
-                                                "designer": {
-                                                    "x": 1500,
-                                                    "y": 1200
-                                                }
-                                            }
-                                        },
-                                        {
-                                            "id": 24,
-                                            "module": "builtin:BasicAggregator",
+                                            "id": 9,
+                                            "module": "json:ParseJSON",
                                             "version": 1,
                                             "parameters": {
-                                                "feeder": 15
-                                            },
-                                            "filter": {
-                                                "name": "Es una pregunta",
-                                                "conditions": [
-                                                    [
-                                                        {
-                                                            "a": "{{trim(15.value)}}",
-                                                            "o": "exist"
-                                                        },
-                                                        {
-                                                            "a": "{{trim(15.value)}}",
-                                                            "b": "NINGUNA",
-                                                            "o": "text:notequal:ci"
-                                                        }
-                                                    ]
-                                                ]
+                                                "type": ""
                                             },
                                             "mapper": {
-                                                "json": "\"{{escapeJSON(trim(15.value))}}\"",
-                                                "pregunta": "{{trim(15.value)}}"
+                                                "json": "{{8.result}}"
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 1800,
-                                                    "y": 1200
+                                                    "x": 3300,
+                                                    "y": 600
+                                                }
+                                            },
+                                            "onerror": [
+                                                {
+                                                    "id": 949,
+                                                    "module": "gateway:WebhookRespond",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {
+                                                        "body": "{\"error\": \"Reflexionar › lectura de las conclusiones (JSON)\"}",
+                                                        "status": "500",
+                                                        "headers": [
+                                                            {
+                                                                "key": "Content-Type",
+                                                                "value": "application/json"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 3300,
+                                                            "y": 900
+                                                        }
+                                                    }
                                                 },
-                                                "restore": {
-                                                    "extra": {
-                                                        "feeder": {
-                                                            "label": "Iterator [15]"
+                                                {
+                                                    "id": 950,
+                                                    "module": "builtin:Commit",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {},
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 3300,
+                                                            "y": 1200
                                                         }
                                                     }
                                                 }
-                                            }
+                                            ]
                                         },
                                         {
-                                            "id": 25,
+                                            "id": 30,
                                             "module": "builtin:BasicRouter",
                                             "version": 1,
                                             "mapper": null,
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2100,
-                                                    "y": 1200
+                                                    "x": 3600,
+                                                    "y": 600
                                                 }
                                             },
                                             "routes": [
                                                 {
                                                     "flow": [
                                                         {
-                                                            "id": 16,
+                                                            "id": 10,
+                                                            "module": "builtin:BasicFeeder",
+                                                            "version": 1,
+                                                            "parameters": {},
+                                                            "mapper": {
+                                                                "array": "{{9.insights}}"
+                                                            },
+                                                            "metadata": {
+                                                                "designer": {
+                                                                    "x": 3900,
+                                                                    "y": 600
+                                                                }
+                                                            }
+                                                        },
+                                                        {
+                                                            "id": 11,
                                                             "module": "http:MakeRequest",
                                                             "version": 4,
                                                             "parameters": {
@@ -528,35 +863,23 @@
                                                                 "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
                                                                 "authenticationType": "apiKeyConnection"
                                                             },
-                                                            "filter": {
-                                                                "name": "Hay preguntas",
-                                                                "conditions": [
-                                                                    [
-                                                                        {
-                                                                            "a": "{{length(24.array)}}",
-                                                                            "b": "0",
-                                                                            "o": "number:greater"
-                                                                        }
-                                                                    ]
-                                                                ]
-                                                            },
                                                             "mapper": {
-                                                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECUPERAR__",
+                                                                "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                                                 "method": "post",
-                                                                "timeout": "60",
+                                                                "timeout": "120",
                                                                 "contentType": "json",
                                                                 "inputMethod": "jsonString",
                                                                 "shareCookies": false,
                                                                 "parseResponse": true,
                                                                 "allowRedirects": true,
                                                                 "stopOnHttpError": true,
-                                                                "jsonStringBodyContent": "{\"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"consultas\": [{{join(map(24.array; \"json\"); \", \")}}], \"k\": 10}",
+                                                                "jsonStringBodyContent": "{\"memoria\": \"{{escapeJSON(10.insight)}}\", \"tipo\": \"reflexion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"autor\": \"sistema\", \"evidencias\": [\"{{join(10.evidencias; decodeURL(\"%22,%22\"))}}\"]}",
                                                                 "requestCompressedContent": true
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 2400,
-                                                                    "y": 1200
+                                                                    "x": 4200,
+                                                                    "y": 600
                                                                 },
                                                                 "restore": {
                                                                     "expect": {
@@ -598,28 +921,18 @@
                                                                     "parameters": {
                                                                         "tlsType": {
                                                                             "label": "Empty"
-                                                                        },
-                                                                        "apiKeyAccount": {
-                                                                            "data": {
-                                                                                "scoped": "true",
-                                                                                "connection": "http-v4-apikey"
-                                                                            },
-                                                                            "label": "API Key connection (Any public HTTPS service)"
-                                                                        },
-                                                                        "authenticationType": {
-                                                                            "label": "API keyUse a saved API key connection with service URL restrictions."
                                                                         }
                                                                     }
                                                                 }
                                                             },
                                                             "onerror": [
                                                                 {
-                                                                    "id": 945,
+                                                                    "id": 951,
                                                                     "module": "gateway:WebhookRespond",
                                                                     "version": 1,
                                                                     "parameters": {},
                                                                     "mapper": {
-                                                                        "body": "{\"error\": \"Reflexionar › recuperación de recuerdos (Recuperar)\"}",
+                                                                        "body": "{\"error\": \"Reflexionar › guardado de la reflexión (Memorizar)\"}",
                                                                         "status": "500",
                                                                         "headers": [
                                                                             {
@@ -630,773 +943,23 @@
                                                                     },
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 2400,
-                                                                            "y": 1500
+                                                                            "x": 4200,
+                                                                            "y": 900
                                                                         }
                                                                     }
                                                                 },
                                                                 {
-                                                                    "id": 946,
+                                                                    "id": 952,
                                                                     "module": "builtin:Commit",
                                                                     "version": 1,
                                                                     "parameters": {},
                                                                     "mapper": {},
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 2400,
-                                                                            "y": 1800
+                                                                            "x": 4200,
+                                                                            "y": 1200
                                                                         }
                                                                     }
-                                                                }
-                                                            ]
-                                                        },
-                                                        {
-                                                            "id": 26,
-                                                            "module": "builtin:BasicFeeder",
-                                                            "version": 1,
-                                                            "parameters": {},
-                                                            "mapper": {
-                                                                "array": "{{16.data.resultados}}"
-                                                            },
-                                                            "metadata": {
-                                                                "designer": {
-                                                                    "x": 2700,
-                                                                    "y": 1200
-                                                                }
-                                                            }
-                                                        },
-                                                        {
-                                                            "id": 17,
-                                                            "module": "util:TextAggregator",
-                                                            "version": 1,
-                                                            "parameters": {
-                                                                "feeder": 26,
-                                                                "rowSeparator": "\n"
-                                                            },
-                                                            "mapper": {
-                                                                "value": "Pregunta: {{get(map(24.array; \"pregunta\"); 26.__IMTINDEX__)}}\n{{26.texto_ids}}\nConclusiones anteriores entre estas afirmaciones: {{join(map(26.memorias; \"id\"; \"tipo\"; \"reflexion\"); \", \")}}\n"
-                                                            },
-                                                            "metadata": {
-                                                                "designer": {
-                                                                    "x": 3000,
-                                                                    "y": 1200
-                                                                },
-                                                                "restore": {
-                                                                    "extra": {
-                                                                        "feeder": {
-                                                                            "label": "Iterator [26]"
-                                                                        }
-                                                                    },
-                                                                    "parameters": {
-                                                                        "rowSeparator": {
-                                                                            "label": "New row"
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        },
-                                                        {
-                                                            "id": 8,
-                                                            "module": "gemini-ai:createACompletionGeminiPro",
-                                                            "version": 1,
-                                                            "parameters": {
-                                                                "__IMTCONN__": "__CONEXION_GEMINI__"
-                                                            },
-                                                            "mapper": {
-                                                                "model": "gemini-3.8-flash",
-                                                                "contents": [
-                                                                    {
-                                                                        "role": "user",
-                                                                        "parts": [
-                                                                            {
-                                                                                "text": "<role>\nEres el módulo de síntesis de conclusiones y toma de decisiones estratégicas de {{1.agente}}. Tu objetivo es formular como máximo 2 conclusiones nuevas a partir de los recuerdos recuperados y evaluar si lo que muestran exige ejecutar una acción inmediata.\n</role>\n\n<time_context>\nAhora es {{formatDate(now; \"YYYY-MM-DD [a las] HH:mm\"; \"Europe/Madrid\")}}, hora de Madrid.\n</time_context>\n\n<retrieved_memories>\nPara cada pregunta sobre la actuación de {{1.agente}}, estas son las afirmaciones relevantes que recuerda (cada una con su identificador entre paréntesis):\n{{17.text}}\n</retrieved_memories>\n\n<synthesis_rules>\n1. Una conclusión es una afirmación que {{1.agente}} debe tener presente a partir de ahora: un hecho que las evidencias dan por comprobado (sobre su interlocutor, sobre el mundo o sobre su propio funcionamiento) o un criterio para actuar mejor.\n2. Una conclusión no es una tarea: algo que hacer en un momento concreto o cuando se cumpla una condición (avisar, consultar, investigar algo determinado). Eso se describe en `accion`.\n3. Cada conclusión es una sola frase afirmativa.\n4. Las conclusiones deben estar justificadas por las afirmaciones de <retrieved_memories>, sin inventar nada que no se deduzca de ellas.\n5. Da prioridad a las conclusiones que tengan mayor trascendencia económica para {{1.agente}} o para su interlocutor.\n6. Algunas afirmaciones de <retrieved_memories> son conclusiones a las que {{1.agente}} ya llegó antes; al final de cada bloque se indican sus identificadores. Si una conclusión dice lo mismo que una de ellas, no la escribas.\n7. En `evidencias`, copia literalmente únicamente los identificadores entre paréntesis que empiezan por \"rec\" (ej. recA1b2C3d4E5f6G7h).\n</synthesis_rules>\n\n<action_trigger_rules>\nDespués de formular las conclusiones, piensa como {{1.agente}} y evalúa si lo que muestran los recuerdos exige realizar una acción concreta de un solo paso dentro de sus capacidades:\n- Capacidades disponibles:\n  - informar: escribir por iniciativa propia a su interlocutor.\n  - preguntar: hacerle una pregunta.\n  - investigar: buscar información sobre un tema.\n  - cotizar: consultar precios de valores para sí mismo.\n  - estudiar: analizar un evento o un dato económico cuando se publique.\n\nSi EXIGE actuar:\n- Pon `necesaria` en true.\n- Describe la acción más necesaria (solo una y de un solo paso) en los campos `accion`, `dia`, `hora`, `condicion`, `simbolos` y `contenido`.\n\nSi no exige actuar:\n- Pon `necesaria` en false.\n- Deja vacíos los campos `accion`, `dia`, `hora`, `condicion`, `simbolos` y `contenido`. (Lo normal es que no haga falta actuar).\n</action_trigger_rules>\n\n<output_format>\nResponde únicamente con este objeto JSON, sin texto antes ni después. Cada conclusión es un elemento de `insights`; si no hay ninguna conclusión nueva, `insights` es []. Un campo de texto vacío se escribe \"\" y una lista vacía, [].\n\n{\n  \"insights\": [\n    {\"insight\": \"<conclusión en una frase>\", \"evidencias\": [\"<identificador rec...>\", \"<identificador rec...>\"]},\n    {\"insight\": \"<conclusión en una frase>\", \"evidencias\": [\"<identificador rec...>\"]}\n  ],\n  \"accion\": {\n    \"necesaria\": <true | false>,\n    \"accion\": \"<informar | preguntar | investigar | cotizar | estudiar>\",\n    \"dia\": \"<AAAA-MM-DD en hora de Madrid; vacío si es para ahora>\",\n    \"hora\": \"<HH:mm en hora de Madrid; vacío si es para ahora>\",\n    \"condicion\": \"<condición de la que depende; vacío si no hay>\",\n    \"simbolos\": \"<tickers de Yahoo Finance separados por comas; vacío si no hay>\",\n    \"contenido\": \"<frase concreta con los datos de lo que hará>\"\n  }\n}\n</output_format>",
-                                                                                "type": "text"
-                                                                            }
-                                                                        ]
-                                                                    }
-                                                                ],
-                                                                "generationConfig": {
-                                                                    "imageConfig": {},
-                                                                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"insights\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"insight\":{\"type\":\"string\"},\"evidencias\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"insight\",\"evidencias\"]}},\"accion\":{\"type\":\"object\",\"properties\":{\"necesaria\":{\"type\":\"boolean\"},\"accion\":{\"type\":\"string\"},\"dia\":{\"type\":\"string\"},\"hora\":{\"type\":\"string\"},\"condicion\":{\"type\":\"string\"},\"simbolos\":{\"type\":\"string\"},\"contenido\":{\"type\":\"string\"}},\"required\":[\"necesaria\",\"accion\",\"dia\",\"hora\",\"condicion\",\"simbolos\",\"contenido\"]}},\"required\":[\"insights\",\"accion\"]}",
-                                                                    "thinkingConfig": {},
-                                                                    "responseMimeType": "application/json"
-                                                                },
-                                                                "system_instruction": {}
-                                                            },
-                                                            "metadata": {
-                                                                "designer": {
-                                                                    "x": 3300,
-                                                                    "y": 1200
-                                                                },
-                                                                "restore": {
-                                                                    "expect": {
-                                                                        "model": {
-                                                                            "mode": "chose",
-                                                                            "label": "Gemini 3.8 Flash"
-                                                                        },
-                                                                        "contents": {
-                                                                            "mode": "chose",
-                                                                            "items": [
-                                                                                {
-                                                                                    "role": {
-                                                                                        "mode": "chose",
-                                                                                        "label": "User"
-                                                                                    },
-                                                                                    "parts": {
-                                                                                        "mode": "chose",
-                                                                                        "items": [
-                                                                                            {
-                                                                                                "type": {
-                                                                                                    "mode": "chose",
-                                                                                                    "label": "Text"
-                                                                                                }
-                                                                                            }
-                                                                                        ]
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        },
-                                                                        "serviceTier": {
-                                                                            "mode": "chose",
-                                                                            "label": "Empty"
-                                                                        },
-                                                                        "url_context": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "code_execution": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "safetySettings": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "generationConfig": {
-                                                                            "nested": {
-                                                                                "imageConfig": {
-                                                                                    "nested": {
-                                                                                        "imageSize": {
-                                                                                            "mode": "chose",
-                                                                                            "label": "Empty"
-                                                                                        }
-                                                                                    }
-                                                                                },
-                                                                                "stopSequences": {
-                                                                                    "mode": "chose"
-                                                                                },
-                                                                                "thinkingConfig": {
-                                                                                    "nested": {
-                                                                                        "thinking_level": {
-                                                                                            "mode": "chose",
-                                                                                            "label": "Empty"
-                                                                                        },
-                                                                                        "include_thoughts": {
-                                                                                            "mode": "chose"
-                                                                                        }
-                                                                                    }
-                                                                                },
-                                                                                "mediaResolution": {
-                                                                                    "mode": "chose",
-                                                                                    "label": "Empty"
-                                                                                },
-                                                                                "responseMimeType": {
-                                                                                    "mode": "chose",
-                                                                                    "label": "JSON Output"
-                                                                                },
-                                                                                "new_responseSchema": {
-                                                                                    "mode": "chose"
-                                                                                },
-                                                                                "responseModalities": {
-                                                                                    "mode": "chose"
-                                                                                }
-                                                                            }
-                                                                        },
-                                                                        "system_instruction": {
-                                                                            "nested": {
-                                                                                "parts": {
-                                                                                    "mode": "chose"
-                                                                                }
-                                                                            }
-                                                                        },
-                                                                        "google_maps_context": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "google_search_context": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "file_search_store_context": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "function_declarations_context": {
-                                                                            "mode": "chose"
-                                                                        }
-                                                                    },
-                                                                    "parameters": {
-                                                                        "__IMTCONN__": {
-                                                                            "data": {
-                                                                                "scoped": "true",
-                                                                                "connection": "gemini-ai-q9zyjp"
-                                                                            },
-                                                                            "label": "Gemini AI connection"
-                                                                        }
-                                                                    }
-                                                                }
-                                                            },
-                                                            "onerror": [
-                                                                {
-                                                                    "id": 947,
-                                                                    "module": "gateway:WebhookRespond",
-                                                                    "version": 1,
-                                                                    "parameters": {},
-                                                                    "mapper": {
-                                                                        "body": "{\"error\": \"Reflexionar › conclusiones (Gemini)\"}",
-                                                                        "status": "500",
-                                                                        "headers": [
-                                                                            {
-                                                                                "key": "Content-Type",
-                                                                                "value": "application/json"
-                                                                            }
-                                                                        ]
-                                                                    },
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 3300,
-                                                                            "y": 1500
-                                                                        }
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "id": 948,
-                                                                    "module": "builtin:Commit",
-                                                                    "version": 1,
-                                                                    "parameters": {},
-                                                                    "mapper": {},
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 3300,
-                                                                            "y": 1800
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ]
-                                                        },
-                                                        {
-                                                            "id": 9,
-                                                            "module": "json:ParseJSON",
-                                                            "version": 1,
-                                                            "parameters": {
-                                                                "type": ""
-                                                            },
-                                                            "mapper": {
-                                                                "json": "{{8.result}}"
-                                                            },
-                                                            "metadata": {
-                                                                "designer": {
-                                                                    "x": 3600,
-                                                                    "y": 1200
-                                                                }
-                                                            },
-                                                            "onerror": [
-                                                                {
-                                                                    "id": 949,
-                                                                    "module": "gateway:WebhookRespond",
-                                                                    "version": 1,
-                                                                    "parameters": {},
-                                                                    "mapper": {
-                                                                        "body": "{\"error\": \"Reflexionar › lectura de las conclusiones (JSON)\"}",
-                                                                        "status": "500",
-                                                                        "headers": [
-                                                                            {
-                                                                                "key": "Content-Type",
-                                                                                "value": "application/json"
-                                                                            }
-                                                                        ]
-                                                                    },
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 3600,
-                                                                            "y": 1500
-                                                                        }
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "id": 950,
-                                                                    "module": "builtin:Commit",
-                                                                    "version": 1,
-                                                                    "parameters": {},
-                                                                    "mapper": {},
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 3600,
-                                                                            "y": 1800
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ]
-                                                        },
-                                                        {
-                                                            "id": 30,
-                                                            "module": "builtin:BasicRouter",
-                                                            "version": 1,
-                                                            "mapper": null,
-                                                            "metadata": {
-                                                                "designer": {
-                                                                    "x": 3900,
-                                                                    "y": 1200
-                                                                }
-                                                            },
-                                                            "routes": [
-                                                                {
-                                                                    "flow": [
-                                                                        {
-                                                                            "id": 10,
-                                                                            "module": "builtin:BasicFeeder",
-                                                                            "version": 1,
-                                                                            "parameters": {},
-                                                                            "mapper": {
-                                                                                "array": "{{9.insights}}"
-                                                                            },
-                                                                            "metadata": {
-                                                                                "designer": {
-                                                                                    "x": 4200,
-                                                                                    "y": 1200
-                                                                                }
-                                                                            }
-                                                                        },
-                                                                        {
-                                                                            "id": 11,
-                                                                            "module": "http:MakeRequest",
-                                                                            "version": 4,
-                                                                            "parameters": {
-                                                                                "tlsType": "",
-                                                                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                                                                                "authenticationType": "apiKeyConnection"
-                                                                            },
-                                                                            "mapper": {
-                                                                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
-                                                                                "method": "post",
-                                                                                "timeout": "120",
-                                                                                "contentType": "json",
-                                                                                "inputMethod": "jsonString",
-                                                                                "shareCookies": false,
-                                                                                "parseResponse": true,
-                                                                                "allowRedirects": true,
-                                                                                "stopOnHttpError": true,
-                                                                                "jsonStringBodyContent": "{\"memoria\": \"{{escapeJSON(10.insight)}}\", \"tipo\": \"reflexion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"autor\": \"sistema\"}",
-                                                                                "requestCompressedContent": true
-                                                                            },
-                                                                            "metadata": {
-                                                                                "designer": {
-                                                                                    "x": 4500,
-                                                                                    "y": 1200
-                                                                                },
-                                                                                "restore": {
-                                                                                    "expect": {
-                                                                                        "method": {
-                                                                                            "mode": "chose",
-                                                                                            "label": "POST"
-                                                                                        },
-                                                                                        "headers": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "contentType": {
-                                                                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                                                                                        },
-                                                                                        "inputMethod": {
-                                                                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                                                                                        },
-                                                                                        "shareCookies": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "parseResponse": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "allowRedirects": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "paginationType": {
-                                                                                            "label": "Empty"
-                                                                                        },
-                                                                                        "queryParameters": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "stopOnHttpError": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "requestCompressedContent": {
-                                                                                            "mode": "chose"
-                                                                                        }
-                                                                                    },
-                                                                                    "parameters": {
-                                                                                        "tlsType": {
-                                                                                            "label": "Empty"
-                                                                                        },
-                                                                                        "apiKeyAccount": {
-                                                                                            "data": {
-                                                                                                "scoped": "true",
-                                                                                                "connection": "http-v4-apikey"
-                                                                                            },
-                                                                                            "label": "API Key connection (Any public HTTPS service)"
-                                                                                        },
-                                                                                        "authenticationType": {
-                                                                                            "label": "API keyUse a saved API key connection with service URL restrictions."
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            },
-                                                                            "onerror": [
-                                                                                {
-                                                                                    "id": 951,
-                                                                                    "module": "gateway:WebhookRespond",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {
-                                                                                        "body": "{\"error\": \"Reflexionar › guardado de la reflexión (Recordar)\"}",
-                                                                                        "status": "500",
-                                                                                        "headers": [
-                                                                                            {
-                                                                                                "key": "Content-Type",
-                                                                                                "value": "application/json"
-                                                                                            }
-                                                                                        ]
-                                                                                    },
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4500,
-                                                                                            "y": 1500
-                                                                                        }
-                                                                                    }
-                                                                                },
-                                                                                {
-                                                                                    "id": 952,
-                                                                                    "module": "builtin:Commit",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {},
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4500,
-                                                                                            "y": 1800
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "id": 973,
-                                                                            "module": "supabase:makeAnApiCall",
-                                                                            "version": 1,
-                                                                            "parameters": {
-                                                                                "__IMTCONN__": "__CONEXION_SUPABASE__"
-                                                                            },
-                                                                            "mapper": {
-                                                                                "qs": [
-                                                                                    {
-                                                                                        "key": "id",
-                                                                                        "value": "eq.{{11.data.id}}"
-                                                                                    }
-                                                                                ],
-                                                                                "url": "/rest/v1/memory_stream",
-                                                                                "body": "{\"evidencias\": \"{ {{join(10.evidencias; \",\")}} }\"}",
-                                                                                "method": "PATCH",
-                                                                                "headers": [
-                                                                                    {
-                                                                                        "key": "Content-Type",
-                                                                                        "value": "application/json"
-                                                                                    }
-                                                                                ]
-                                                                            },
-                                                                            "metadata": {
-                                                                                "designer": {
-                                                                                    "x": 4800,
-                                                                                    "y": 1200
-                                                                                }
-                                                                            },
-                                                                            "onerror": [
-                                                                                {
-                                                                                    "id": 953,
-                                                                                    "module": "gateway:WebhookRespond",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {
-                                                                                        "body": "{\"error\": \"Reflexionar › guardado de las evidencias (Supabase)\"}",
-                                                                                        "status": "500",
-                                                                                        "headers": [
-                                                                                            {
-                                                                                                "key": "Content-Type",
-                                                                                                "value": "application/json"
-                                                                                            }
-                                                                                        ]
-                                                                                    },
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4800,
-                                                                                            "y": 1500
-                                                                                        }
-                                                                                    }
-                                                                                },
-                                                                                {
-                                                                                    "id": 954,
-                                                                                    "module": "builtin:Commit",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {},
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4800,
-                                                                                            "y": 1800
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ]
-                                                                },
-                                                                {
-                                                                    "flow": [
-                                                                        {
-                                                                            "id": 31,
-                                                                            "module": "http:MakeRequest",
-                                                                            "version": 4,
-                                                                            "parameters": {
-                                                                                "tlsType": "",
-                                                                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                                                                                "authenticationType": "apiKeyConnection"
-                                                                            },
-                                                                            "filter": {
-                                                                                "name": "La reflexión exige actuar",
-                                                                                "conditions": [
-                                                                                    [
-                                                                                        {
-                                                                                            "a": "{{9.accion.necesaria}}",
-                                                                                            "b": "true",
-                                                                                            "o": "text:equal"
-                                                                                        },
-                                                                                        {
-                                                                                            "a": "{{9.accion.contenido}}",
-                                                                                            "o": "exist"
-                                                                                        },
-                                                                                        {
-                                                                                            "a": "{{9.accion.accion}}",
-                                                                                            "o": "exist"
-                                                                                        }
-                                                                                    ]
-                                                                                ]
-                                                                            },
-                                                                            "mapper": {
-                                                                                "url": "https://hook.eu1.make.com/__WEBHOOK_COMPROMETER__",
-                                                                                "method": "post",
-                                                                                "timeout": "120",
-                                                                                "contentType": "json",
-                                                                                "inputMethod": "jsonString",
-                                                                                "shareCookies": false,
-                                                                                "parseResponse": false,
-                                                                                "allowRedirects": true,
-                                                                                "stopOnHttpError": true,
-                                                                                "jsonStringBodyContent": "{\"acto\": \"DECISION\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"accion\": \"{{escapeJSON(9.accion.accion)}}\", \"dia\": \"{{9.accion.dia}}\", \"hora\": \"{{9.accion.hora}}\", \"fin\": \"\", \"condicion\": \"{{escapeJSON(9.accion.condicion)}}\", \"simbolos\": \"{{escapeJSON(9.accion.simbolos)}}\", \"contenido\": \"{{escapeJSON(9.accion.contenido)}}\", \"origen\": \"reflexion\", \"nivel\": 1}",
-                                                                                "requestCompressedContent": true
-                                                                            },
-                                                                            "metadata": {
-                                                                                "designer": {
-                                                                                    "x": 4200,
-                                                                                    "y": 2100
-                                                                                },
-                                                                                "restore": {
-                                                                                    "expect": {
-                                                                                        "method": {
-                                                                                            "mode": "chose",
-                                                                                            "label": "POST"
-                                                                                        },
-                                                                                        "headers": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "contentType": {
-                                                                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                                                                                        },
-                                                                                        "inputMethod": {
-                                                                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                                                                                        },
-                                                                                        "shareCookies": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "parseResponse": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "allowRedirects": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "queryParameters": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "stopOnHttpError": {
-                                                                                            "mode": "chose"
-                                                                                        },
-                                                                                        "requestCompressedContent": {
-                                                                                            "mode": "chose"
-                                                                                        }
-                                                                                    },
-                                                                                    "parameters": {
-                                                                                        "tlsType": {
-                                                                                            "label": "Empty"
-                                                                                        },
-                                                                                        "apiKeyAccount": {
-                                                                                            "data": {
-                                                                                                "scoped": "true",
-                                                                                                "connection": "http-v4-apikey"
-                                                                                            },
-                                                                                            "label": "API Key connection (Any public HTTPS service)"
-                                                                                        },
-                                                                                        "authenticationType": {
-                                                                                            "label": "API keyUse a saved API key connection with service URL restrictions."
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            },
-                                                                            "onerror": [
-                                                                                {
-                                                                                    "id": 955,
-                                                                                    "module": "gateway:WebhookRespond",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {
-                                                                                        "body": "{\"error\": \"Reflexionar › decisión de actuar (Comprometer)\"}",
-                                                                                        "status": "500",
-                                                                                        "headers": [
-                                                                                            {
-                                                                                                "key": "Content-Type",
-                                                                                                "value": "application/json"
-                                                                                            }
-                                                                                        ]
-                                                                                    },
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4200,
-                                                                                            "y": 2400
-                                                                                        }
-                                                                                    }
-                                                                                },
-                                                                                {
-                                                                                    "id": 956,
-                                                                                    "module": "builtin:Commit",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {},
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4200,
-                                                                                            "y": 2700
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ]
-                                                                },
-                                                                {
-                                                                    "flow": [
-                                                                        {
-                                                                            "id": 974,
-                                                                            "module": "supabase:makeAnApiCall",
-                                                                            "version": 1,
-                                                                            "parameters": {
-                                                                                "__IMTCONN__": "__CONEXION_SUPABASE__"
-                                                                            },
-                                                                            "mapper": {
-                                                                                "qs": [],
-                                                                                "url": "/rest/v1/rpc/marcar_reflejadas",
-                                                                                "body": "{\"p_ids\": \"{{join(map(972.body; \"id\"); \",\")}}\"}",
-                                                                                "method": "POST",
-                                                                                "headers": [
-                                                                                    {
-                                                                                        "key": "Content-Type",
-                                                                                        "value": "application/json"
-                                                                                    }
-                                                                                ]
-                                                                            },
-                                                                            "metadata": {
-                                                                                "designer": {
-                                                                                    "x": 4200,
-                                                                                    "y": 3000
-                                                                                }
-                                                                            },
-                                                                            "onerror": [
-                                                                                {
-                                                                                    "id": 959,
-                                                                                    "module": "gateway:WebhookRespond",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {
-                                                                                        "body": "{\"error\": \"Reflexionar › marcado de observaciones reflejadas (Supabase)\"}",
-                                                                                        "status": "500",
-                                                                                        "headers": [
-                                                                                            {
-                                                                                                "key": "Content-Type",
-                                                                                                "value": "application/json"
-                                                                                            }
-                                                                                        ]
-                                                                                    },
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4200,
-                                                                                            "y": 3300
-                                                                                        }
-                                                                                    }
-                                                                                },
-                                                                                {
-                                                                                    "id": 960,
-                                                                                    "module": "builtin:Commit",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {},
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4200,
-                                                                                            "y": 3600
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ]
-                                                                },
-                                                                {
-                                                                    "flow": [
-                                                                        {
-                                                                            "id": 32,
-                                                                            "module": "gateway:WebhookRespond",
-                                                                            "version": 1,
-                                                                            "parameters": {},
-                                                                            "mapper": {
-                                                                                "body": "{\"estado\": \"reflexion completada\", \"agente\": \"{{1.agente}}\", \"reflexiones\": {{length(9.insights)}}}",
-                                                                                "status": "200",
-                                                                                "headers": [
-                                                                                    {
-                                                                                        "key": "Content-Type",
-                                                                                        "value": "application/json"
-                                                                                    }
-                                                                                ]
-                                                                            },
-                                                                            "metadata": {
-                                                                                "designer": {
-                                                                                    "x": 4200,
-                                                                                    "y": 3900
-                                                                                }
-                                                                            },
-                                                                            "onerror": [
-                                                                                {
-                                                                                    "id": 961,
-                                                                                    "module": "builtin:Commit",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {},
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 4200,
-                                                                                            "y": 4200
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ]
                                                                 }
                                                             ]
                                                         }
@@ -1405,23 +968,11 @@
                                                 {
                                                     "flow": [
                                                         {
-                                                            "id": 975,
+                                                            "id": 974,
                                                             "module": "supabase:makeAnApiCall",
                                                             "version": 1,
                                                             "parameters": {
                                                                 "__IMTCONN__": "__CONEXION_SUPABASE__"
-                                                            },
-                                                            "filter": {
-                                                                "name": "No hay preguntas",
-                                                                "conditions": [
-                                                                    [
-                                                                        {
-                                                                            "a": "{{length(24.array)}}",
-                                                                            "b": "0",
-                                                                            "o": "number:equal"
-                                                                        }
-                                                                    ]
-                                                                ]
                                                             },
                                                             "mapper": {
                                                                 "qs": [],
@@ -1437,13 +988,13 @@
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 2400,
-                                                                    "y": 4500
+                                                                    "x": 3900,
+                                                                    "y": 1500
                                                                 }
                                                             },
                                                             "onerror": [
                                                                 {
-                                                                    "id": 969,
+                                                                    "id": 959,
                                                                     "module": "gateway:WebhookRespond",
                                                                     "version": 1,
                                                                     "parameters": {},
@@ -1459,21 +1010,147 @@
                                                                     },
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 2400,
-                                                                            "y": 4800
+                                                                            "x": 3900,
+                                                                            "y": 1800
                                                                         }
                                                                     }
                                                                 },
                                                                 {
-                                                                    "id": 970,
+                                                                    "id": 960,
                                                                     "module": "builtin:Commit",
                                                                     "version": 1,
                                                                     "parameters": {},
                                                                     "mapper": {},
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 2400,
-                                                                            "y": 5100
+                                                                            "x": 3900,
+                                                                            "y": 2100
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "id": 31,
+                                                            "module": "http:MakeRequest",
+                                                            "version": 4,
+                                                            "parameters": {
+                                                                "tlsType": "",
+                                                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                                                "authenticationType": "apiKeyConnection"
+                                                            },
+                                                            "filter": {
+                                                                "name": "La reflexión exige actuar",
+                                                                "conditions": [
+                                                                    [
+                                                                        {
+                                                                            "a": "{{9.accion.necesaria}}",
+                                                                            "b": "true",
+                                                                            "o": "text:equal"
+                                                                        },
+                                                                        {
+                                                                            "a": "{{9.accion.contenido}}",
+                                                                            "o": "exist"
+                                                                        },
+                                                                        {
+                                                                            "a": "{{9.accion.accion}}",
+                                                                            "o": "exist"
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                            },
+                                                            "mapper": {
+                                                                "url": "https://hook.eu1.make.com/__WEBHOOK_COMPROMETER__",
+                                                                "method": "post",
+                                                                "timeout": "120",
+                                                                "contentType": "json",
+                                                                "inputMethod": "jsonString",
+                                                                "shareCookies": false,
+                                                                "parseResponse": false,
+                                                                "allowRedirects": true,
+                                                                "stopOnHttpError": true,
+                                                                "jsonStringBodyContent": "{\"acto\": \"DECISION\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"accion\": \"{{escapeJSON(9.accion.accion)}}\", \"dia\": \"{{9.accion.dia}}\", \"hora\": \"{{9.accion.hora}}\", \"fin\": \"\", \"condicion\": \"{{escapeJSON(9.accion.condicion)}}\", \"simbolos\": \"{{escapeJSON(9.accion.simbolos)}}\", \"contenido\": \"{{escapeJSON(9.accion.contenido)}}\", \"origen\": \"reflexion\", \"nivel\": 1}",
+                                                                "requestCompressedContent": true
+                                                            },
+                                                            "metadata": {
+                                                                "designer": {
+                                                                    "x": 4200,
+                                                                    "y": 1500
+                                                                },
+                                                                "restore": {
+                                                                    "expect": {
+                                                                        "method": {
+                                                                            "mode": "chose",
+                                                                            "label": "POST"
+                                                                        },
+                                                                        "headers": {
+                                                                            "mode": "chose"
+                                                                        },
+                                                                        "contentType": {
+                                                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                                                                        },
+                                                                        "inputMethod": {
+                                                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                                                                        },
+                                                                        "shareCookies": {
+                                                                            "mode": "chose"
+                                                                        },
+                                                                        "parseResponse": {
+                                                                            "mode": "chose"
+                                                                        },
+                                                                        "allowRedirects": {
+                                                                            "mode": "chose"
+                                                                        },
+                                                                        "queryParameters": {
+                                                                            "mode": "chose"
+                                                                        },
+                                                                        "stopOnHttpError": {
+                                                                            "mode": "chose"
+                                                                        },
+                                                                        "requestCompressedContent": {
+                                                                            "mode": "chose"
+                                                                        }
+                                                                    },
+                                                                    "parameters": {
+                                                                        "tlsType": {
+                                                                            "label": "Empty"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            },
+                                                            "onerror": [
+                                                                {
+                                                                    "id": 955,
+                                                                    "module": "gateway:WebhookRespond",
+                                                                    "version": 1,
+                                                                    "parameters": {},
+                                                                    "mapper": {
+                                                                        "body": "{\"error\": \"Reflexionar › decisión de actuar (Comprometer)\"}",
+                                                                        "status": "500",
+                                                                        "headers": [
+                                                                            {
+                                                                                "key": "Content-Type",
+                                                                                "value": "application/json"
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "metadata": {
+                                                                        "designer": {
+                                                                            "x": 4200,
+                                                                            "y": 1800
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "id": 956,
+                                                                    "module": "builtin:Commit",
+                                                                    "version": 1,
+                                                                    "parameters": {},
+                                                                    "mapper": {},
+                                                                    "metadata": {
+                                                                        "designer": {
+                                                                            "x": 4200,
+                                                                            "y": 2100
                                                                         }
                                                                     }
                                                                 }
@@ -1484,24 +1161,12 @@
                                                 {
                                                     "flow": [
                                                         {
-                                                            "id": 43,
+                                                            "id": 32,
                                                             "module": "gateway:WebhookRespond",
                                                             "version": 1,
                                                             "parameters": {},
-                                                            "filter": {
-                                                                "name": "No hay preguntas",
-                                                                "conditions": [
-                                                                    [
-                                                                        {
-                                                                            "a": "{{length(24.array)}}",
-                                                                            "b": "0",
-                                                                            "o": "number:equal"
-                                                                        }
-                                                                    ]
-                                                                ]
-                                                            },
                                                             "mapper": {
-                                                                "body": "{\"estado\": \"reflexion completada\", \"agente\": \"{{1.agente}}\", \"reflexiones\": 0}",
+                                                                "body": "{\"estado\": \"reflexion completada\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"reflexiones\": {{length(9.insights)}}}",
                                                                 "status": "200",
                                                                 "headers": [
                                                                     {
@@ -1512,27 +1177,143 @@
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 2400,
-                                                                    "y": 5400
+                                                                    "x": 3900,
+                                                                    "y": 2400
                                                                 }
                                                             },
                                                             "onerror": [
                                                                 {
-                                                                    "id": 971,
+                                                                    "id": 961,
                                                                     "module": "builtin:Commit",
                                                                     "version": 1,
                                                                     "parameters": {},
                                                                     "mapper": {},
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 2400,
-                                                                            "y": 5700
+                                                                            "x": 3900,
+                                                                            "y": 2700
                                                                         }
                                                                     }
                                                                 }
                                                             ]
                                                         }
                                                     ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 975,
+                                            "module": "supabase:makeAnApiCall",
+                                            "version": 1,
+                                            "parameters": {
+                                                "__IMTCONN__": "__CONEXION_SUPABASE__"
+                                            },
+                                            "filter": {
+                                                "name": "No hay preguntas",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(24.array)}}",
+                                                            "b": "0",
+                                                            "o": "number:equal"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "qs": [],
+                                                "url": "/rest/v1/rpc/marcar_reflejadas",
+                                                "body": "{\"p_ids\": \"{{join(map(972.body; \"id\"); \",\")}}\"}",
+                                                "method": "POST",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 2100,
+                                                    "y": 3000
+                                                }
+                                            },
+                                            "onerror": [
+                                                {
+                                                    "id": 969,
+                                                    "module": "gateway:WebhookRespond",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {
+                                                        "body": "{\"error\": \"Reflexionar › marcado de observaciones reflejadas (Supabase)\"}",
+                                                        "status": "500",
+                                                        "headers": [
+                                                            {
+                                                                "key": "Content-Type",
+                                                                "value": "application/json"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 2100,
+                                                            "y": 3300
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "id": 970,
+                                                    "module": "builtin:Commit",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {},
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 2100,
+                                                            "y": 3600
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "id": 43,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {
+                                                "body": "{\"estado\": \"reflexion completada\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"reflexiones\": 0}",
+                                                "status": "200",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 2400,
+                                                    "y": 3000
+                                                }
+                                            },
+                                            "onerror": [
+                                                {
+                                                    "id": 971,
+                                                    "module": "builtin:Commit",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {},
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 2400,
+                                                            "y": 3300
+                                                        }
+                                                    }
                                                 }
                                             ]
                                         }
@@ -1579,7 +1360,7 @@
                 "moduleIds": [
                     11
                 ],
-                "content": "<p><strong>Llamada a webhook</strong></p><p>Origen: (04) Reflexionar, módulo 11.</p><p>Destino: (03) Recordar.</p>",
+                "content": "<p><strong>Llamada a webhook</strong></p><p>Origen: (04) Reflexionar, módulo 11.</p><p>Destino: (03) Memorizar.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"

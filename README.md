@@ -24,7 +24,7 @@
 ## Cómo trabaja
 
 <p align="center">
-  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, que convierte lo que pides en un compromiso, y Comprometer, que hace el plan y ve si sabe hacerlo (solo si pides algo o lo anulas); Enviar te contesta con la voz de Borja y, después, Recordar lo guarda en la memoria. Cada 30 minutos: Cumplir pasa a Actuar los compromisos cuya hora ha llegado; lo que ha terminado, bien o mal, lo guarda en la memoria con Recordar, y si no ha podido cumplir algo que te prometió, te lo dice por medio de Enviar; si se repite, apunta la vez siguiente. Cada día a las 5:00: Despertador lanza Noticias, que saca compromisos de la prensa económica y se los envía a Comprometer; después, Reflexionar y Olvidar.">
+  <img src="assets/flujo.png" width="820" alt="Flujo entre los escenarios. Cuando le escribes: Telegram pasa el mensaje al Loop, que llama por orden a Resumen del agente, Recuperar, Clasificar, que convierte lo que pides en un compromiso, y Comprometer, que hace el plan y ve si sabe hacerlo (solo si pides algo o lo anulas); Enviar te contesta con la voz de Borja y, después, Memorizar lo guarda en la memoria. Cada 30 minutos: Cumplir pasa a Actuar los compromisos cuya hora ha llegado; lo que ha terminado, bien o mal, lo guarda en la memoria con Memorizar, y si no ha podido cumplir algo que te prometió, te lo dice por medio de Enviar; si se repite, apunta la vez siguiente. Cada día a las 5:00: Despertador lanza Noticias, que saca compromisos de la prensa económica y se los envía a Comprometer; después, Reflexionar y Olvidar.">
 </p>
 
 <sub>El gráfico sale de las llamadas que hacen hoy los escenarios en Make.</sub>
@@ -34,11 +34,11 @@
 | Vista | Escenario |
 |:---:|---|
 | <a href="escenarios/01-telegram"><img src="assets/escenarios/01-telegram.png" width="340" alt="Telegram"></a> | <sub>01 · ENTRADA</sub><br>**[Telegram](escenarios/01-telegram)**<br>Puerta de entrada: deja pasar solo al usuario autorizado, limita a 10 mensajes cada 10 minutos y se lo pasa al Loop<br><sub><code>01-telegram</code></sub> |
-| <a href="escenarios/02-loop"><img src="assets/escenarios/02-loop.png" width="340" alt="Loop principal"></a> | <sub>02 · NÚCLEO</sub><br>**[Loop principal](escenarios/02-loop)**<br>Reúne el perfil, el resumen y los recuerdos, pregunta a Clasificar qué hay que hacer y se lo pasa a Comprometer o a Enviar; después guarda la conversación<br><sub><code>02-loop</code></sub> |
-| <a href="escenarios/03-recordar"><img src="assets/escenarios/03-recordar.png" width="340" alt="Recordar"></a> | <sub>03 · MEMORIA</sub><br>**[Recordar](escenarios/03-recordar)**<br>Única puerta de escritura en la memoria: puntúa la importancia económica del recuerdo, calcula su embedding y lo guarda<br><sub><code>03-recordar</code></sub> |
+| <a href="escenarios/02-loop"><img src="assets/escenarios/02-loop.png" width="340" alt="Loop principal"></a> | <sub>02 · NÚCLEO</sub><br>**[Loop principal](escenarios/02-loop)**<br>Pide a Recuperar lo que hace falta para entender el mensaje, pregunta a Clasificar qué hay que hacer y se lo pasa a Comprometer o a Enviar; después guarda la conversación<br><sub><code>02-loop</code></sub> |
+| <a href="escenarios/03-memorizar"><img src="assets/escenarios/03-memorizar.png" width="340" alt="Memorizar"></a> | <sub>03 · MEMORIA</sub><br>**[Memorizar](escenarios/03-memorizar)**<br>Única puerta de escritura en la memoria: puntúa la importancia del recuerdo, calcula su embedding y lo guarda. Los avisos de fallo los aparta en otra tabla<br><sub><code>03-memorizar</code></sub> |
 | <a href="escenarios/04-reflexionar"><img src="assets/escenarios/04-reflexionar.png" width="340" alt="Reflexionar"></a> | <sub>04 · MEMORIA</sub><br>**[Reflexionar](escenarios/04-reflexionar)**<br>Cuando la importancia sin reflejar llega a 30, se hace preguntas, recupera lo que viene al caso y guarda conclusiones con sus evidencias<br><sub><code>04-reflexionar</code></sub> |
 | <a href="escenarios/05-recuperar"><img src="assets/escenarios/05-recuperar.png" width="340" alt="Recuperar"></a> | <sub>05 · MEMORIA</sub><br>**[Recuperar](escenarios/05-recuperar)**<br>Puntúa los recuerdos por recencia, importancia y relevancia, y devuelve los mejores con los últimos mensajes del chat y el perfil del agente<br><sub><code>05-recuperar</code></sub> |
-| <a href="escenarios/06-olvidar"><img src="assets/escenarios/06-olvidar.png" width="340" alt="Olvidar"></a> | <sub>06 · MEMORIA</sub><br>**[Olvidar](escenarios/06-olvidar)**<br>Borra las observaciones ya reflejadas, poco importantes y sin citar que tienen más de 15 días, y deja constancia en la memoria<br><sub><code>06-olvidar</code></sub> |
+| <a href="escenarios/06-olvidar"><img src="assets/escenarios/06-olvidar.png" width="340" alt="Olvidar"></a> | <sub>06 · MEMORIA</sub><br>**[Olvidar](escenarios/06-olvidar)**<br>Borra las observaciones ya reflejadas, poco importantes y sin citar que llevan más de 15 días sin usarse<br><sub><code>06-olvidar</code></sub> |
 | <a href="escenarios/07-resumen"><img src="assets/escenarios/07-resumen.png" width="340" alt="Resumen del agente"></a> | <sub>07 · MEMORIA</sub><br>**[Resumen del agente](escenarios/07-resumen)**<br>Guarda lo que el agente aprende sobre cómo tratar a su interlocutor, sin tocar la descripción original del personaje<br><sub><code>07-resumen</code></sub> |
 | <a href="escenarios/08-comprometer"><img src="assets/escenarios/08-comprometer.png" width="340" alt="Comprometer"></a> | <sub>08 · PLANIFICACIÓN</sub><br>**[Comprometer](escenarios/08-comprometer)**<br>Hace el objetivo y el plan de lo que le piden; acepta solo lo que sabe hacer, lo encaja en su horario, lo contesta y lo recuerda<br><sub><code>08-comprometer</code></sub> |
 | <a href="escenarios/09-clasificar"><img src="assets/escenarios/09-clasificar.png" width="340" alt="Clasificar"></a> | <sub>09 · PLANIFICACIÓN</sub><br>**[Clasificar](escenarios/09-clasificar)**<br>Clasifica cada mensaje como acto de habla y convierte las peticiones en compromisos, con lo que falta por definir a la vista<br><sub><code>09-clasificar</code></sub> |
@@ -58,7 +58,7 @@
 ## Despliégalo con un prompt
 
 > [!WARNING]
-> Los blueprints publicados todavía no encajan entre sí: Recuperar, Resumen, Clasificar y Comprometer son nuevos, y Loop, Cumplir y Observar, anteriores. Hasta que estén todos, despliega la versión anterior, que está completa en el commit [`d7d2100`](https://github.com/aguscort/generative-agent/tree/d7d2100).
+> Los blueprints publicados todavía no encajan entre sí: los de la memoria, Loop, Clasificar y Comprometer son nuevos; Cumplir y Observar, anteriores, y el de Enviar no está publicado. Hasta que estén todos, despliega la versión anterior, que está completa en el commit [`d7d2100`](https://github.com/aguscort/generative-agent/tree/d7d2100).
 
 **Claude Code.** Copia este mensaje y Claude prepara los blueprints con tus datos y te guía, paso a paso, por lo que hay que hacer en Make, Supabase y Telegram:
 
@@ -88,7 +88,7 @@ No hay comandos: se le escribe con naturalidad, y cada conversación tiene su pr
 
 | Acto | Mensaje | Qué hace Borja |
 |---|---|---|
-| INFORM | *"Tengo 200 acciones de Iberdrola compradas a 11,80."* | Te contesta y lo guarda en su memoria, puntuado por su importancia económica. |
+| INFORM | *"Tengo 200 acciones de Iberdrola compradas a 11,80."* | Te contesta y lo guarda en su memoria, puntuado por su importancia. |
 | INFORM | *"¿Qué sabes de mi cartera?"* | Responde con lo que recuerda, sin inventarse recuerdos ni cotizaciones. |
 | INFORM | *"¿Qué te he pedido esta semana?"* | Recuerda cada petición, qué decidió y cómo pensaba hacerlo. |
 | REQUEST | *"Mañana a las 10 recuérdame que llame al banco."* | Hace un plan, ve que sabe hacerlo y lo encaja en su horario: laborables de 8:00 a 20:30. |

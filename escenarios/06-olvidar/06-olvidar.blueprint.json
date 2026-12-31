@@ -70,7 +70,7 @@
                     "version": 1,
                     "parameters": {},
                     "mapper": {
-                        "body": "{\"error\": \"Olvidar › borrado de los recuerdos y registro del olvido (Supabase)\"}",
+                        "body": "{\"error\": \"Olvidar › borrado de los recuerdos (Supabase)\"}",
                         "status": "500",
                         "headers": [
                             {

@@ -1,0 +1,603 @@
+{
+    "name": "[Human_proxy]:[02-Memoria] (03/20) | Memorizar",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": "__HOOK_MEMORIZAR__",
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "data": {
+                                "editable": "true"
+                            },
+                            "label": "[Human_proxy] Memoria: Escribir"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": 913,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 920,
+                            "module": "supabase:createARow",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_SUPABASE__"
+                            },
+                            "filter": {
+                                "name": "Es un error",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.tipo}}",
+                                            "b": "error",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "error": "{{1.memoria}}",
+                                "table": "errores",
+                                "agente": "{{1.agente}}",
+                                "chat_id": "{{1.chat_id}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 600,
+                                    "y": 0,
+                                    "name": "Guardar el error"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 922,
+                                    "module": "gateway:WebhookRespond",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {
+                                        "body": "{\"error\": \"Memorizar › guardado del error (Supabase)\"}",
+                                        "status": "500",
+                                        "headers": [
+                                            {
+                                                "key": "Content-Type",
+                                                "value": "application/json"
+                                            }
+                                        ]
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 600,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 924,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 600,
+                                            "y": 600
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 921,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "body": "{\"id\": \"{{920.id}}\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"tipo\": \"{{1.tipo}}\"}",
+                                "status": "200",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 0,
+                                    "name": "Responder que el error está apuntado"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 923,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 300
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 2,
+                            "module": "gemini-ai:createACompletionGeminiPro",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_GEMINI__"
+                            },
+                            "filter": {
+                                "name": "Es un recuerdo",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.tipo}}",
+                                            "b": "error",
+                                            "o": "text:notequal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "model": "gemini-3.8-flash",
+                                "contents": [
+                                    {
+                                        "role": "user",
+                                        "parts": [
+                                            {
+                                                "text": "Recuerdo (autor: {{1.autor}}): {{1.memoria}}\n\nPuntúa del 1 al 10 la importancia de este recuerdo para la economía de {{1.agente}} o de su interlocutor, o para la relación entre los dos.\n\n1: no cambia nada (un saludo, una charla trivial).\n10: cambia mucho la economía o la relación (una pérdida importante, una queja seria por el trato).",
+                                                "type": "text"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "generationConfig": {
+                                    "imageConfig": {},
+                                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"importancia\":{\"type\":\"integer\"}},\"required\":[\"importancia\"]}",
+                                    "thinkingConfig": {},
+                                    "responseMimeType": "application/json"
+                                },
+                                "system_instruction": {}
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 600,
+                                    "y": 900
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "model": {
+                                            "mode": "chose",
+                                            "label": "Gemini 3.8 Flash"
+                                        },
+                                        "contents": {
+                                            "mode": "chose",
+                                            "items": [
+                                                {
+                                                    "role": {
+                                                        "mode": "chose",
+                                                        "label": "User"
+                                                    },
+                                                    "parts": {
+                                                        "mode": "chose",
+                                                        "items": [
+                                                            {
+                                                                "type": {
+                                                                    "mode": "chose",
+                                                                    "label": "Text"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "serviceTier": {
+                                            "mode": "chose",
+                                            "label": "Empty"
+                                        },
+                                        "url_context": {
+                                            "mode": "chose"
+                                        },
+                                        "code_execution": {
+                                            "mode": "chose"
+                                        },
+                                        "safetySettings": {
+                                            "mode": "chose"
+                                        },
+                                        "generationConfig": {
+                                            "nested": {
+                                                "imageConfig": {
+                                                    "nested": {
+                                                        "imageSize": {
+                                                            "mode": "chose",
+                                                            "label": "Empty"
+                                                        }
+                                                    }
+                                                },
+                                                "stopSequences": {
+                                                    "mode": "chose"
+                                                },
+                                                "thinkingConfig": {
+                                                    "nested": {
+                                                        "thinking_level": {
+                                                            "mode": "chose",
+                                                            "label": "Empty"
+                                                        },
+                                                        "include_thoughts": {
+                                                            "mode": "chose"
+                                                        }
+                                                    }
+                                                },
+                                                "mediaResolution": {
+                                                    "mode": "chose",
+                                                    "label": "Empty"
+                                                },
+                                                "responseMimeType": {
+                                                    "mode": "chose",
+                                                    "label": "JSON Output"
+                                                },
+                                                "new_responseSchema": {
+                                                    "mode": "chose"
+                                                },
+                                                "responseModalities": {
+                                                    "mode": "chose"
+                                                }
+                                            }
+                                        },
+                                        "system_instruction": {
+                                            "nested": {
+                                                "parts": {
+                                                    "mode": "chose"
+                                                }
+                                            }
+                                        },
+                                        "google_maps_context": {
+                                            "mode": "chose"
+                                        },
+                                        "google_search_context": {
+                                            "mode": "chose"
+                                        },
+                                        "file_search_store_context": {
+                                            "mode": "chose"
+                                        },
+                                        "function_declarations_context": {
+                                            "mode": "chose"
+                                        }
+                                    }
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 914,
+                                    "module": "supabase:createARow",
+                                    "version": 1,
+                                    "parameters": {
+                                        "__IMTCONN__": "__CONEXION_SUPABASE__"
+                                    },
+                                    "mapper": {
+                                        "error": "Error en Memorizar › puntuación de importancia (Gemini) con el recuerdo «{{1.memoria}}».",
+                                        "table": "errores",
+                                        "agente": "{{1.agente}}",
+                                        "chat_id": "{{1.chat_id}}"
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 600,
+                                            "y": 1200,
+                                            "name": "Apuntar el fallo en errores"
+                                        }
+                                    },
+                                    "onerror": [
+                                        {
+                                            "id": 918,
+                                            "module": "builtin:Resume",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {},
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 750,
+                                                    "y": 1350
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": 916,
+                                    "module": "builtin:Resume",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 600,
+                                            "y": 1500
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 3,
+                            "module": "gemini-ai:generateEmbeddings",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_GEMINI__"
+                            },
+                            "mapper": {
+                                "model": "gemini-embedding-2",
+                                "content": {
+                                    "parts": [
+                                        {
+                                            "text": "{{1.memoria}}",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "output_dimensionality": "768"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 900
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "model": {
+                                            "mode": "chose",
+                                            "label": "Gemini Embedding 2"
+                                        },
+                                        "content": {
+                                            "nested": {
+                                                "parts": {
+                                                    "mode": "chose",
+                                                    "items": [
+                                                        {
+                                                            "type": {
+                                                                "mode": "chose",
+                                                                "label": "Text"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 915,
+                                    "module": "supabase:createARow",
+                                    "version": 1,
+                                    "parameters": {
+                                        "__IMTCONN__": "__CONEXION_SUPABASE__"
+                                    },
+                                    "mapper": {
+                                        "error": "Error en Memorizar › embedding del recuerdo (Gemini) con el recuerdo «{{1.memoria}}».",
+                                        "table": "errores",
+                                        "agente": "{{1.agente}}",
+                                        "chat_id": "{{1.chat_id}}"
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 1200,
+                                            "name": "Apuntar el fallo en errores"
+                                        }
+                                    },
+                                    "onerror": [
+                                        {
+                                            "id": 919,
+                                            "module": "builtin:Resume",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {},
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1050,
+                                                    "y": 1350
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": 917,
+                                    "module": "builtin:Resume",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 1500
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 912,
+                            "module": "supabase:createARow",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_SUPABASE__"
+                            },
+                            "mapper": {
+                                "tipo": "{{1.tipo}}",
+                                "autor": "{{1.autor}}",
+                                "table": "memory_stream",
+                                "agente": "{{1.agente}}",
+                                "chat_id": "{{1.chat_id}}",
+                                "memoria": "{{1.memoria}}",
+                                "embedding": "{{if(3.embedding.values; replace(\"[x]\"; \"x\"; join(3.embedding.values; \",\")); null)}}",
+                                "evidencias": "{ {{join(1.evidencias; \",\")}} }",
+                                "importancia": "{{2.result.importancia}}",
+                                "ultimo_acceso": "{{now}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 900
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 905,
+                                    "module": "gateway:WebhookRespond",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {
+                                        "body": "{\"error\": \"Memorizar › guardado del recuerdo (Supabase)\"}",
+                                        "status": "500",
+                                        "headers": [
+                                            {
+                                                "key": "Content-Type",
+                                                "value": "application/json"
+                                            }
+                                        ]
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1200,
+                                            "y": 1200
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 906,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1200,
+                                            "y": 1500
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 5,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "body": "{\"id\": \"{{912.id}}\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{1.chat_id}}\", \"importancia\": \"{{912.importancia}}\", \"tipo\": \"{{1.tipo}}\"}",
+                                "status": "200",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 900
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "headers": {
+                                            "mode": "chose",
+                                            "items": [
+                                                null
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 909,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1500,
+                                            "y": 1200
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "eu1.make.com",
+        "notes": [
+            {
+                "moduleIds": [
+                    1
+                ],
+                "content": "<p><strong>Webhook de (03) Memorizar</strong></p><p>Origen: (02) Loop Principal (módulos 93, 94 y 980), (04) Reflexionar (módulo 11), (08) Comprometer (módulo 1100), (10) Cumplir (módulos 1219, 1220 y 1229) y los avisos de error de Cumplir, (11) Despertador, (12) Noticias y los escenarios de ejecución.</p><p>Destino: este escenario.</p>",
+                "isFilterNote": false,
+                "metadata": {
+                    "color": "#9138FE"
+                }
+            }
+        ]
+    }
+}
