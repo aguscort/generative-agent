@@ -75,6 +75,10 @@
                         "value": "{{1.fin}}"
                     },
                     {
+                        "name": "cada",
+                        "value": "{{1.cada}}"
+                    },
+                    {
                         "name": "ahora",
                         "value": "{{now}}"
                     }
@@ -82,7 +86,7 @@
                 "language": "javascript",
                 "inputFormat": "editor",
                 "dependencies": [],
-                "codeEditorJavascript": "// [Human_proxy] Comprometer · Preparación del compromiso\n// Normaliza la entrada, ajusta el momento al horario de trabajo (laborables de 8:00 a 20:30, hora de Madrid)\n// y calcula la fecha de fin y la línea del compromiso.\nconst { acto, accion, chat_id, contenido, simbolos, condicion, nivel, dia, hora, fin, ahora } = input;\n\nconst txt = x => (x === undefined || x === null) ? '' : String(x);\nconst limpio = x => txt(x).trim();\nconst p2 = n => String(n).padStart(2, '0');\n\n// Hora de Madrid: +2 entre el último domingo de marzo y el último de octubre (a la 01:00 UTC), +1 el resto del año\nconst ultimoDomingo = (anio, mes) => { const d = new Date(Date.UTC(anio, mes + 1, 0, 1)); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d; };\nconst desfase = utc => { const a = utc.getUTCFullYear(); return (utc >= ultimoDomingo(a, 2) && utc < ultimoDomingo(a, 9)) ? 2 : 1; };\nconst aMadrid = utc => { const m = new Date(utc.getTime() + desfase(utc) * 3600e3); return { Y: m.getUTCFullYear(), M: m.getUTCMonth() + 1, D: m.getUTCDate(), h: m.getUTCHours(), mi: m.getUTCMinutes(), d: m.getUTCDay() }; };\nconst deMadrid = (Y, M, D, h, mi) => { for (const o of [1, 2]) { const u = new Date(Date.UTC(Y, M - 1, D, h, mi) - o * 3600e3); if (desfase(u) === o) return u; } return new Date(Date.UTC(Y, M - 1, D, h, mi) - 3600e3); };\nconst masDias = (l, n, h, mi) => { const f = new Date(Date.UTC(l.Y, l.M - 1, l.D + n)); return deMadrid(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate(), h, mi); };\nconst leer = texto => { const r = /^(\\d{4})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2})$/.exec(texto); if (!r) throw new Error('Fecha u hora no válida: ' + texto); return deMadrid(+r[1], +r[2], +r[3], +r[4], +r[5]); };\n\n// 1. Entrada normalizada\nconst cm_acto = (limpio(acto) || 'DECISION').toUpperCase();\nconst cm_accion = limpio(accion).toLowerCase();\nconst cm_chat = limpio(chat_id);\nconst cm_contenido = limpio(contenido);\nconst cm_simbolos = limpio(simbolos).replace(/ /g, '').toUpperCase();\nconst cm_condicion = limpio(condicion);\nconst cm_nivel_txt = txt(nivel) !== '' ? nivel : 0;\n\n// Fecha y hora pedidas: el día que llega o hoy; la hora que llega, las 08:00 si hay día o la hora actual si no\nconst hoy = aMadrid(ahora ? new Date(ahora) : new Date());\nconst diaPedido = txt(dia) !== '' ? txt(dia) : `${hoy.Y}-${p2(hoy.M)}-${p2(hoy.D)}`;\nconst horaPedida = txt(hora) !== '' ? txt(hora) : (txt(dia) !== '' ? '08:00' : `${p2(hoy.h)}:${p2(hoy.mi)}`);\nconst pedido = leer(`${diaPedido} ${horaPedida}`);\n\n// 2. Momento ajustado al horario de trabajo\nconst l = aMadrid(pedido);\nconst laborable = l.d >= 1 && l.d <= 5;\nconst minutos = l.h * 60 + l.mi;\nconst tramo = minutos < 8 * 60 ? 'antes' : (minutos <= 20 * 60 + 30 ? 'dentro' : 'despues');\nconst saltos = l.d === 5 ? 3 : (l.d === 6 ? 2 : 1); // al siguiente laborable\nlet momento;\nif (laborable && tramo === 'dentro') momento = pedido;\nelse if (laborable && tramo === 'antes') momento = deMadrid(l.Y, l.M, l.D, 8, 0);\nelse momento = masDias(l, saltos, 8, 0);\nconst cm_aplazado = (laborable && tramo === 'dentro') ? 'no' : 'si';\nconst lm = aMadrid(momento);\n\n// 3. Con quién y de qué tipo\nconst escribeAlChat = ['informar', 'preguntar', 'abstenerse'].includes(cm_accion);\nconst chatReal = (cm_chat === '' || cm_chat === 'GLOBAL') ? '' : cm_chat;\nconst cm_dest = escribeAlChat ? chatReal : '';\nconst cm_con = (cm_acto === 'REQUEST' && chatReal) ? chatReal : 'yo';\nconst cm_tipo = ({ estudiar: 'DO', cotizar: 'DO', investigar: 'DO', informar: 'INFORM', preguntar: 'REQUEST', abstenerse: 'REFRAIN' })[cm_accion] || '';\n\n// 4. Fin, momento legible y línea del compromiso\nlet finFecha = null;\nif (txt(fin) !== '') finFecha = leer(`${limpio(fin)} 20:30`);\nelse if (cm_accion === 'abstenerse') finFecha = null;\nelse if (cm_condicion !== '') finFecha = masDias(lm, 7, lm.h, lm.mi);\nelse if (['investigar', 'estudiar'].includes(cm_accion)) finFecha = masDias(lm, 2, 20, 30);\nelse {\n  // El mismo día, pero con dos horas de margen como mínimo\n  const cierre = deMadrid(lm.Y, lm.M, lm.D, 20, 30), minimo = new Date(momento.getTime() + 2 * 3600e3);\n  finFecha = cierre < minimo ? minimo : cierre;\n}\nconst cm_fin = finFecha ? finFecha.toISOString() : '';\nconst cm_cuando = `${p2(lm.D)}/${p2(lm.M)} a las ${p2(lm.h)}:${p2(lm.mi)}`;\nconst nucleo = `(${cm_tipo} ${p2(lm.D)}/${p2(lm.M)} ${p2(lm.h)}:${p2(lm.mi)} ${cm_accion}${cm_dest ? ' chat:' : ''}${cm_dest} «${cm_contenido}»)`;\nconst cm_linea = cm_condicion ? `(IF (B «${cm_condicion}») ${nucleo})` : nucleo;\n\nreturn {\n  cm_acto, cm_accion, cm_chat, cm_contenido, cm_simbolos, cm_condicion, cm_nivel_txt,\n  cm_momento: momento.toISOString(), cm_aplazado, cm_dest, cm_con, cm_tipo,\n  cm_fin, cm_cuando, cm_linea,\n};\n"
+                "codeEditorJavascript": "// [Human_proxy] Comprometer · Preparación del compromiso\n// Normaliza la entrada, ajusta el momento al horario de trabajo (laborables de 8:00 a 20:30, hora de Madrid)\n// y calcula la fecha de fin.\nconst { acto, accion, chat_id, contenido, simbolos, condicion, nivel, dia, hora, fin, cada, ahora } = input;\n\nconst txt = x => (x === undefined || x === null) ? '' : String(x);\nconst limpio = x => txt(x).trim();\nconst p2 = n => String(n).padStart(2, '0');\n\n// Hora de Madrid: +2 entre el último domingo de marzo y el último de octubre (a la 01:00 UTC), +1 el resto del año\nconst ultimoDomingo = (anio, mes) => { const d = new Date(Date.UTC(anio, mes + 1, 0, 1)); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d; };\nconst desfase = utc => { const a = utc.getUTCFullYear(); return (utc >= ultimoDomingo(a, 2) && utc < ultimoDomingo(a, 9)) ? 2 : 1; };\nconst aMadrid = utc => { const m = new Date(utc.getTime() + desfase(utc) * 3600e3); return { Y: m.getUTCFullYear(), M: m.getUTCMonth() + 1, D: m.getUTCDate(), h: m.getUTCHours(), mi: m.getUTCMinutes(), d: m.getUTCDay() }; };\nconst deMadrid = (Y, M, D, h, mi) => { for (const o of [1, 2]) { const u = new Date(Date.UTC(Y, M - 1, D, h, mi) - o * 3600e3); if (desfase(u) === o) return u; } return new Date(Date.UTC(Y, M - 1, D, h, mi) - 3600e3); };\nconst masDias = (l, n, h, mi) => { const f = new Date(Date.UTC(l.Y, l.M - 1, l.D + n)); return deMadrid(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate(), h, mi); };\nconst leer = texto => { const r = /^(\\d{4})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2})$/.exec(texto); if (!r) throw new Error('Fecha u hora no válida: ' + texto); return deMadrid(+r[1], +r[2], +r[3], +r[4], +r[5]); };\n\n// 1. Entrada normalizada\nconst cm_acto = (limpio(acto) || 'DECISION').toUpperCase();\nconst cm_accion = limpio(accion).toLowerCase();\nconst cm_chat = limpio(chat_id);\nconst cm_contenido = limpio(contenido);\nconst cm_simbolos = limpio(simbolos).replace(/ /g, '').toUpperCase();\nconst cm_condicion = limpio(condicion);\nconst cm_nivel_txt = txt(nivel) !== '' ? nivel : 0;\n\n// Fecha y hora pedidas: el día que llega o hoy; la hora que llega, las 08:00 si hay día o la hora actual si no\nconst instante = ahora ? new Date(ahora) : new Date();\nconst hoy = aMadrid(instante);\nconst diaPedido = txt(dia) !== '' ? txt(dia) : `${hoy.Y}-${p2(hoy.M)}-${p2(hoy.D)}`;\nconst horaPedida = txt(hora) !== '' ? txt(hora) : (txt(dia) !== '' ? '08:00' : `${p2(hoy.h)}:${p2(hoy.mi)}`);\nconst pedido = leer(`${diaPedido} ${horaPedida}`);\n\n// 2. Momento ajustado al horario de trabajo\nconst l = aMadrid(pedido);\nconst laborable = l.d >= 1 && l.d <= 5;\nconst minutos = l.h * 60 + l.mi;\nconst tramo = minutos < 8 * 60 ? 'antes' : (minutos <= 20 * 60 + 30 ? 'dentro' : 'despues');\nconst saltos = l.d === 5 ? 3 : (l.d === 6 ? 2 : 1); // al siguiente laborable\nlet momento;\nif (laborable && tramo === 'dentro') momento = pedido;\nelse if (laborable && tramo === 'antes') momento = deMadrid(l.Y, l.M, l.D, 8, 0);\nelse momento = masDias(l, saltos, 8, 0);\nconst cm_aplazado = (laborable && tramo === 'dentro') ? 'no' : 'si';\nconst cm_ya = momento <= instante ? 'si' : 'no'; // toca ahora mismo\nconst lm = aMadrid(momento);\n\n// 3. Con quién y de qué tipo\nconst escribeAlChat = ['informar', 'preguntar', 'abstenerse'].includes(cm_accion);\nconst chatReal = (cm_chat === '' || cm_chat === 'GLOBAL') ? '' : cm_chat;\nconst cm_dest = escribeAlChat ? chatReal : '';\nconst cm_con = (cm_acto === 'REQUEST' && chatReal) ? chatReal : 'yo';\n\n// 4. Fin y momento legible. Lo que se repite solo acaba si se dice hasta cuándo\nlet finFecha = null;\nif (txt(fin) !== '') finFecha = leer(`${limpio(fin)} 20:30`);\nelse if (cm_accion === 'abstenerse' || limpio(cada) !== '') finFecha = null;\nelse if (cm_condicion !== '') finFecha = masDias(lm, 7, lm.h, lm.mi);\nelse if (['investigar', 'estudiar'].includes(cm_accion)) finFecha = masDias(lm, 2, 20, 30);\nelse {\n  // El mismo día, pero con dos horas de margen como mínimo\n  const cierre = deMadrid(lm.Y, lm.M, lm.D, 20, 30), minimo = new Date(momento.getTime() + 2 * 3600e3);\n  finFecha = cierre < minimo ? minimo : cierre;\n}\nconst cm_fin = finFecha ? finFecha.toISOString() : '';\nconst cm_cuando = `${p2(lm.D)}/${p2(lm.M)} a las ${p2(lm.h)}:${p2(lm.mi)}`;\n\nreturn {\n  cm_acto, cm_accion, cm_chat, cm_contenido, cm_simbolos, cm_condicion, cm_nivel_txt,\n  cm_momento: momento.toISOString(), cm_aplazado, cm_ya, cm_dest, cm_con, cm_fin, cm_cuando,\n};\n"
             },
             "metadata": {
                 "designer": {
@@ -151,6 +155,14 @@
                     {
                         "name": "cm_ok_cont",
                         "value": "{{if(3.result.cm_contenido; \"si\"; \"no\")}}"
+                    },
+                    {
+                        "name": "cm_inicio",
+                        "value": "El {{formatDate(now; \"DD/MM/YYYY\"; \"Europe/Madrid\")}} {{if(3.result.cm_acto = \"DECISION\"; 1.agente; ifempty(1.usuario; \"el usuario\"))}} {{if(3.result.cm_acto = \"DECISION\"; \"quiso hacer esto por su cuenta\"; \"pidió a \")}}{{if(3.result.cm_acto = \"DECISION\"; switch(1.origen; \"noticias\"; \", a partir de la prensa\"; \"reflexion\"; \", tras una reflexión\"; \"\"); 1.agente)}}: «{{if(3.result.cm_acto = \"DECISION\"; 3.result.cm_contenido; ifempty(1.peticion; 3.result.cm_contenido))}}»."
+                    },
+                    {
+                        "name": "cm_sujeto",
+                        "value": "{{if(3.result.cm_acto = \"DECISION\"; \"Lo\"; 1.agente)}}{{if(3.result.cm_acto = \"DECISION\"; \"\"; \" la\")}}"
                     }
                 ]
             },
@@ -176,12 +188,12 @@
                 {
                     "flow": [
                         {
-                            "id": 81,
-                            "module": "gateway:WebhookRespond",
+                            "id": 1088,
+                            "module": "util:SetVariables",
                             "version": 1,
                             "parameters": {},
                             "filter": {
-                                "name": "Faltan datos o no sabe hacerlo",
+                                "name": "Faltan datos",
                                 "conditions": [
                                     [
                                         {
@@ -234,36 +246,25 @@
                                 ]
                             },
                             "mapper": {
-                                "body": "RECHAZADO. {{1.agente}} no se compromete porque {{if(contains(split(31.cm_ok_accion; \",\"); \"no\"); \"no sabe hacer eso o no le corresponde\"; if(contains(split(31.cm_ok_cont; \",\"); \"no\"); \"no está claro qué tiene que hacer\"; if(contains(split(31.cm_ok_dest; \",\"); \"no\"); \"no sabe a quién tendría que escribir\"; \"sería una cadena de compromisos demasiado larga\")))}}.",
-                                "status": "200",
-                                "headers": [
+                                "scope": "roundtrip",
+                                "variables": [
                                     {
-                                        "key": "Content-Type",
-                                        "value": "text/plain; charset=utf-8"
+                                        "name": "decision",
+                                        "value": "{{31.cm_inicio}} {{31.cm_sujeto}} rechazó porque {{if(contains(split(31.cm_ok_accion; \",\"); \"no\"); \"no sabe hacer eso o no le corresponde\"; if(contains(split(31.cm_ok_cont; \",\"); \"no\"); \"no estaba claro qué tenía que hacer\"; if(contains(split(31.cm_ok_dest; \",\"); \"no\"); \"no sabía a quién tendría que escribir\"; \"sería una cadena de compromisos demasiado larga\")))}}."
+                                    },
+                                    {
+                                        "name": "respuesta",
+                                        "value": "No puedo aceptar este encargo: {{if(contains(split(31.cm_ok_accion; \",\"); \"no\"); \"no sé hacer eso o no me corresponde\"; if(contains(split(31.cm_ok_cont; \",\"); \"no\"); \"no me queda claro qué tengo que hacer\"; if(contains(split(31.cm_ok_dest; \",\"); \"no\"); \"no sé a quién tendría que escribir\"; \"sería una cadena de encargos demasiado larga\")))}}."
                                     }
                                 ]
                             },
                             "metadata": {
                                 "designer": {
                                     "x": 1200,
-                                    "y": 0
+                                    "y": 0,
+                                    "name": "Rechazada: faltan datos"
                                 }
-                            },
-                            "onerror": [
-                                {
-                                    "id": 981,
-                                    "module": "builtin:Commit",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {},
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 1200,
-                                            "y": 300
-                                        }
-                                    }
-                                }
-                            ]
+                            }
                         }
                     ]
                 },
@@ -330,6 +331,11 @@
                                             "a": "chat",
                                             "b": "{{3.result.cm_chat}}",
                                             "o": "text:equal"
+                                        },
+                                        {
+                                            "a": "estado",
+                                            "b": "cumplido",
+                                            "o": "text:notequal"
                                         }
                                     ]
                                 ],
@@ -338,7 +344,7 @@
                             "metadata": {
                                 "designer": {
                                     "x": 1200,
-                                    "y": 600
+                                    "y": 300
                                 }
                             },
                             "onerror": [
@@ -360,7 +366,7 @@
                                     "metadata": {
                                         "designer": {
                                             "x": 1200,
-                                            "y": 900
+                                            "y": 600
                                         }
                                     }
                                 },
@@ -373,7 +379,7 @@
                                     "metadata": {
                                         "designer": {
                                             "x": 1200,
-                                            "y": 1200
+                                            "y": 900
                                         }
                                     }
                                 }
@@ -393,7 +399,7 @@
                             "metadata": {
                                 "designer": {
                                     "x": 1500,
-                                    "y": 600
+                                    "y": 300
                                 }
                             }
                         },
@@ -405,7 +411,7 @@
                             "metadata": {
                                 "designer": {
                                     "x": 1800,
-                                    "y": 600
+                                    "y": 300
                                 }
                             },
                             "routes": [
@@ -460,7 +466,7 @@
                                             "metadata": {
                                                 "designer": {
                                                     "x": 2100,
-                                                    "y": 600
+                                                    "y": 300
                                                 },
                                                 "restore": {
                                                     "expect": {
@@ -565,15 +571,6 @@
                                                         "function_declarations_context": {
                                                             "mode": "chose"
                                                         }
-                                                    },
-                                                    "parameters": {
-                                                        "__IMTCONN__": {
-                                                            "data": {
-                                                                "scoped": "true",
-                                                                "connection": "gemini-ai-q9zyjp"
-                                                            },
-                                                            "label": "Gemini AI connection"
-                                                        }
                                                     }
                                                 }
                                             },
@@ -596,7 +593,7 @@
                                                     "metadata": {
                                                         "designer": {
                                                             "x": 2100,
-                                                            "y": 900
+                                                            "y": 600
                                                         }
                                                     }
                                                 },
@@ -609,7 +606,7 @@
                                                     "metadata": {
                                                         "designer": {
                                                             "x": 2100,
-                                                            "y": 1200
+                                                            "y": 900
                                                         }
                                                     }
                                                 }
@@ -623,7 +620,7 @@
                                             "metadata": {
                                                 "designer": {
                                                     "x": 2400,
-                                                    "y": 600
+                                                    "y": 300
                                                 }
                                             },
                                             "routes": [
@@ -640,7 +637,7 @@
                                                             "metadata": {
                                                                 "designer": {
                                                                     "x": 2700,
-                                                                    "y": 600
+                                                                    "y": 300
                                                                 }
                                                             }
                                                         },
@@ -669,7 +666,7 @@
                                                             "metadata": {
                                                                 "designer": {
                                                                     "x": 3000,
-                                                                    "y": 600
+                                                                    "y": 300
                                                                 },
                                                                 "restore": {
                                                                     "parameters": {
@@ -698,7 +695,7 @@
                                                                     "metadata": {
                                                                         "designer": {
                                                                             "x": 3000,
-                                                                            "y": 900
+                                                                            "y": 600
                                                                         }
                                                                     }
                                                                 },
@@ -711,7 +708,7 @@
                                                                     "metadata": {
                                                                         "designer": {
                                                                             "x": 3000,
-                                                                            "y": 1200
+                                                                            "y": 900
                                                                         }
                                                                     }
                                                                 }
@@ -722,41 +719,30 @@
                                                 {
                                                     "flow": [
                                                         {
-                                                            "id": 64,
-                                                            "module": "gateway:WebhookRespond",
+                                                            "id": 1091,
+                                                            "module": "util:SetVariables",
                                                             "version": 1,
                                                             "parameters": {},
                                                             "mapper": {
-                                                                "body": "{{if(length(60.result.lineas) > 0; \"LIBERADO. \"; \"NADA. \")}}{{1.agente}}{{if(length(60.result.lineas) > 0; \" queda libre de estos compromisos con este chat: \"; \" no tenía ningún compromiso así con este chat.\")}}{{join(60.result.lineas; \" / \")}}",
-                                                                "status": "200",
-                                                                "headers": [
+                                                                "scope": "roundtrip",
+                                                                "variables": [
                                                                     {
-                                                                        "key": "Content-Type",
-                                                                        "value": "text/plain; charset=utf-8"
+                                                                        "name": "decision",
+                                                                        "value": "{{31.cm_inicio}} {{1.agente}} {{if(length(60.result.lineas) > 0; \"anuló: \"; \"no tenía nada apuntado sobre eso\")}}{{replace(join(60.result.lineas; \"; \"); \"/[0-9a-f]+ · [0-9][0-9].[0-9][0-9] [0-9:]+( chat:[^ ]+)? /g\"; \"\")}}."
+                                                                    },
+                                                                    {
+                                                                        "name": "respuesta",
+                                                                        "value": "{{if(length(60.result.lineas) > 0; \"Anulado. Dejo de ocuparme de esto: \"; \"No hay nada que anular: no tenía ningún encargo sobre eso\")}}{{replace(join(60.result.lineas; \"; \"); \"/[0-9a-f]+ · [0-9][0-9].[0-9][0-9] [0-9:]+( chat:[^ ]+)? /g\"; \"\")}}."
                                                                     }
                                                                 ]
                                                             },
                                                             "metadata": {
                                                                 "designer": {
                                                                     "x": 2700,
-                                                                    "y": 1500
+                                                                    "y": 1200,
+                                                                    "name": "Anulada, o nada que anular"
                                                                 }
-                                                            },
-                                                            "onerror": [
-                                                                {
-                                                                    "id": 964,
-                                                                    "module": "builtin:Commit",
-                                                                    "version": 1,
-                                                                    "parameters": {},
-                                                                    "mapper": {},
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 2700,
-                                                                            "y": 1800
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ]
+                                                            }
                                                         }
                                                     ]
                                                 }
@@ -767,12 +753,9 @@
                                 {
                                     "flow": [
                                         {
-                                            "id": 1067,
-                                            "module": "supabase:makeAnApiCall",
+                                            "id": 70,
+                                            "module": "builtin:BasicRouter",
                                             "version": 1,
-                                            "parameters": {
-                                                "__IMTCONN__": "__CONEXION_SUPABASE__"
-                                            },
                                             "filter": {
                                                 "name": "Es un compromiso nuevo",
                                                 "conditions": [
@@ -785,173 +768,25 @@
                                                     ]
                                                 ]
                                             },
-                                            "mapper": {
-                                                "qs": [],
-                                                "url": "/rest/v1/rpc/ejecucion_leer",
-                                                "body": "{\"p_compromiso\": \"\"}",
-                                                "method": "POST",
-                                                "headers": [
-                                                    {
-                                                        "key": "Content-Type",
-                                                        "value": "application/json"
-                                                    }
-                                                ]
-                                            },
-                                            "metadata": {
-                                                "designer": {
-                                                    "x": 2100,
-                                                    "y": 2100,
-                                                    "name": "Leer lo que sabe hacer"
-                                                }
-                                            },
-                                            "onerror": [
-                                                {
-                                                    "id": 1069,
-                                                    "module": "gateway:WebhookRespond",
-                                                    "version": 1,
-                                                    "parameters": {},
-                                                    "mapper": {
-                                                        "body": "{\"error\":\"Comprometer › lectura de lo que sabe hacer (Supabase)\"}",
-                                                        "status": "500",
-                                                        "headers": [
-                                                            {
-                                                                "key": "Content-Type",
-                                                                "value": "application/json"
-                                                            }
-                                                        ]
-                                                    },
-                                                    "metadata": {
-                                                        "designer": {
-                                                            "x": 2100,
-                                                            "y": 2400
-                                                        }
-                                                    }
-                                                },
-                                                {
-                                                    "id": 1070,
-                                                    "module": "builtin:Commit",
-                                                    "version": 1,
-                                                    "parameters": {},
-                                                    "mapper": {},
-                                                    "metadata": {
-                                                        "designer": {
-                                                            "x": 2100,
-                                                            "y": 2700
-                                                        }
-                                                    }
-                                                }
-                                            ]
-                                        },
-                                        {
-                                            "id": 1068,
-                                            "module": "code:ExecuteCode",
-                                            "version": 1,
-                                            "parameters": {},
-                                            "mapper": {
-                                                "input": [
-                                                    {
-                                                        "name": "acto",
-                                                        "value": "{{3.result.cm_acto}}"
-                                                    },
-                                                    {
-                                                        "name": "accion",
-                                                        "value": "{{3.result.cm_accion}}"
-                                                    },
-                                                    {
-                                                        "name": "contenido",
-                                                        "value": "{{3.result.cm_contenido}}"
-                                                    },
-                                                    {
-                                                        "name": "condicion",
-                                                        "value": "{{3.result.cm_condicion}}"
-                                                    },
-                                                    {
-                                                        "name": "detalle",
-                                                        "value": "{{1.detalle}}"
-                                                    },
-                                                    {
-                                                        "name": "lectura",
-                                                        "value": "{{1067.body}}"
-                                                    }
-                                                ],
-                                                "language": "javascript",
-                                                "inputFormat": "editor",
-                                                "dependencies": [],
-                                                "codeEditorJavascript": "// [Human_proxy] Comprometer · ¿Sabe hacerlo?\n// Un agente solo promete lo que sus skills pueden hacer y probar (las capacidades, en Shoham, 1993).\n// Clasificar dice qué hace falta y qué skill lo da; aquí se compara con el catálogo y se fijan el objetivo y los criterios.\nconst { acto, accion, contenido, condicion, detalle, lectura } = input;\nconst txt = x => (x === undefined || x === null) ? '' : String(x).trim();\nconst json = x => { try { return typeof x === 'string' ? JSON.parse(x) : (x ?? null); } catch (e) { return null; } };\nconst nombre = x => txt(x).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);\nconst a = txt(accion).toLowerCase();\nif (txt(acto) === 'UNREQUEST' || a === 'abstenerse') return { sabe: 'si', razon: '', faltan: '[]', objetivo: '', criterios: '', condicion: txt(condicion) };\nconst l = json(lectura);\nif (!l || !Array.isArray(l.skills)) throw new Error('El catálogo de Supabase no ha llegado completo');\nconst d = json(txt(detalle).replace(/^```(json)?/, '').replace(/```$/, '').trim()) || {};\nconst skills = l.skills, da = (s, dato) => Object.keys(s.devuelve || {}).includes(dato);\nconst activa = n => skills.find(s => s.nombre === n && s.estado === 'activa');\n\n// 1. Criterios: los fijos de la clase de encargo y uno propio\nconst FIJOS = {\n  informar: ['Telegram ha aceptado el mensaje, en el chat correcto', 'enviar', 'mensaje_id', 'escribir a su interlocutor'],\n  preguntar: ['Telegram ha aceptado la pregunta, en el chat correcto', 'enviar', 'mensaje_id', 'escribir a su interlocutor'],\n  investigar: ['Hay una respuesta, con su fuente', 'buscar', 'respuesta', 'buscar información'],\n  estudiar: ['Hay una respuesta, con su fuente', 'buscar', 'respuesta', 'buscar información'],\n  cotizar: ['Hay un precio del valor pedido, de la fecha pedida', 'cotizar', 'precio', 'consultar precios'],\n};\nconst f = FIJOS[a];\nconst cs = f ? [{ texto: f[0], fijo: true, skill: f[1], dato: f[2] }] : [];\nif (a !== 'cotizar') cs.push({ texto: txt(d.criterio) || `Lo hecho responde a lo que se pidió: «${txt(contenido)}»`, fijo: false, skill: '', dato: '' });\nconst criterios = cs.map((c, i) => ({ id: i + 1, ...c, valor: 'sin comprobar', prueba: '' }));\n\n// 2. Lo que hace falta, según Gemini, y lo que piden siempre los criterios fijos\nconst necesita = (Array.isArray(d.necesita) ? d.necesita : []).map(x => ({ dato: nombre(x.dato), para_que: txt(x.para_que).replace(/\\.$/, ''), skill: nombre(x.skill) })).filter(x => x.dato && x.para_que);\nif (f && !necesita.some(x => x.dato === f[2])) necesita.push({ dato: f[2], para_que: f[3], skill: '' });\n\n// 3. La condición tiene que ser una comparación que el código pueda hacer con el dato de una skill\nlet cond = txt(condicion);\nif (cond) {\n  const c = d.comparacion || {}, s = skills.find(x => x.nombre === nombre(c.skill)), datos = {};\n  for (const x of Array.isArray(c.datos) ? c.datos : []) if (txt(x.nombre)) datos[txt(x.nombre)] = x.valor;\n  const operador = ['menor que', 'menor o igual que', 'mayor que', 'mayor o igual que', 'igual a'].includes(txt(c.operador));\n  const vale = s && da(s, txt(c.dato)) && operador && typeof c.valor === 'number' && isFinite(c.valor) && Object.keys(s.necesita || {}).every(k => txt(datos[k]) !== '');\n  if (vale) {\n    if (!necesita.some(x => x.dato === txt(c.dato))) necesita.push({ dato: txt(c.dato), para_que: `mirar si se da la condición «${cond}»`, skill: s.nombre });\n    if (s.estado === 'activa') cond = JSON.stringify({ texto: cond, skill: s.nombre, datos, dato: txt(c.dato), comparacion: txt(c.operador), valor: c.valor });\n  } else if (necesita.filter(x => !activa(x.skill) && !skills.some(k => k.estado === 'activa' && da(k, x.dato))).every(x => f && x.dato === f[2]))\n    necesita.push({ dato: 'condicion', para_que: `mirar si se da la condición «${cond}»`, skill: 'ninguna' });\n}\n\n// 4. La comparación con el catálogo. Si lo daría una skill averiada, no es que no sepa: ahora no puede.\nconst sin = necesita.filter((x, i) => !activa(x.skill) && !skills.some(s => s.estado === 'activa' && da(s, x.dato)) && necesita.findIndex(y => y.dato === x.dato) === i);\nconst averiada = x => skills.find(s => s.estado === 'averiada' && (s.nombre === x.skill || da(s, x.dato)));\nconst faltan = sin.filter(x => !averiada(x)).map(({ dato, para_que }) => ({ dato, para_que }));\nconst rotas = [...new Set(sin.map(averiada).filter(Boolean).map(s => s.nombre))];\nreturn {\n  sabe: faltan.length ? 'no_sabe' : rotas.length ? 'no_puede' : 'si',\n  razon: faltan.length ? `no sabe hacerlo. Le falta: ${faltan.map(x => x.para_que).join('; ')}` : rotas.length ? `ahora no puede. No ${rotas.length > 1 ? 'funcionan' : 'funciona'}: ${rotas.join(', ')}` : '',\n  faltan: JSON.stringify(faltan), objetivo: txt(d.objetivo) || txt(contenido), criterios: JSON.stringify(criterios), condicion: cond,\n};\n"
-                                            },
-                                            "metadata": {
-                                                "designer": {
-                                                    "x": 2400,
-                                                    "y": 2100,
-                                                    "name": "¿Sabe hacerlo?"
-                                                }
-                                            },
-                                            "onerror": [
-                                                {
-                                                    "id": 1071,
-                                                    "module": "gateway:WebhookRespond",
-                                                    "version": 1,
-                                                    "parameters": {},
-                                                    "mapper": {
-                                                        "body": "{\"error\":\"Comprometer › comprobación de lo que sabe hacer (código)\"}",
-                                                        "status": "500",
-                                                        "headers": [
-                                                            {
-                                                                "key": "Content-Type",
-                                                                "value": "application/json"
-                                                            }
-                                                        ]
-                                                    },
-                                                    "metadata": {
-                                                        "designer": {
-                                                            "x": 2400,
-                                                            "y": 2400
-                                                        }
-                                                    }
-                                                },
-                                                {
-                                                    "id": 1073,
-                                                    "module": "builtin:Commit",
-                                                    "version": 1,
-                                                    "parameters": {},
-                                                    "mapper": {},
-                                                    "metadata": {
-                                                        "designer": {
-                                                            "x": 2400,
-                                                            "y": 2700
-                                                        }
-                                                    }
-                                                }
-                                            ]
-                                        },
-                                        {
-                                            "id": 70,
-                                            "module": "builtin:BasicRouter",
-                                            "version": 1,
                                             "mapper": null,
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2700,
-                                                    "y": 2100
+                                                    "x": 2100,
+                                                    "y": 1500
                                                 }
                                             },
                                             "routes": [
                                                 {
                                                     "flow": [
                                                         {
-                                                            "id": 71,
-                                                            "module": "gateway:WebhookRespond",
+                                                            "id": 1089,
+                                                            "module": "util:SetVariables",
                                                             "version": 1,
                                                             "parameters": {},
                                                             "filter": {
                                                                 "name": "Ya tiene 10 pendientes con este chat",
                                                                 "conditions": [
                                                                     [
-                                                                        {
-                                                                            "a": "{{1068.result.sabe}}",
-                                                                            "b": "si",
-                                                                            "o": "text:equal"
-                                                                        },
                                                                         {
                                                                             "a": "{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \"no\"; if(get(remove(split(50.text; newline); \"\"); 10); \"si\"; \"no\"))}}",
                                                                             "b": "si",
@@ -961,36 +796,25 @@
                                                                 ]
                                                             },
                                                             "mapper": {
-                                                                "body": "RECHAZADO. {{1.agente}} no se compromete porque tiene demasiados compromisos pendientes.",
-                                                                "status": "200",
-                                                                "headers": [
+                                                                "scope": "roundtrip",
+                                                                "variables": [
                                                                     {
-                                                                        "key": "Content-Type",
-                                                                        "value": "text/plain; charset=utf-8"
+                                                                        "name": "decision",
+                                                                        "value": "{{31.cm_inicio}} {{31.cm_sujeto}} rechazó porque ya tenía 10 compromisos pendientes en este chat."
+                                                                    },
+                                                                    {
+                                                                        "name": "respuesta",
+                                                                        "value": "No puedo aceptar otro encargo: ya tengo 10 pendientes contigo. Antes tendrías que anular alguno."
                                                                     }
                                                                 ]
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 3000,
-                                                                    "y": 2100
+                                                                    "x": 2400,
+                                                                    "y": 1500,
+                                                                    "name": "Rechazada: demasiados"
                                                                 }
-                                                            },
-                                                            "onerror": [
-                                                                {
-                                                                    "id": 971,
-                                                                    "module": "builtin:Commit",
-                                                                    "version": 1,
-                                                                    "parameters": {},
-                                                                    "mapper": {},
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 3000,
-                                                                            "y": 2400
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ]
+                                                            }
                                                         }
                                                     ]
                                                 },
@@ -1004,14 +828,9 @@
                                                                 "__IMTCONN__": "__CONEXION_GEMINI__"
                                                             },
                                                             "filter": {
-                                                                "name": "Sabe hacerlo y hay sitio",
+                                                                "name": "Hay sitio",
                                                                 "conditions": [
                                                                     [
-                                                                        {
-                                                                            "a": "{{1068.result.sabe}}",
-                                                                            "b": "si",
-                                                                            "o": "text:equal"
-                                                                        },
                                                                         {
                                                                             "a": "{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \"no\"; if(get(remove(split(50.text; newline); \"\"); 10); \"si\"; \"no\"))}}",
                                                                             "b": "no",
@@ -1049,8 +868,8 @@
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 3000,
-                                                                    "y": 2700
+                                                                    "x": 2400,
+                                                                    "y": 1800
                                                                 },
                                                                 "restore": {
                                                                     "expect": {
@@ -1155,15 +974,6 @@
                                                                         "function_declarations_context": {
                                                                             "mode": "chose"
                                                                         }
-                                                                    },
-                                                                    "parameters": {
-                                                                        "__IMTCONN__": {
-                                                                            "data": {
-                                                                                "scoped": "true",
-                                                                                "connection": "gemini-ai-q9zyjp"
-                                                                            },
-                                                                            "label": "Gemini AI connection"
-                                                                        }
                                                                     }
                                                                 }
                                                             },
@@ -1185,8 +995,8 @@
                                                                     },
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 3000,
-                                                                            "y": 3000
+                                                                            "x": 2400,
+                                                                            "y": 2100
                                                                         }
                                                                     }
                                                                 },
@@ -1198,8 +1008,8 @@
                                                                     "mapper": {},
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 3000,
-                                                                            "y": 3300
+                                                                            "x": 2400,
+                                                                            "y": 2400
                                                                         }
                                                                     }
                                                                 }
@@ -1212,19 +1022,19 @@
                                                             "mapper": null,
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 3300,
-                                                                    "y": 2700
+                                                                    "x": 2700,
+                                                                    "y": 1800
                                                                 }
                                                             },
                                                             "routes": [
                                                                 {
                                                                     "flow": [
                                                                         {
-                                                                            "id": 33,
-                                                                            "module": "datastore:AddRecord",
+                                                                            "id": 1081,
+                                                                            "module": "supabase:makeAnApiCall",
                                                                             "version": 1,
                                                                             "parameters": {
-                                                                                "datastore": "__ALMACEN_COMPROMISOS__"
+                                                                                "__IMTCONN__": "__CONEXION_SUPABASE__"
                                                                             },
                                                                             "filter": {
                                                                                 "name": "No está duplicado",
@@ -1239,11 +1049,333 @@
                                                                                 ]
                                                                             },
                                                                             "mapper": {
+                                                                                "qs": [],
+                                                                                "url": "/rest/v1/rpc/catalogo_leer",
+                                                                                "body": "{}",
+                                                                                "method": "POST",
+                                                                                "headers": [
+                                                                                    {
+                                                                                        "key": "Content-Type",
+                                                                                        "value": "application/json"
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            "metadata": {
+                                                                                "designer": {
+                                                                                    "x": 3000,
+                                                                                    "y": 1800,
+                                                                                    "name": "Leer las herramientas que tiene"
+                                                                                }
+                                                                            },
+                                                                            "onerror": [
+                                                                                {
+                                                                                    "id": 1082,
+                                                                                    "module": "gateway:WebhookRespond",
+                                                                                    "version": 1,
+                                                                                    "parameters": {},
+                                                                                    "mapper": {
+                                                                                        "body": "{\"error\":\"Comprometer › lectura de las herramientas (Supabase)\"}",
+                                                                                        "status": "500",
+                                                                                        "headers": [
+                                                                                            {
+                                                                                                "key": "Content-Type",
+                                                                                                "value": "application/json"
+                                                                                            }
+                                                                                        ]
+                                                                                    },
+                                                                                    "metadata": {
+                                                                                        "designer": {
+                                                                                            "x": 3000,
+                                                                                            "y": 2100
+                                                                                        }
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "id": 1083,
+                                                                                    "module": "builtin:Commit",
+                                                                                    "version": 1,
+                                                                                    "parameters": {},
+                                                                                    "mapper": {},
+                                                                                    "metadata": {
+                                                                                        "designer": {
+                                                                                            "x": 3000,
+                                                                                            "y": 2400
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "id": 1078,
+                                                                            "module": "gemini-ai:createACompletionGeminiPro",
+                                                                            "version": 1,
+                                                                            "parameters": {
+                                                                                "__IMTCONN__": "__CONEXION_GEMINI__"
+                                                                            },
+                                                                            "mapper": {
+                                                                                "model": "gemini-3.8-flash",
+                                                                                "contents": [
+                                                                                    {
+                                                                                        "role": "user",
+                                                                                        "parts": [
+                                                                                            {
+                                                                                                "text": "Haz el objetivo y el plan de un compromiso de {{1.agente}}.\n\nCompromiso: «{{3.result.cm_contenido}}»\nAcción: {{3.result.cm_accion}}\nEmpieza: el {{3.result.cm_cuando}}\nVale hasta: {{if(3.result.cm_fin; formatDate(3.result.cm_fin; \"DD/MM/YYYY HH:mm\"; \"Europe/Madrid\"); \"sin fecha de fin\")}}\nCondición: {{ifempty(3.result.cm_condicion; \"ninguna\")}}\nValores: {{ifempty(3.result.cm_simbolos; \"ninguno\")}}\n\nSu interlocutor es {{ifempty(1.usuario; \"el usuario\")}}, con quien habla por un chat.\n\nHerramientas que {{1.agente}} tiene ahora:\n{{1081.body.activas}}\n\nobjetivo: lo que tiene que ser verdad cuando el compromiso esté cumplido. Es un resultado, no una acción: dice cómo han quedado las cosas, no lo que hace {{1.agente}}. Conserva los datos del compromiso y, si termina en [Sin definir: ...], cópialo igual al final. Por ejemplo, el de «Avisar a Ana si Repsol baja de 10 euros» es «Ana sabe que Repsol ha bajado de 10 euros», y el de «Avisar a Ana durante 2027 vigilando Repsol» es «Durante 2027, Ana se entera de lo que pasa con Repsol».\n\npasos: todo lo que hay que hacer para que el objetivo sea verdad, tenga {{1.agente}} las herramientas o no. Piénsalos desde el objetivo hacia atrás: qué hace falta para llegar ahí y qué hace falta antes, hasta un primer paso que no necesite nada previo. Escríbelos en el orden en que se hacen.\n- Cada cosa sin definir es un paso aparte, y va antes de los que dependen de ella. Si {{1.agente}} la puede averiguar estudiando el mercado o buscando información, el paso la averigua; si solo la sabe el interlocutor, porque depende de lo que él prefiera, el paso se la pregunta.\n- Cada paso usa una sola herramienta.\n- Esperar a que llegue el momento no es un paso.\n\nDe cada paso:\n- accion: qué se hace, en una frase corta que empieza por un infinitivo.\n- herramienta: la que hace falta. Estas tienen nombre fijo: cotizar (saber el precio de un valor), calcular (hacer una cuenta o comparar datos), buscar (buscar en internet), recordar (buscar en la memoria de {{1.agente}}), cartera (ver la cartera del interlocutor) y enviar (escribir al interlocutor, para decirle o preguntarle algo). Si no sirve ninguna de estas ni de las que tiene, ponle nombre: un infinitivo en minúsculas que diga lo que haría. Si no se puede saber hasta terminar un paso anterior, escribe «depende del paso N».\n- necesita: los datos que usa y, si salen de un paso anterior, de cuál.\n- devuelve: el dato con el que termina.",
+                                                                                                "type": "text"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "generationConfig": {
+                                                                                    "imageConfig": {},
+                                                                                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"objetivo\":{\"type\":\"string\"},\"pasos\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"accion\":{\"type\":\"string\"},\"herramienta\":{\"type\":\"string\"},\"necesita\":{\"type\":\"string\"},\"devuelve\":{\"type\":\"string\"}},\"required\":[\"accion\",\"herramienta\",\"necesita\",\"devuelve\"],\"propertyOrdering\":[\"accion\",\"herramienta\",\"necesita\",\"devuelve\"]}}},\"required\":[\"objetivo\",\"pasos\"],\"propertyOrdering\":[\"objetivo\",\"pasos\"]}",
+                                                                                    "thinkingConfig": {
+                                                                                        "thinking_level": "low"
+                                                                                    },
+                                                                                    "responseMimeType": "application/json"
+                                                                                },
+                                                                                "system_instruction": {}
+                                                                            },
+                                                                            "metadata": {
+                                                                                "designer": {
+                                                                                    "x": 3300,
+                                                                                    "y": 1800,
+                                                                                    "name": "Objetivo y plan"
+                                                                                },
+                                                                                "restore": {
+                                                                                    "expect": {
+                                                                                        "model": {
+                                                                                            "mode": "chose",
+                                                                                            "label": "Gemini 3.8 Flash"
+                                                                                        },
+                                                                                        "contents": {
+                                                                                            "mode": "chose",
+                                                                                            "items": [
+                                                                                                {
+                                                                                                    "role": {
+                                                                                                        "mode": "chose",
+                                                                                                        "label": "User"
+                                                                                                    },
+                                                                                                    "parts": {
+                                                                                                        "mode": "chose",
+                                                                                                        "items": [
+                                                                                                            {
+                                                                                                                "type": {
+                                                                                                                    "mode": "chose",
+                                                                                                                    "label": "Text"
+                                                                                                                }
+                                                                                                            }
+                                                                                                        ]
+                                                                                                    }
+                                                                                                }
+                                                                                            ]
+                                                                                        },
+                                                                                        "generationConfig": {
+                                                                                            "nested": {
+                                                                                                "responseMimeType": {
+                                                                                                    "mode": "chose",
+                                                                                                    "label": "JSON Output"
+                                                                                                },
+                                                                                                "new_responseSchema": {
+                                                                                                    "mode": "chose"
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "onerror": [
+                                                                                {
+                                                                                    "id": 1079,
+                                                                                    "module": "gateway:WebhookRespond",
+                                                                                    "version": 1,
+                                                                                    "parameters": {},
+                                                                                    "mapper": {
+                                                                                        "body": "{\"error\":\"Comprometer › objetivo y plan (Gemini)\"}",
+                                                                                        "status": "500",
+                                                                                        "headers": [
+                                                                                            {
+                                                                                                "key": "Content-Type",
+                                                                                                "value": "application/json"
+                                                                                            }
+                                                                                        ]
+                                                                                    },
+                                                                                    "metadata": {
+                                                                                        "designer": {
+                                                                                            "x": 3300,
+                                                                                            "y": 2100
+                                                                                        }
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "id": 1080,
+                                                                                    "module": "builtin:Commit",
+                                                                                    "version": 1,
+                                                                                    "parameters": {},
+                                                                                    "mapper": {},
+                                                                                    "metadata": {
+                                                                                        "designer": {
+                                                                                            "x": 3300,
+                                                                                            "y": 2400
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "id": 1084,
+                                                                            "module": "code:ExecuteCode",
+                                                                            "version": 1,
+                                                                            "parameters": {},
+                                                                            "mapper": {
+                                                                                "input": [
+                                                                                    {
+                                                                                        "name": "texto",
+                                                                                        "value": "{{1078.candidates[].content.parts[].text}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "activas",
+                                                                                        "value": "{{1081.body.activas}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "agente",
+                                                                                        "value": "{{1.agente}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "acto",
+                                                                                        "value": "{{3.result.cm_acto}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "inicio",
+                                                                                        "value": "{{31.cm_inicio}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "contenido",
+                                                                                        "value": "{{3.result.cm_contenido}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "cada",
+                                                                                        "value": "{{1.cada}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "dia",
+                                                                                        "value": "{{formatDate(3.result.cm_momento; \"DD/MM/YYYY\"; \"Europe/Madrid\")}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "hora",
+                                                                                        "value": "{{formatDate(3.result.cm_momento; \"HH:mm\"; \"Europe/Madrid\")}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "hasta",
+                                                                                        "value": "{{if(3.result.cm_fin; formatDate(3.result.cm_fin; \"DD/MM/YYYY\"; \"Europe/Madrid\"); \"\")}}"
+                                                                                    }
+                                                                                ],
+                                                                                "language": "javascript",
+                                                                                "inputFormat": "editor",
+                                                                                "dependencies": [],
+                                                                                "codeEditorJavascript": "// [Human_proxy] Comprometer · Decidir si puede\n// Gemini dice qué herramienta pide cada paso. Si el agente la tiene o no, lo dice la lista de skills, no Gemini.\n// Si le falta alguna, rechaza la petición y dice por qué. Si no, la acepta.\nconst { texto, activas, agente, acto, inicio, contenido, cada, dia, hora, hasta } = input;\nconst txt = x => (x === undefined || x === null) ? '' : String(x).trim();\nconst nombre = x => txt(x).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');\nconst seguida = x => { const s = txt(x).replace(/\\.$/, ''); return s.charAt(0).toLowerCase() + s.slice(1); };\nlet g;\ntry { g = JSON.parse(txt(texto).replace(/^```(json)?/, '').replace(/```$/, '').trim()); } catch (e) { throw new Error('El objetivo y el plan de Gemini no son un JSON válido'); }\nif (!txt(g.objetivo) || !Array.isArray(g.pasos) || !g.pasos.length) throw new Error('Gemini no ha devuelto el objetivo y los pasos');\n\n// 1. El plan, con lo que tiene y lo que le falta. La lista llega con una skill por línea, que empieza por su nombre y dos puntos\nconst suyas = [...txt(activas).matchAll(/^([a-z_]+):/gm)].map(m => m[1]);\nconst pasos = g.pasos.map((p, i) => {\n  const depende = /^depende/i.test(txt(p.herramienta));\n  const herramienta = depende ? txt(p.herramienta).toLowerCase() : nombre(p.herramienta);\n  return { n: i + 1, accion: txt(p.accion), herramienta, tiene: depende ? 'no se sabe' : suyas.includes(herramienta) ? 'si' : 'no', necesita: txt(p.necesita), devuelve: txt(p.devuelve) };\n});\nconst faltan = pasos.filter((p, i) => p.tiene === 'no' && pasos.findIndex(x => x.herramienta === p.herramienta) === i);\nconst nombres = faltan.map(p => p.herramienta).join(', ');\n\n// 2. Lo que se guarda en la memoria: la petición, la decisión y cómo pensaba hacerlo\nconst encargo = txt(contenido).replace(/\\s*\\n\\s*/g, ' ');\nconst hueco = /\\[Sin definir:\\s*([\\s\\S]*?)\\]\\s*\\.?$/i.exec(encargo);\nconst frase = seguida(hueco ? encargo.slice(0, hueco.index) : encargo);\nconst acepta = !faltan.length, propia = txt(acto) === 'DECISION';\nconst empieza = frase.includes(txt(dia)) ? '' : ` Empieza el ${txt(dia)} a las ${txt(hora)}.`;\nconst vale = txt(hasta) && txt(hasta) !== txt(dia) && !frase.includes(txt(hasta)) ? ` Vale hasta el ${txt(hasta)}.` : '';\nconst repite = txt(cada) && !frase.toLowerCase().includes(txt(cada).toLowerCase()) ? ` Se repite ${txt(cada)}.` : '';\nconst plan = pasos.map(p => `${p.n}) ${seguida(p.accion)} (${p.herramienta})`).join('; ');\nconst decision = acepta\n  ? `${txt(inicio)} ${propia ? 'Lo aceptó.' : `${txt(agente)} la aceptó: ${frase}.`}${empieza}${vale}${repite}${hueco ? ` Queda por definir: ${txt(hueco[1])}` : ''} Cómo decidió hacerlo: ${plan}.`\n  : `${txt(inicio)} Cómo pensaba hacerlo: ${plan}. ${propia ? 'Lo' : `${txt(agente)} la`} rechazó porque le falta: ${nombres}.`;\n\n// 3. La respuesta en neutro, para el usuario\nconst respuesta = acepta\n  ? `Acepto este encargo: ${frase}.${empieza.replace('Empieza', 'Empiezo')}${vale}${repite}${hueco ? ` Queda por definir: ${txt(hueco[1])}` : ''}`\n  : `No puedo aceptar este encargo: ${frase}. Todavía no sé hacer esto: ${faltan.map(p => seguida(p.accion)).join('; ')}.`;\nreturn { objetivo: txt(g.objetivo), plan: JSON.stringify(pasos), faltan: nombres, acepta: acepta ? 'si' : 'no', decision, respuesta };\n"
+                                                                            },
+                                                                            "metadata": {
+                                                                                "designer": {
+                                                                                    "x": 3600,
+                                                                                    "y": 1800,
+                                                                                    "name": "Decidir si puede"
+                                                                                }
+                                                                            },
+                                                                            "onerror": [
+                                                                                {
+                                                                                    "id": 1085,
+                                                                                    "module": "gateway:WebhookRespond",
+                                                                                    "version": 1,
+                                                                                    "parameters": {},
+                                                                                    "mapper": {
+                                                                                        "body": "{\"error\":\"Comprometer › herramientas que le faltan (código)\"}",
+                                                                                        "status": "500",
+                                                                                        "headers": [
+                                                                                            {
+                                                                                                "key": "Content-Type",
+                                                                                                "value": "application/json"
+                                                                                            }
+                                                                                        ]
+                                                                                    },
+                                                                                    "metadata": {
+                                                                                        "designer": {
+                                                                                            "x": 3600,
+                                                                                            "y": 2100
+                                                                                        }
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "id": 1086,
+                                                                                    "module": "builtin:Commit",
+                                                                                    "version": 1,
+                                                                                    "parameters": {},
+                                                                                    "mapper": {},
+                                                                                    "metadata": {
+                                                                                        "designer": {
+                                                                                            "x": 3600,
+                                                                                            "y": 2400
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "id": 1087,
+                                                                            "module": "util:SetVariables",
+                                                                            "version": 1,
+                                                                            "parameters": {},
+                                                                            "mapper": {
+                                                                                "scope": "roundtrip",
+                                                                                "variables": [
+                                                                                    {
+                                                                                        "name": "decision",
+                                                                                        "value": "{{1084.result.decision}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "respuesta",
+                                                                                        "value": "{{1084.result.respuesta}}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "empezar",
+                                                                                        "value": "{{if(1084.result.acepta = \"si\"; 3.result.cm_ya; \"no\")}}"
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            "metadata": {
+                                                                                "designer": {
+                                                                                    "x": 3900,
+                                                                                    "y": 1800,
+                                                                                    "name": "Aceptada o rechazada"
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "id": 33,
+                                                                            "module": "datastore:AddRecord",
+                                                                            "version": 1,
+                                                                            "parameters": {
+                                                                                "datastore": "__ALMACEN_COMPROMISOS__"
+                                                                            },
+                                                                            "filter": {
+                                                                                "name": "Puede hacerlo",
+                                                                                "conditions": [
+                                                                                    [
+                                                                                        {
+                                                                                            "a": "{{1084.result.acepta}}",
+                                                                                            "b": "si",
+                                                                                            "o": "text:equal"
+                                                                                        }
+                                                                                    ]
+                                                                                ]
+                                                                            },
+                                                                            "mapper": {
                                                                                 "key": "",
                                                                                 "data": {
                                                                                     "fin": "{{3.result.cm_fin}}",
+                                                                                    "cada": "{{1.cada}}",
                                                                                     "chat": "{{3.result.cm_chat}}",
-                                                                                    "linea": "{{3.result.cm_linea}}",
+                                                                                    "plan": "{{1084.result.plan}}",
+                                                                                    "linea": "{{formatDate(3.result.cm_momento; \"DD/MM HH:mm\"; \"Europe/Madrid\")}}{{if(3.result.cm_dest; \" chat:\"; \"\")}}{{3.result.cm_dest}} «{{replace(3.result.cm_contenido; newline; \" \")}}»",
                                                                                     "nivel": "{{3.result.cm_nivel_txt}}",
                                                                                     "accion": "{{3.result.cm_accion}}",
                                                                                     "agente": "{{1.agente}}",
@@ -1253,12 +1385,10 @@
                                                                                     "momento": "{{3.result.cm_momento}}",
                                                                                     "gastadas": "0",
                                                                                     "intentos": "0",
-                                                                                    "objetivo": "{{1068.result.objetivo}}",
+                                                                                    "objetivo": "{{1084.result.objetivo}}",
                                                                                     "peticion": "{{1.peticion}}",
                                                                                     "simbolos": "{{3.result.cm_simbolos}}",
-                                                                                    "condicion": "{{1068.result.condicion}}",
-                                                                                    "contenido": "{{3.result.cm_contenido}}",
-                                                                                    "criterios": "{{1068.result.criterios}}",
+                                                                                    "condicion": "{{3.result.cm_condicion}}",
                                                                                     "destinatario": "{{3.result.cm_dest}}",
                                                                                     "comprometido_con": "{{3.result.cm_con}}"
                                                                                 },
@@ -1266,8 +1396,8 @@
                                                                             },
                                                                             "metadata": {
                                                                                 "designer": {
-                                                                                    "x": 3600,
-                                                                                    "y": 2700
+                                                                                    "x": 4200,
+                                                                                    "y": 1800
                                                                                 }
                                                                             },
                                                                             "onerror": [
@@ -1288,8 +1418,8 @@
                                                                                     },
                                                                                     "metadata": {
                                                                                         "designer": {
-                                                                                            "x": 3600,
-                                                                                            "y": 3000
+                                                                                            "x": 4200,
+                                                                                            "y": 2100
                                                                                         }
                                                                                     }
                                                                                 },
@@ -1301,45 +1431,8 @@
                                                                                     "mapper": {},
                                                                                     "metadata": {
                                                                                         "designer": {
-                                                                                            "x": 3600,
-                                                                                            "y": 3300
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "id": 34,
-                                                                            "module": "gateway:WebhookRespond",
-                                                                            "version": 1,
-                                                                            "parameters": {},
-                                                                            "mapper": {
-                                                                                "body": "ACEPTADO. {{1.agente}}{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \" se compromete a no hacerlo: \"; \" se ha comprometido: \")}}{{3.result.cm_linea}}.{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \"\"; if(3.result.cm_condicion; \" Vigilará la condición desde el \"; \" Lo hará el \"))}}{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \"\"; 3.result.cm_cuando)}}{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \"\"; if(contains(split(3.result.cm_aplazado; \",\"); \"si\"); \", el primer momento en que trabaja, porque lo pedido cae fuera de su horario (laborables de 8:00 a 20:30)\"; \"\"))}}{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \"\"; if(3.result.cm_condicion; \" y lo hará en cuanto se cumpla.\"; \".\"))}}{{if(3.result.cm_fin; \" Vale hasta el \"; \"\")}}{{if(3.result.cm_fin; formatDate(3.result.cm_fin; \"DD/MM\"; \"Europe/Madrid\"); \"\")}}{{if(3.result.cm_fin; \".\"; \"\")}}",
-                                                                                "status": "200",
-                                                                                "headers": [
-                                                                                    {
-                                                                                        "key": "Content-Type",
-                                                                                        "value": "text/plain; charset=utf-8"
-                                                                                    }
-                                                                                ]
-                                                                            },
-                                                                            "metadata": {
-                                                                                "designer": {
-                                                                                    "x": 3900,
-                                                                                    "y": 2700
-                                                                                }
-                                                                            },
-                                                                            "onerror": [
-                                                                                {
-                                                                                    "id": 934,
-                                                                                    "module": "builtin:Commit",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {},
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 3900,
-                                                                                            "y": 3000
+                                                                                            "x": 4200,
+                                                                                            "y": 2400
                                                                                         }
                                                                                     }
                                                                                 }
@@ -1350,8 +1443,8 @@
                                                                 {
                                                                     "flow": [
                                                                         {
-                                                                            "id": 35,
-                                                                            "module": "gateway:WebhookRespond",
+                                                                            "id": 1090,
+                                                                            "module": "util:SetVariables",
                                                                             "version": 1,
                                                                             "parameters": {},
                                                                             "filter": {
@@ -1367,179 +1460,459 @@
                                                                                 ]
                                                                             },
                                                                             "mapper": {
-                                                                                "body": "RECHAZADO. {{1.agente}} no se compromete porque ya lo tenía apuntado.",
-                                                                                "status": "200",
-                                                                                "headers": [
+                                                                                "scope": "roundtrip",
+                                                                                "variables": [
                                                                                     {
-                                                                                        "key": "Content-Type",
-                                                                                        "value": "text/plain; charset=utf-8"
+                                                                                        "name": "decision",
+                                                                                        "value": "{{31.cm_inicio}} {{31.cm_sujeto}} rechazó porque ya lo tenía apuntado: {{replace(replace(replace(43.result.duplicado; \"/^[^«]*«/\"; \"\"); \"/»$/\"; \"\"); \"/ *[[]Sin definir.*$/\"; \"\")}}."
+                                                                                    },
+                                                                                    {
+                                                                                        "name": "respuesta",
+                                                                                        "value": "No hace falta que lo apunte otra vez, porque ya lo tenía: {{replace(replace(replace(43.result.duplicado; \"/^[^«]*«/\"; \"\"); \"/»$/\"; \"\"); \"/ *[[]Sin definir.*$/\"; \"\")}}."
                                                                                     }
                                                                                 ]
                                                                             },
                                                                             "metadata": {
                                                                                 "designer": {
-                                                                                    "x": 3600,
-                                                                                    "y": 3600
+                                                                                    "x": 3000,
+                                                                                    "y": 2700,
+                                                                                    "name": "Rechazada: ya lo tenía"
                                                                                 }
-                                                                            },
-                                                                            "onerror": [
-                                                                                {
-                                                                                    "id": 935,
-                                                                                    "module": "builtin:Commit",
-                                                                                    "version": 1,
-                                                                                    "parameters": {},
-                                                                                    "mapper": {},
-                                                                                    "metadata": {
-                                                                                        "designer": {
-                                                                                            "x": 3600,
-                                                                                            "y": 3900
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
+                                                                            }
                                                                         }
                                                                     ]
                                                                 }
                                                             ]
                                                         }
                                                     ]
-                                                },
-                                                {
-                                                    "flow": [
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 1092,
+                            "module": "util:GetVariables",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "variables": [
+                                    "decision",
+                                    "respuesta",
+                                    "empezar"
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 3000,
+                                    "name": "Lo que se ha decidido"
+                                }
+                            }
+                        },
+                        {
+                            "id": 1093,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 3000
+                                }
+                            },
+                            "routes": [
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 1094,
+                                            "module": "http:MakeRequest",
+                                            "version": 4,
+                                            "parameters": {
+                                                "tlsType": "",
+                                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                                "authenticationType": "apiKeyConnection"
+                                            },
+                                            "filter": {
+                                                "name": "Lo ha pedido el usuario",
+                                                "conditions": [
+                                                    [
                                                         {
-                                                            "id": 1072,
-                                                            "module": "gateway:WebhookRespond",
-                                                            "version": 1,
-                                                            "parameters": {},
-                                                            "filter": {
-                                                                "name": "No sabe hacerlo, o ahora no puede",
-                                                                "conditions": [
-                                                                    [
-                                                                        {
-                                                                            "a": "{{1068.result.sabe}}",
-                                                                            "b": "si",
-                                                                            "o": "text:notequal"
-                                                                        }
-                                                                    ]
-                                                                ]
-                                                            },
-                                                            "mapper": {
-                                                                "body": "RECHAZADO. {{1.agente}} {{1068.result.razon}}.",
-                                                                "status": "200",
-                                                                "headers": [
-                                                                    {
-                                                                        "key": "Content-Type",
-                                                                        "value": "text/plain; charset=utf-8"
-                                                                    }
-                                                                ]
-                                                            },
-                                                            "metadata": {
-                                                                "designer": {
-                                                                    "x": 3000,
-                                                                    "y": 4200,
-                                                                    "name": "Rechazar lo que no sabe hacer"
-                                                                }
-                                                            },
-                                                            "onerror": [
-                                                                {
-                                                                    "id": 1074,
-                                                                    "module": "builtin:Commit",
-                                                                    "version": 1,
-                                                                    "parameters": {},
-                                                                    "mapper": {},
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 3000,
-                                                                            "y": 4500
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ]
+                                                            "a": "{{3.result.cm_acto}}",
+                                                            "b": "REQUEST",
+                                                            "o": "text:equal"
+                                                        }
+                                                    ],
+                                                    [
+                                                        {
+                                                            "a": "{{3.result.cm_acto}}",
+                                                            "b": "UNREQUEST",
+                                                            "o": "text:equal"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "url": "https://hook.eu1.make.com/__WEBHOOK_ENVIAR__",
+                                                "method": "post",
+                                                "timeout": 60,
+                                                "contentType": "json",
+                                                "inputMethod": "jsonString",
+                                                "shareCookies": false,
+                                                "parseResponse": true,
+                                                "allowRedirects": true,
+                                                "stopOnHttpError": true,
+                                                "jsonStringBodyContent": "{\"agente\": \"{{escapeJSON(1.agente)}}\", \"chat_id\": \"{{3.result.cm_chat}}\", \"usuario\": \"{{escapeJSON(1.usuario)}}\", \"texto\": \"{{escapeJSON(1092.respuesta)}}\"}",
+                                                "requestCompressedContent": true
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1800,
+                                                    "y": 3000,
+                                                    "name": "Contestar al usuario (Enviar)"
+                                                },
+                                                "restore": {
+                                                    "expect": {
+                                                        "method": {
+                                                            "mode": "chose",
+                                                            "label": "POST"
+                                                        },
+                                                        "headers": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "contentType": {
+                                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                                                        },
+                                                        "inputMethod": {
+                                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                                                        },
+                                                        "shareCookies": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "parseResponse": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "allowRedirects": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "paginationType": {
+                                                            "label": "Empty"
+                                                        },
+                                                        "queryParameters": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "stopOnHttpError": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "requestCompressedContent": {
+                                                            "mode": "chose"
+                                                        }
+                                                    },
+                                                    "parameters": {
+                                                        "tlsType": {
+                                                            "label": "Empty"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "onerror": [
+                                                {
+                                                    "id": 1097,
+                                                    "module": "builtin:Resume",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {},
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 1800,
+                                                            "y": 3300
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "id": 1096,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {
+                                                "body": "{\"decision\": \"{{escapeJSON(1092.decision)}}\", \"enviada\": \"{{if(1094.data.estado = \"hecho\"; \"si\"; \"no\")}}\", \"respuesta\": \"{{escapeJSON(ifempty(1094.data.datos.texto; 1092.respuesta))}}\"}",
+                                                "status": "200",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 2100,
+                                                    "y": 3000
+                                                }
+                                            },
+                                            "onerror": [
+                                                {
+                                                    "id": 1099,
+                                                    "module": "builtin:Commit",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {},
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 2100,
+                                                            "y": 3300
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 1095,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "filter": {
+                                                "name": "Lo ha decidido el agente",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{3.result.cm_acto}}",
+                                                            "b": "REQUEST",
+                                                            "o": "text:notequal"
                                                         },
                                                         {
-                                                            "id": 1075,
-                                                            "module": "supabase:makeAnApiCall",
-                                                            "version": 1,
-                                                            "parameters": {
-                                                                "__IMTCONN__": "__CONEXION_SUPABASE__"
-                                                            },
-                                                            "filter": {
-                                                                "name": "Le falta algo que no sabe hacer",
-                                                                "conditions": [
-                                                                    [
-                                                                        {
-                                                                            "a": "{{1068.result.faltan}}",
-                                                                            "b": "[]",
-                                                                            "o": "text:notequal"
-                                                                        }
-                                                                    ]
-                                                                ]
-                                                            },
-                                                            "mapper": {
-                                                                "qs": [],
-                                                                "url": "/rest/v1/rpc/carencias_apuntar",
-                                                                "body": "{\"p_faltan\": {{1068.result.faltan}}, \"p_encargo\": \"{{escapeJSON(ifempty(1.peticion; 3.result.cm_contenido))}}\"}",
-                                                                "method": "POST",
-                                                                "headers": [
-                                                                    {
-                                                                        "key": "Content-Type",
-                                                                        "value": "application/json"
-                                                                    }
-                                                                ]
-                                                            },
-                                                            "metadata": {
-                                                                "designer": {
-                                                                    "x": 3300,
-                                                                    "y": 4200,
-                                                                    "name": "Apuntar lo que le falta"
-                                                                }
-                                                            },
-                                                            "onerror": [
-                                                                {
-                                                                    "id": 1076,
-                                                                    "module": "http:MakeRequest",
-                                                                    "version": 4,
-                                                                    "parameters": {
-                                                                        "tlsType": "",
-                                                                        "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                                                                        "authenticationType": "apiKeyConnection"
-                                                                    },
-                                                                    "mapper": {
-                                                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
-                                                                        "method": "post",
-                                                                        "timeout": "120",
-                                                                        "contentType": "json",
-                                                                        "inputMethod": "jsonString",
-                                                                        "shareCookies": false,
-                                                                        "parseResponse": true,
-                                                                        "allowRedirects": true,
-                                                                        "stopOnHttpError": true,
-                                                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Comprometer › registro de lo que le falta (Supabase) con el encargo «{{escapeJSON(3.result.cm_contenido)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{1.agente}}\", \"chat_id\": \"{{ifempty(3.result.cm_chat; \"GLOBAL\")}}\", \"autor\": \"sistema\"}",
-                                                                        "requestCompressedContent": true
-                                                                    },
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 3300,
-                                                                            "y": 4500
-                                                                        }
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "id": 1077,
-                                                                    "module": "builtin:Commit",
-                                                                    "version": 1,
-                                                                    "parameters": {},
-                                                                    "mapper": {},
-                                                                    "metadata": {
-                                                                        "designer": {
-                                                                            "x": 3300,
-                                                                            "y": 4800
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ]
+                                                            "a": "{{3.result.cm_acto}}",
+                                                            "b": "UNREQUEST",
+                                                            "o": "text:notequal"
                                                         }
                                                     ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "body": "{\"decision\": \"{{escapeJSON(1092.decision)}}\", \"enviada\": \"no\", \"respuesta\": \"\"}",
+                                                "status": "200",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1800,
+                                                    "y": 3600
+                                                }
+                                            },
+                                            "onerror": [
+                                                {
+                                                    "id": 1098,
+                                                    "module": "builtin:Commit",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {},
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 1800,
+                                                            "y": 3900
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 1100,
+                                            "module": "http:MakeRequest",
+                                            "version": 4,
+                                            "parameters": {
+                                                "tlsType": "",
+                                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                                                "authenticationType": "apiKeyConnection"
+                                            },
+                                            "filter": {
+                                                "name": "Hay una decisión",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{1092.decision}}",
+                                                            "o": "exist"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                                "method": "post",
+                                                "timeout": 120,
+                                                "contentType": "json",
+                                                "inputMethod": "jsonString",
+                                                "shareCookies": false,
+                                                "parseResponse": true,
+                                                "allowRedirects": true,
+                                                "stopOnHttpError": true,
+                                                "jsonStringBodyContent": "{\"memoria\": \"{{escapeJSON(1092.decision)}}\", \"tipo\": \"compromiso\", \"agente\": \"{{escapeJSON(1.agente)}}\", \"chat_id\": \"{{ifempty(3.result.cm_chat; \"GLOBAL\")}}\", \"autor\": \"{{if(3.result.cm_acto = \"DECISION\"; \"agente\"; \"usuario\")}}\"}",
+                                                "requestCompressedContent": true
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1800,
+                                                    "y": 4200,
+                                                    "name": "Guardar en la memoria"
+                                                },
+                                                "restore": {
+                                                    "expect": {
+                                                        "method": {
+                                                            "mode": "chose",
+                                                            "label": "POST"
+                                                        },
+                                                        "headers": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "contentType": {
+                                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                                                        },
+                                                        "inputMethod": {
+                                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                                                        },
+                                                        "shareCookies": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "parseResponse": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "allowRedirects": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "paginationType": {
+                                                            "label": "Empty"
+                                                        },
+                                                        "queryParameters": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "stopOnHttpError": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "requestCompressedContent": {
+                                                            "mode": "chose"
+                                                        }
+                                                    },
+                                                    "parameters": {
+                                                        "tlsType": {
+                                                            "label": "Empty"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "onerror": [
+                                                {
+                                                    "id": 1101,
+                                                    "module": "supabase:createARow",
+                                                    "version": 1,
+                                                    "parameters": {
+                                                        "__IMTCONN__": "__CONEXION_SUPABASE__"
+                                                    },
+                                                    "mapper": {
+                                                        "tipo": "compromiso",
+                                                        "autor": "{{if(3.result.cm_acto = \"DECISION\"; \"agente\"; \"usuario\")}}",
+                                                        "table": "memory_stream",
+                                                        "agente": "{{1.agente}}",
+                                                        "chat_id": "{{ifempty(3.result.cm_chat; \"GLOBAL\")}}",
+                                                        "memoria": "{{1092.decision}}",
+                                                        "ultimo_acceso": "{{now}}"
+                                                    },
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 1800,
+                                                            "y": 4500,
+                                                            "name": "Si falla Escribir, guardarlo directamente"
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "id": 1102,
+                                                    "module": "builtin:Commit",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {},
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 1800,
+                                                            "y": 4800
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 1103,
+                                            "module": "make:runScenarioWithInputs",
+                                            "version": 1,
+                                            "parameters": {
+                                                "__IMTCONN__": "__CONEXION_MAKE__"
+                                            },
+                                            "filter": {
+                                                "name": "Aceptado y toca ahora",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{1092.empezar}}",
+                                                            "b": "si",
+                                                            "o": "text:equal"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "scenario": "__ID_ESCENARIO_CUMPLIR__",
+                                                "responsive": false
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1800,
+                                                    "y": 5100,
+                                                    "name": "Poner en marcha Cumplir"
+                                                },
+                                                "restore": {
+                                                    "expect": {
+                                                        "responsive": {
+                                                            "mode": "chose"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "onerror": [
+                                                {
+                                                    "id": 1104,
+                                                    "module": "builtin:Ignore",
+                                                    "version": 1,
+                                                    "parameters": {},
+                                                    "mapper": {},
+                                                    "metadata": {
+                                                        "designer": {
+                                                            "x": 1800,
+                                                            "y": 5400
+                                                        }
+                                                    }
                                                 }
                                             ]
                                         }
@@ -1576,7 +1949,7 @@
                 "moduleIds": [
                     1
                 ],
-                "content": "<p><strong>Reglas de compromiso (Shoham)</strong></p><p>Recibe un acto: REQUEST (lo que pide el usuario, desde Clasificar, a través del Loop), UNREQUEST (el usuario libera al agente) o DECISION (el agente se compromete consigo mismo, desde Reflexionar, Noticias o Cumplir). Campos: agente, chat_id, acto, accion, dia, hora, fin, condicion, simbolos, contenido, detalle, peticion, origen y nivel. Responde siempre con la decisión en texto.</p>",
+                "content": "<p><strong>Reglas de compromiso (Shoham)</strong></p><p>Recibe un acto: REQUEST (lo que pide el usuario, desde Clasificar, a través del Loop), UNREQUEST (el usuario lo anula) o DECISION (el agente se compromete consigo mismo, desde Reflexionar o Noticias). Campos: agente, chat_id, usuario, acto, accion, dia, hora, fin, cada, condicion, simbolos, contenido, peticion, origen y nivel. Si lo ha pedido el usuario, le dice la decisión por medio de (17) Enviar. Guarda la petición y la decisión en la memoria y responde en JSON.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
@@ -1586,7 +1959,17 @@
                 "moduleIds": [
                     60
                 ],
-                "content": "<p><strong>Liberar</strong></p><p>Gemini decide por el significado qué compromisos de este chat anula lo que pide el usuario. Si dice un día, solo los de ese día. El módulo 1064 los borra del almacén por su clave, y la decisión queda en la memoria a través del Loop.</p>",
+                "content": "<p><strong>Anular</strong></p><p>Gemini decide por el significado qué compromisos de este chat anula lo que pide el usuario. Si dice un día, solo los de ese día. El módulo 1064 los borra del almacén por su clave, y la decisión queda en la memoria (módulo 1100).</p>",
+                "isFilterNote": false,
+                "metadata": {
+                    "color": "#9138FE"
+                }
+            },
+            {
+                "moduleIds": [
+                    1084
+                ],
+                "content": "<p><strong>¿Puede hacerlo?</strong></p><p>Gemini hace el objetivo y el plan (módulo 1078) y dice qué herramienta pide cada paso. Aquí el código mira si el agente la tiene en el catálogo de skills. Si le falta alguna, rechaza la petición y dice cuál.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
@@ -1596,17 +1979,7 @@
                 "moduleIds": [
                     33
                 ],
-                "content": "<p><strong>Alta</strong></p><p>Solo si no está repetida: lo mismo para dos días distintos son dos compromisos. Nace en estado «pendiente» y con 0 intentos. Los datos se comprueban antes, en el módulo 31; lo que el agente sabe hacer, en el 1068, y el tope de 10 por chat, en el router 70.</p>",
-                "isFilterNote": false,
-                "metadata": {
-                    "color": "#9138FE"
-                }
-            },
-            {
-                "moduleIds": [
-                    1068
-                ],
-                "content": "<p><strong>¿Sabe hacerlo?</strong></p><p>Compara lo que hace falta para el encargo con el catálogo de skills. Si algo no lo da ninguna skill que funcione, no se compromete. Aquí se fijan también el objetivo y los criterios.</p>",
+                "content": "<p><strong>Alta</strong></p><p>Solo si no está repetida y el agente tiene todas las herramientas del plan. Lo mismo para dos días distintos son dos compromisos. Nace en estado «pendiente», con 0 intentos, y lleva su objetivo, su plan y cada cuánto se repite. Los datos se comprueban antes, en el módulo 31, y el tope de 10 por chat, en el router 70.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
