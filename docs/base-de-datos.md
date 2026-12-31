@@ -10,7 +10,7 @@ Este documento describe el diseño, las razones de cada decisión y cómo está 
 
 Guarda el *memory stream* de Park *et al.* (2023): una lista de recuerdos en lenguaje natural, cada uno con su fecha, su importancia y su vector. En la misma tabla conviven lo que se dice en cada chat, lo que se le pide al agente y cómo acaba, sus reflexiones y los registros de error de los escenarios.
 
-No guarda los compromisos vigentes, la caché del resumen ni la ventana de mensajes. Están en los almacenes de datos de Make. Lo que sí guarda es el recuerdo de cada petición, con lo que se decidió.
+No guarda los compromisos vigentes, el perfil del agente ni la ventana de mensajes. Están en los almacenes de datos de Make. Lo que sí guarda es el recuerdo de cada petición, con lo que se decidió.
 
 ```mermaid
 erDiagram
@@ -97,7 +97,7 @@ Devuelve los recuerdos que mejor responden a una o varias consultas.
 | `p_agente`, `p_chat_id` | | De quién y de qué chat. Siempre se añaden los recuerdos de `GLOBAL` |
 | `p_consultas` | | Lista de vectores, uno por consulta: `[[768 números], …]` |
 | `p_k` | 10 | Cuántos recuerdos devolver por consulta |
-| `p_marcar` | `true` | Si anota el acceso de los recuerdos devueltos. Resumen pide que no, para que rehacer el resumen no cuente como un uso |
+| `p_marcar` | `true` | Si anota el acceso de los recuerdos devueltos. Hoy ningún escenario pide que no |
 | `p_ahora` | ahora | Momento desde el que se mide la recencia. Sirve para las pruebas |
 | `p_recientes`, `p_importantes` | 300 y 1.000 | Cuántos candidatos se consideran de cada grupo |
 

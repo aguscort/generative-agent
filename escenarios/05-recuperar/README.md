@@ -3,7 +3,10 @@
 **Escenario:** `[Human_proxy]:[02-Memoria] (05/20) | Recuperar`
 **Blueprint:** [`05-recuperar.blueprint.json`](05-recuperar.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_RECUPERAR__`).
-**Lo llaman:** el Loop, Resumen y Reflexionar.
+**Lo llaman:** el Loop y Reflexionar.
+
+> [!NOTE]
+> Esta versión es del 31 de diciembre de 2026 y todavía no se ha ejecutado en Make. El código del módulo 5 se probó aparte con seis casos inventados.
 
 ## Función
 
@@ -17,7 +20,12 @@ Implementa la recuperación de memoria de Park et al. (2023, §4.1). Dada una o 
 
 Los tres pesan lo mismo, así que la puntuación va de 0 a 3. Los recuerdos devueltos se marcan con la hora actual como último acceso, como en Park: recuperar un recuerdo lo refresca. Quien llama puede pedir que no se marquen.
 
-Además, en las llamadas de conversación mantiene una ventana con los últimos mensajes del chat.
+Además, hace dos cosas:
+
+- **Mantiene la ventana del chat,** con los últimos mensajes de la conversación.
+- **Consulta el perfil.** Le manda a [Resumen](../07-resumen) lo que ha encontrado y recibe la descripción original del agente y lo que ha aprendido sobre cómo tratar a su interlocutor.
+
+Así, quien llama recibe de una vez los recuerdos, la conversación y el perfil.
 
 ## Entrada
 
@@ -38,9 +46,8 @@ Los usos actuales son estos:
 |---|---|---|---|---|
 | Loop | El mensaje del usuario | 5 | 12 | sí |
 | Reflexionar | Las preguntas de la reflexión (`consultas`) | 10 | 0 | sí |
-| Resumen | Cuatro consultas fijas sobre el agente y su interlocutor (`consultas`) | 15 | 0 | no |
 
-Resumen no marca porque hace siempre las mismas preguntas: si marcara, los mismos recuerdos parecerían recién usados cada vez que se rehace.
+Hoy nadie pide que no se marque el acceso.
 
 ## Respuesta
 
@@ -48,6 +55,11 @@ Resumen no marca porque hace siempre las mismas preguntas: si marcara, los mismo
 
 ```json
 {
+  "agente": "Borja",
+  "chat_id": "…",
+  "descripcion": "…",
+  "cache": "…",
+  "recuerdos": "1. …\n2. …",
   "memorias": [{"id": "rec…", "memoria": "…", "tipo": "…", "creado": "…",
                 "score": 2.41, "recencia": 0.98, "importancia": 0.67, "relevancia": 0.76}],
   "texto": "1. …\n2. …",
@@ -59,7 +71,7 @@ Resumen no marca porque hace siempre las mismas preguntas: si marcara, los mismo
 }
 ```
 
-`memorias`, `texto` y `texto_ids` corresponden a la primera consulta. `resultados` lleva un bloque por consulta, en el mismo orden en que llegaron. `mensajes` lleva los mensajes anteriores del chat, uno por línea, y `ventana`, la ventana con el mensaje actual ya añadido, como texto JSON. `total_evaluadas` es el número de recuerdos distintos que se han puntuado.
+`descripcion` y `cache` son los que devuelve Resumen: el texto original del personaje y lo que ha aprendido sobre su interlocutor. `recuerdos` lleva los recuerdos de todas las consultas como texto. `memorias`, `texto` y `texto_ids` corresponden a la primera consulta. `resultados` lleva un bloque por consulta, en el mismo orden en que llegaron. `mensajes` lleva los mensajes anteriores del chat, uno por línea, y `ventana`, la ventana con el mensaje actual ya añadido, como texto JSON. `total_evaluadas` es el número de recuerdos distintos que se han puntuado.
 
 En caso de fallo responde 500 con `{"error": "Recuperar › <paso> (<servicio>)"}`.
 
@@ -73,9 +85,9 @@ En caso de fallo responde 500 con `{"error": "Recuperar › <paso> (<servicio>)"
 917 Supabase: función recuperar
 12 Almacén Caché: ventana del chat
 5 Código: mensajes anteriores y respuesta
-13 Router
-├─ Ruta 1: 14 Almacén Caché: guarda la ventana  [Llamada de conversación (n > 0)]
-└─ Ruta 2: 6 Respuesta 200
+14 Almacén Caché: guarda la ventana
+918 HTTP → Resumen: perfil del agente
+6 Respuesta 200
 ```
 
 ## Módulos
@@ -116,19 +128,33 @@ Lee el registro `ventana|<agente>|<chat>`, cuyo campo `ventana` guarda como text
 
 ### 5. Mensajes anteriores y respuesta (código JavaScript)
 
-Recibe el resultado de la búsqueda, `n`, la ventana y los datos para apuntar el mensaje. Hace dos cosas:
+Recibe el resultado de la búsqueda, `n`, la ventana y los datos para apuntar el mensaje. Hace tres cosas:
 
 - **Prepara la ventana.** Si `n` > 0, saca los `n` últimos mensajes de la ventana, hasta 12, sin el actual. Después prepara la ventana nueva añadiendo al final `<usuario> le dijo a <agente>: «<consulta>»` y conservando los 12 últimos. Lo que dice el agente lo añade después [Enviar](../17-enviar).
-- **Monta la respuesta,** que es el resultado de la búsqueda con esos mensajes en el campo `mensajes`.
+- **Separa lo que necesita Resumen:** los recuerdos de todas las consultas (`recuerdos`) y la conversación con el mensaje actual (`conversacion`), los dos como texto.
+- **Monta la respuesta,** que es el resultado de la búsqueda con los recuerdos en `recuerdos` y los mensajes anteriores en `mensajes`.
 
 Si lo que llega de Supabase no es el resultado de una búsqueda, da error.
 
-### 13. Router
+### 14. Guardado de la ventana (almacén Caché)
 
-| Ruta | Filtro | Qué hace |
-|---|---|---|
-| 1 | Llamada de conversación (n > 0) | 14: guarda la ventana nueva (sobrescribe el registro). |
-| 2 | — | 6: responde. |
+Sobrescribe el registro `ventana|<agente>|<chat>` con la ventana nueva. Si `n` es 0, la ventana nueva es igual que la que había y no cambia nada.
+
+### 918. Perfil del agente (HTTP → Resumen)
+
+| Campo | Contenido |
+|---|---|
+| `agente`, `chat_id` | Los de la llamada. |
+| `modo` | `ON`, siempre. |
+| `recuerdos` | Los recuerdos encontrados y, debajo, la conversación reciente, de lo más antiguo a lo más nuevo. |
+
+La conversación va incluida porque los recuerdos se eligen por el mensaje del usuario y pueden no decir nada de cómo tratarlo. Lo que ha pasado entre los dos se ve mejor en lo que se han dicho.
+
+Casi siempre Resumen devuelve lo que tiene guardado. Solo llama a Gemini, y tarda más, cuando no hay nada aprendido o lleva 7 días o más sin actualizarse. Espera 120 segundos como máximo.
+
+### 6. Respuesta
+
+Añade `agente`, `chat_id`, `descripcion` y `cache` a la respuesta que ha montado el módulo 5.
 
 ## Gestión de errores
 
@@ -139,6 +165,7 @@ Si lo que llega de Supabase no es el resultado de una búsqueda, da error.
 | 12 | 911 → 912 | `Recuperar › lectura de la ventana (almacén Caché)` |
 | 5 | 905 → 906 | `Recuperar › mensajes anteriores y respuesta (código)` |
 | 14 | 913 → 914 | `Recuperar › guardado de la ventana (almacén Caché)` |
+| 918 | 919 → 920 | `Recuperar › consulta del perfil (Resumen)` |
 | 6 | 909 | Solo Commit, porque la que falla es la propia respuesta. |
 
 En todos los casos, el manejador responde 500 con ese cuerpo y hace Commit.
@@ -147,9 +174,10 @@ En todos los casos, el manejador responde 500 con ese cuerpo y hace Commit.
 
 | Marcador | Qué poner |
 |---|---|
-| `__HOOK_RECUPERAR__` | Un webhook nuevo. Su URL es `__WEBHOOK_RECUPERAR__` en el Loop, Resumen y Reflexionar. |
+| `__HOOK_RECUPERAR__` | Un webhook nuevo. Su URL es `__WEBHOOK_RECUPERAR__` en el Loop y Reflexionar. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 2). |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase (módulo 917). La función `recuperar` tiene que estar creada en la base de datos. |
+| `__CONEXION_API_KEY_MAKE__`, `__WEBHOOK_RESUMEN__` | La conexión de API key y la URL de Resumen (módulo 918). |
 | `__ALMACEN_CACHE__` | El almacén Caché, con clave de texto y los campos `agente`, `chat_id` y `ventana` (módulos 12 y 14). |
 
 Después de importar hay que fijar la programación en *Immediately*.

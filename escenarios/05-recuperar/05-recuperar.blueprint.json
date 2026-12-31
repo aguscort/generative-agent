@@ -65,17 +65,6 @@
                 "designer": {
                     "x": 600,
                     "y": 0
-                },
-                "restore": {
-                    "parameters": {
-                        "__IMTCONN__": {
-                            "data": {
-                                "scoped": "true",
-                                "connection": "gemini-ai-q9zyjp"
-                            },
-                            "label": "Gemini AI connection"
-                        }
-                    }
                 }
             },
             "onerror": [
@@ -300,7 +289,7 @@
                 "language": "javascript",
                 "inputFormat": "editor",
                 "dependencies": [],
-                "codeEditorJavascript": "// [Human_proxy] Recuperar · Mensajes anteriores y respuesta\n// La búsqueda de recuerdos (Park et al., 2023, §4.1) la hace la función recuperar de Supabase.\n// Aquí se añaden los mensajes anteriores del chat y se prepara la ventana nueva.\nconst { busqueda, n, ventana, usuario, agente, consulta } = input;\nconst b = typeof busqueda === 'string' ? JSON.parse(busqueda) : busqueda;\nif (!b || !Array.isArray(b.resultados)) throw new Error('La búsqueda no ha devuelto resultados');\nconst nn = parseInt(n, 10); const N = isNaN(nn) ? 0 : Math.max(0, nn);\n\n// Mensajes anteriores: los N últimos de la ventana del chat (caché), del más antiguo al más reciente.\n// La ventana guarda lo que dice el usuario (lo añade este código) y lo que contesta el agente (lo añade el Loop).\nconst VENTANA = 12;\nlet previa = [];\ntry { const v = JSON.parse(String(ventana || '[]')); if (Array.isArray(v)) previa = v.map(String); } catch (e) { /* ventana corrupta: se empieza de cero */ }\nconst mensajes = N ? previa.slice(-Math.min(N, VENTANA)).join('\\n') : '';\n// Solo en la llamada de conversación (n > 0) se añade el mensaje actual a la ventana\nconst entrada = `${usuario || 'Usuario'} le dijo a ${agente || 'el agente'}: «${consulta || ''}»`;\nconst ventana_nueva = JSON.stringify(N ? [...previa, entrada].slice(-VENTANA) : previa.slice(-VENTANA));\n\nreturn {\n  ventana_nueva,\n  respuesta: JSON.stringify({ memorias: b.memorias, texto: b.texto, texto_ids: b.texto_ids, mensajes, ventana: ventana_nueva, total_evaluadas: b.total_evaluadas, resultados: b.resultados }),\n};\n"
+                "codeEditorJavascript": "// [Human_proxy] Recuperar · Mensajes anteriores y respuesta\n// La búsqueda de recuerdos (Park et al., 2023, §4.1) la hace la función recuperar de Supabase.\n// Aquí se añaden los mensajes anteriores del chat y se prepara la ventana nueva.\nconst { busqueda, n, ventana, usuario, agente, consulta } = input;\nconst b = typeof busqueda === 'string' ? JSON.parse(busqueda) : busqueda;\nif (!b || !Array.isArray(b.resultados)) throw new Error('La búsqueda no ha devuelto resultados');\nconst nn = parseInt(n, 10); const N = isNaN(nn) ? 0 : Math.max(0, nn);\n\n// Mensajes anteriores: los N últimos de la ventana del chat (caché), del más antiguo al más reciente.\n// La ventana guarda lo que dice el usuario (lo añade este código) y lo que contesta el agente (lo añade el Loop).\nconst VENTANA = 12;\nlet previa = [];\ntry { const v = JSON.parse(String(ventana || '[]')); if (Array.isArray(v)) previa = v.map(String); } catch (e) { /* ventana corrupta: se empieza de cero */ }\nconst mensajes = N ? previa.slice(-Math.min(N, VENTANA)).join('\\n') : '';\n// Solo en la llamada de conversación (n > 0) se añade el mensaje actual a la ventana\nconst entrada = `${usuario || 'Usuario'} le dijo a ${agente || 'el agente'}: «${consulta || ''}»`;\nconst ventana_nueva = JSON.stringify(N ? [...previa, entrada].slice(-VENTANA) : previa.slice(-VENTANA));\n\n// Lo que se le manda a Resumen: los recuerdos encontrados y la conversación, con el mensaje actual\nconst recuerdos = b.resultados.map(r => r.texto || '').filter(Boolean).join('\\n');\nconst conversacion = JSON.parse(ventana_nueva).join('\\n');\n\nreturn {\n  ventana_nueva,\n  recuerdos,\n  conversacion,\n  respuesta: JSON.stringify({ recuerdos, memorias: b.memorias, texto: b.texto, texto_ids: b.texto_ids, mensajes, ventana: ventana_nueva, total_evaluadas: b.total_evaluadas, resultados: b.resultados }),\n};\n"
             },
             "metadata": {
                 "designer": {
@@ -347,133 +336,209 @@
             ]
         },
         {
-            "id": 13,
-            "module": "builtin:BasicRouter",
+            "id": 14,
+            "module": "datastore:AddRecord",
             "version": 1,
-            "mapper": null,
+            "parameters": {
+                "datastore": "__ALMACEN_CACHE__"
+            },
+            "mapper": {
+                "key": "ventana|{{1.agente}}|{{1.chat_id}}",
+                "data": {
+                    "agente": "{{1.agente}}",
+                    "chat_id": "{{1.chat_id}}",
+                    "ventana": "{{5.result.ventana_nueva}}"
+                },
+                "overwrite": true
+            },
             "metadata": {
                 "designer": {
                     "x": 2100,
                     "y": 0
                 }
             },
-            "routes": [
+            "onerror": [
                 {
-                    "flow": [
-                        {
-                            "id": 14,
-                            "module": "datastore:AddRecord",
-                            "version": 1,
-                            "parameters": {
-                                "datastore": "__ALMACEN_CACHE__"
-                            },
-                            "filter": {
-                                "name": "Llamada de conversación (n > 0)",
-                                "conditions": [
-                                    [
-                                        {
-                                            "a": "{{ifempty(1.n; 0)}}",
-                                            "b": "0",
-                                            "o": "number:greater"
-                                        }
-                                    ]
-                                ]
-                            },
-                            "mapper": {
-                                "key": "ventana|{{1.agente}}|{{1.chat_id}}",
-                                "data": {
-                                    "agente": "{{1.agente}}",
-                                    "chat_id": "{{1.chat_id}}",
-                                    "ventana": "{{5.result.ventana_nueva}}"
-                                },
-                                "overwrite": true
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 2400,
-                                    "y": 0
-                                }
-                            },
-                            "onerror": [
-                                {
-                                    "id": 913,
-                                    "module": "gateway:WebhookRespond",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {
-                                        "body": "{\"error\": \"Recuperar › guardado de la ventana (almacén Caché)\"}",
-                                        "status": "500",
-                                        "headers": [
-                                            {
-                                                "key": "Content-Type",
-                                                "value": "application/json"
-                                            }
-                                        ]
-                                    },
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 2400,
-                                            "y": 300
-                                        }
-                                    }
-                                },
-                                {
-                                    "id": 914,
-                                    "module": "builtin:Commit",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {},
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 2400,
-                                            "y": 600
-                                        }
-                                    }
-                                }
-                            ]
+                    "id": 913,
+                    "module": "gateway:WebhookRespond",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {
+                        "body": "{\"error\": \"Recuperar › guardado de la ventana (almacén Caché)\"}",
+                        "status": "500",
+                        "headers": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ]
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 2100,
+                            "y": 300
                         }
-                    ]
+                    }
                 },
                 {
-                    "flow": [
-                        {
-                            "id": 6,
-                            "module": "gateway:WebhookRespond",
-                            "version": 1,
-                            "parameters": {},
-                            "mapper": {
-                                "body": "{{5.result.respuesta}}",
-                                "status": "200",
-                                "headers": [
-                                    {
-                                        "key": "Content-Type",
-                                        "value": "application/json"
-                                    }
-                                ]
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 2400,
-                                    "y": 900
-                                }
-                            },
-                            "onerror": [
-                                {
-                                    "id": 909,
-                                    "module": "builtin:Commit",
-                                    "version": 1,
-                                    "parameters": {},
-                                    "mapper": {},
-                                    "metadata": {
-                                        "designer": {
-                                            "x": 2400,
-                                            "y": 1200
-                                        }
-                                    }
-                                }
-                            ]
+                    "id": 914,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 2100,
+                            "y": 600
                         }
-                    ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": 918,
+            "module": "http:MakeRequest",
+            "version": 4,
+            "parameters": {
+                "tlsType": "",
+                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
+                "authenticationType": "apiKeyConnection"
+            },
+            "mapper": {
+                "url": "https://hook.eu1.make.com/__WEBHOOK_RESUMEN__",
+                "method": "post",
+                "timeout": "120",
+                "contentType": "json",
+                "inputMethod": "jsonString",
+                "shareCookies": false,
+                "parseResponse": true,
+                "allowRedirects": true,
+                "stopOnHttpError": true,
+                "jsonStringBodyContent": "{\"agente\": \"{{escapeJSON(1.agente)}}\", \"chat_id\": \"{{escapeJSON(1.chat_id)}}\", \"modo\": \"ON\", \"recuerdos\": \"{{escapeJSON(5.result.recuerdos)}}\\n\\nConversación reciente, de lo más antiguo a lo más nuevo:\\n{{escapeJSON(5.result.conversacion)}}\"}",
+                "requestCompressedContent": true
+            },
+            "metadata": {
+                "designer": {
+                    "x": 2400,
+                    "y": 0,
+                    "name": "Llamar a Resumen"
+                },
+                "restore": {
+                    "expect": {
+                        "method": {
+                            "mode": "chose",
+                            "label": "POST"
+                        },
+                        "headers": {
+                            "mode": "chose"
+                        },
+                        "contentType": {
+                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
+                        },
+                        "inputMethod": {
+                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
+                        },
+                        "shareCookies": {
+                            "mode": "chose"
+                        },
+                        "parseResponse": {
+                            "mode": "chose"
+                        },
+                        "allowRedirects": {
+                            "mode": "chose"
+                        },
+                        "paginationType": {
+                            "label": "Empty"
+                        },
+                        "queryParameters": {
+                            "mode": "chose"
+                        },
+                        "stopOnHttpError": {
+                            "mode": "chose"
+                        },
+                        "requestCompressedContent": {
+                            "mode": "chose"
+                        }
+                    },
+                    "parameters": {
+                        "tlsType": {
+                            "label": "Empty"
+                        }
+                    }
+                }
+            },
+            "onerror": [
+                {
+                    "id": 919,
+                    "module": "gateway:WebhookRespond",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {
+                        "body": "{\"error\": \"Recuperar › consulta del perfil (Resumen)\"}",
+                        "status": "500",
+                        "headers": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ]
+                    },
+                    "metadata": {
+                        "designer": {
+                            "x": 2400,
+                            "y": 300
+                        }
+                    }
+                },
+                {
+                    "id": 920,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 2400,
+                            "y": 600
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 6,
+            "module": "gateway:WebhookRespond",
+            "version": 1,
+            "parameters": {},
+            "mapper": {
+                "body": "{\"agente\": \"{{escapeJSON(1.agente)}}\", \"chat_id\": \"{{escapeJSON(1.chat_id)}}\", \"descripcion\": \"{{escapeJSON(918.data.descripcion)}}\", \"cache\": \"{{escapeJSON(918.data.cache)}}\", {{substring(5.result.respuesta; 1; length(5.result.respuesta))}}",
+                "status": "200",
+                "headers": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ]
+            },
+            "metadata": {
+                "designer": {
+                    "x": 2700,
+                    "y": 0
+                }
+            },
+            "onerror": [
+                {
+                    "id": 909,
+                    "module": "builtin:Commit",
+                    "version": 1,
+                    "parameters": {},
+                    "mapper": {},
+                    "metadata": {
+                        "designer": {
+                            "x": 2700,
+                            "y": 300
+                        }
+                    }
                 }
             ]
         }

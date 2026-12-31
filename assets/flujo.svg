@@ -40,8 +40,8 @@
 <text x="138" y="491" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">07 · Memoria</text>
 <circle cx="76" cy="473" r="15" fill="#1B1B1F"/>
 <text x="76" y="479" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">1</text>
-<text x="388" y="469" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Quién es Borja y qué sabe de ti</text>
-<text x="388" y="493" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Sale de la Caché y se rehace cada 7 días</text>
+<text x="388" y="469" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Quién es Borja y cómo tratarte</text>
+<text x="388" y="493" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Lo que tiene guardado en la Caché</text>
 <path d="M237,508 V526" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <rect x="112" y="532" width="250" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M121,532.8 H124 V597.2 H121 A11,11 0 0 1 112.8,586 V544 A11,11 0 0 1 121,532.8 z" fill="#8E4EC6"/>
@@ -50,7 +50,7 @@
 <circle cx="76" cy="565" r="15" fill="#1B1B1F"/>
 <text x="76" y="571" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">2</text>
 <text x="388" y="561" font-size="19" font-weight="500" fill="#1B1B1F" text-anchor="start">Los recuerdos que vienen al caso</text>
-<text x="388" y="585" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Los busca en la memoria, en Supabase</text>
+<text x="388" y="585" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Los busca en Supabase y se los pasa a Resumen</text>
 <path d="M237,600 V618" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
 <rect x="112" y="624" width="250" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M121,624.8 H124 V689.2 H121 A11,11 0 0 1 112.8,678 V636 A11,11 0 0 1 121,624.8 z" fill="#30A46C"/>

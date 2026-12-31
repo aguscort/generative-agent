@@ -10,9 +10,9 @@ Este documento explica cómo encajan los dieciséis escenarios que forman hoy el
 | [02 · Loop principal](../escenarios/02-loop) | Núcleo | Lo llama Telegram | Encadena a los demás y guarda la conversación |
 | [03 · Recordar](../escenarios/03-recordar) | Memoria | Lo llaman otros escenarios | Puntúa, vectoriza y guarda un recuerdo |
 | [04 · Reflexionar](../escenarios/04-reflexionar) | Memoria | Lo llama el Despertador | Saca conclusiones de lo ocurrido |
-| [05 · Recuperar](../escenarios/05-recuperar) | Memoria | Lo llaman otros escenarios | Devuelve los recuerdos que vienen al caso y los últimos mensajes |
+| [05 · Recuperar](../escenarios/05-recuperar) | Memoria | Lo llaman otros escenarios | Devuelve los recuerdos que vienen al caso, los últimos mensajes y el perfil del agente |
 | [06 · Olvidar](../escenarios/06-olvidar) | Memoria | Lo llama el Despertador | Borra lo que ya no aporta nada |
-| [07 · Resumen del agente](../escenarios/07-resumen) | Memoria | Lo llama el Loop | Describe al agente y a su interlocutor, con caché de 7 días |
+| [07 · Resumen del agente](../escenarios/07-resumen) | Memoria | Lo llaman Recuperar y el Loop | Guarda lo que el agente aprende sobre cómo tratar a su interlocutor, junto a su descripción original |
 | [08 · Comprometer](../escenarios/08-comprometer) | Planificación | Lo llaman otros escenarios | Hace el objetivo y el plan; acepta, rechaza o anula compromisos, y lo recuerda |
 | [09 · Clasificar](../escenarios/09-clasificar) | Planificación | Lo llama el Loop | Interpreta el mensaje y convierte la petición en un compromiso |
 | [10 · Cumplir](../escenarios/10-cumplir) | Planificación | Cada 30 minutos, y cuando Comprometer acepta algo para ahora | Pasa a la ejecución los compromisos cuya hora ha llegado y cierra los que han terminado |
@@ -32,8 +32,8 @@ Los modelos son Gemini 3.8 Flash para el lenguaje y Gemini Embedding 2, con 768 
 ## 1. Recorrido de un mensaje
 
 1. **Telegram** recibe el mensaje, comprueba que lo envía el usuario autorizado, desde su chat privado, y que no ha superado el límite de frecuencia, y llama al Loop.
-2. El **Loop** lee el perfil del agente y pide a **Resumen** la descripción de lo que sabe en esa conversación. Resumen la devuelve desde su caché o la rehace.
-3. El Loop pide a **Recuperar** los 5 recuerdos más útiles para ese mensaje y los 12 últimos mensajes de la conversación. Recuperar apunta el mensaje nuevo en la ventana.
+2. El **Loop** lee el perfil del agente y llama a **Resumen**, que desde el 31 de diciembre de 2026 no le devuelve lo que espera (más abajo).
+3. El Loop pide a **Recuperar** los 5 recuerdos más útiles para ese mensaje y los 12 últimos mensajes de la conversación. Recuperar apunta el mensaje nuevo en la ventana, le pasa a **Resumen** lo que ha encontrado y devuelve también la descripción del agente y lo que ha aprendido sobre el usuario.
 4. **Clasificar** decide qué acto de habla es el mensaje, con todo ese contexto, las peticiones anteriores y los compromisos vigentes. A partir de aquí hay tres caminos:
 
 | El mensaje | Quién contesta | Qué se guarda en la memoria |
@@ -47,6 +47,9 @@ Los modelos son Gemini 3.8 Flash para el lenguaje y Gemini Embedding 2, con 768 
 7. Con el usuario ya contestado, se guarda en la memoria a través de **Recordar**.
 
 Se guarda después de responder para no hacer esperar al usuario. Si falla el guardado de una conversación, Borja pregunta en otro mensaje qué le ha dicho, para que se lo repita. En las pruebas del 31 de diciembre de 2026, una petición tardaba entre 18 y 20 segundos en tener respuesta, y 36 cuando había que rehacer el resumen.
+
+> [!NOTE]
+> **El Loop está pendiente de adaptar a Recuperar y Resumen.** Todavía llama a Resumen por su cuenta y usa un campo, `resumen`, que ya no existe, y no usa el perfil que le devuelve Recuperar. Mientras tanto, Clasificar trabaja sin lo que el agente sabe del usuario. Los tiempos del párrafo anterior son de antes de este cambio.
 
 Los demás escenarios trabajan aparte. **Cumplir** es el segundo bucle: cada 30 minutos lleva los compromisos cuya hora ha llegado de la planificación a la ejecución, y cierra los que han terminado. El **Despertador** lanza cada día a las 5:00, por este orden, Noticias (los laborables), Reflexionar y Olvidar. El recorrido de un compromiso tiene [su propio documento](ciclo-de-vida-del-compromiso.md).
 
@@ -65,10 +68,10 @@ Almacén de datos de Make con tres clases de registros, distinguidos por la clav
 | Clave | Contenido | Quién lo escribe | Quién lo lee |
 | --- | --- | --- | --- |
 | `perfil\|<agente>` | Descripción del personaje, en el campo `resumen` | Se crea a mano | Loop, Enviar |
-| `<agente>\|<chat>` | Resumen del agente en esa conversación (`resumen`) y su fecha (`actualizado`) | Resumen | Resumen, Despertador, Noticias |
+| `<agente>\|<chat>` | Descripción original del personaje (`descripcion`), lo aprendido sobre el interlocutor (`cache`), su fecha (`actualizado`) y el resumen anterior (`resumen`) | Resumen. `descripcion` se pone a mano | Resumen. El campo `resumen`, también Despertador, Noticias y Actuar |
 | `ventana\|<agente>\|<chat>` | Los 12 últimos mensajes de la conversación, del usuario y del agente, como texto JSON (`ventana`) | Recuperar añade el mensaje del usuario; Enviar, todo lo que dice el agente | Recuperar, Enviar |
 
-Despertador y Noticias usan los resúmenes para saber qué agentes y qué chats hay. Un chat aparece ahí en cuanto se ha hecho su primer resumen.
+Despertador y Noticias usan el campo `resumen` para saber qué agentes y qué chats hay. Resumen ya no lo escribe, solo lo conserva, así que un chat nuevo no les aparecería hasta que se adapten.
 
 ### 2.3. El almacén Compromisos
 
@@ -93,8 +96,8 @@ Un webhook solo devuelve la respuesta del escenario si este está activo y proce
 | Escenario | Recibe | Devuelve |
 | --- | --- | --- |
 | Loop | `agente`, `chat_id`, `usuario`, `mensaje` | 200 `{"respuesta": "…", "acto": "…"}`, con `"acto": "NINGUNO"` si no queda nada que enviar, o 500 `{"respuesta": "<aviso>"}` |
-| Resumen | `agente`, `chat_id`, `modo` | 200 `{"resumen": "…", "estado": "cache"}` (o `regenerado`, u `OFF`) |
-| Recuperar | `agente`, `chat_id`, `consulta` o `consultas`, `k`, `n`, `usuario`, `marcar` | 200 con `memorias`, `texto`, `texto_ids`, `mensajes`, `ventana`, `total_evaluadas` y `resultados` |
+| Resumen | `agente`, `chat_id`, `modo`, `recuerdos` | 200 con `agente`, `chat_id`, `descripcion` y `cache` |
+| Recuperar | `agente`, `chat_id`, `consulta` o `consultas`, `k`, `n`, `usuario`, `marcar` | 200 con `agente`, `chat_id`, `descripcion`, `cache`, `recuerdos`, `memorias`, `texto`, `texto_ids`, `mensajes`, `ventana`, `total_evaluadas` y `resultados` |
 | Clasificar | `agente`, `chat_id`, `usuario`, `mensaje`, `descripcion`, `resumen`, `recuerdos`, `mensajes` | 200 con `acto` y, según el caso, `respuesta` o los datos del posible compromiso |
 | Comprometer | `agente`, `chat_id`, `usuario`, `acto`, `accion`, `dia`, `hora`, `fin`, `cada`, `condicion`, `simbolos`, `contenido`, `peticion`, `origen`, `nivel` | 200 con `decision`, `enviada` y `respuesta` |
 | Enviar | `agente`, `chat_id`, `usuario`, `texto` | 200 con el formato común de las skills: `estado`, `datos`, `prueba`, `motivo` y `pasajero` |
@@ -112,7 +115,7 @@ Si fallan, todos menos el Loop y Enviar responden 500 con `{"error": "<Escenario
 | Loop → Resumen | 180 s |
 | Loop → Recuperar, Clasificar, Comprometer o Enviar | 60 s |
 | Loop → Recordar (cada una) | 120 s |
-| Resumen → Recuperar | 120 s |
+| Recuperar → Resumen | 120 s |
 | Reflexionar → Recuperar | 60 s |
 | Reflexionar → Recordar o Comprometer | 120 s |
 | Comprometer → Enviar | 60 s |
@@ -121,6 +124,8 @@ Si fallan, todos menos el Loop y Enviar responden 500 con `{"error": "<Escenario
 | Cumplir → Recordar o Actuar | 120 s |
 | Noticias → Comprometer | 120 s |
 | Despertador → Reflexionar u Olvidar | 300 s |
+
+Recuperar puede esperar a Resumen más de lo que el Loop y Reflexionar esperan a Recuperar. Solo se notaría si Gemini tardase cerca de un minuto en actualizar lo aprendido.
 
 ---
 
@@ -149,7 +154,7 @@ Un escenario con disparador instantáneo se desactiva en cuanto tiene un error n
 - **Un solo usuario.** Telegram deja pasar solo al usuario autorizado y solo desde su chat privado con el bot, aunque los demás escenarios ya separan los datos por chat.
 - **Cotizaciones.** Al conversar, Borja no consulta precios. Solo puede decir los que ya están en su memoria.
 - **Compromisos y memoria** tienen sus propios límites, descritos en [ciclo-de-vida-del-compromiso.md](ciclo-de-vida-del-compromiso.md#6-límites-conocidos) y en [base-de-datos.md](base-de-datos.md#10-límites-conocidos).
-- **Pruebas.** Los escenarios se probaron el 30 y el 31 de diciembre de 2026 con un chat de prueba. Qué se ha comprobado de los más recientes está en las fichas de Clasificar, Comprometer, Cumplir y Enviar. El Despertador hizo su primera ejecución completa con esta versión el 31 de diciembre a las 5:00. En Telegram falta comprobar con un mensaje real que no se conteste a lo que no lo pide. Falta también ver un compromiso que recorra todo el camino, desde la petición hasta el cierre, y uno que se repita. La importación de los blueprints en una cuenta nueva tampoco se ha probado.
+- **Pruebas.** Los escenarios se probaron el 30 y el 31 de diciembre de 2026 con un chat de prueba. Qué se ha comprobado de los más recientes está en las fichas de Clasificar, Comprometer, Cumplir y Enviar. Recuperar y Resumen cambiaron después de esas pruebas y no se han vuelto a ejecutar. El Despertador hizo su primera ejecución completa con esta versión el 31 de diciembre a las 5:00. En Telegram falta comprobar con un mensaje real que no se conteste a lo que no lo pide. Falta también ver un compromiso que recorra todo el camino, desde la petición hasta el cierre, y uno que se repita. La importación de los blueprints en una cuenta nueva tampoco se ha probado.
 
 ---
 

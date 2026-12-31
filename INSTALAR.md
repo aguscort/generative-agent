@@ -1,7 +1,7 @@
 # Instrucciones de despliegue (para Claude)
 
 > [!WARNING]
-> **Los blueprints publicados todavía no encajan entre sí.** Clasificar y Comprometer son los del 31 de diciembre de 2026; Loop, Cumplir y Observar son anteriores y no los entienden, y el de Enviar no está publicado. Si se importan así, el agente no funciona. Estas instrucciones valen para cuando estén todos.
+> **Los blueprints publicados todavía no encajan entre sí.** Clasificar, Comprometer, Recuperar y Resumen son los del 31 de diciembre de 2026; Loop, Cumplir y Observar son anteriores y no los entienden, y el de Enviar no está publicado. Si se importan así, el agente no funciona. Estas instrucciones valen para cuando estén todos.
 >
 > Díselo al usuario antes de empezar. Si quiere desplegar ya, la versión anterior está completa en el commit `d7d2100`, con sus propias instrucciones: `git checkout d7d2100` después de clonar.
 
@@ -20,13 +20,15 @@ Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en 
    - Que localice, en **Project Settings**, los dos datos que le pedirá Make: el **Project ID** y una clave de **API Keys › Secret keys**. La clave publicable no sirve. La secreta da acceso completo a la base de datos: que la pegue solo en Make, no en el chat.
 4. Que prepare en Make:
    - Las conexiones con Supabase (Project ID y clave secreta), con Gemini (clave de la API de Google AI Studio) y con Telegram (token de `@BotFather`).
-   - Un almacén de datos **Caché** con los campos `agente`, `chat_id`, `resumen` y `ventana` (texto) y `actualizado` (fecha). Dentro, a mano, un registro con clave `perfil|Borja`, `agente` = `Borja` y en `resumen` la descripción del personaje. Si no la tiene, propónsela tú y que la apruebe.
+   - Un almacén de datos **Caché** con los campos `agente`, `chat_id`, `resumen`, `descripcion`, `cache` y `ventana` (texto) y `actualizado` (fecha). Dentro, a mano, dos registros con la descripción del personaje. Si no la tiene, propónsela tú y que la apruebe:
+     - Clave `perfil|Borja`, `agente` = `Borja` y la descripción en `resumen`. Lo leen el Loop y Enviar.
+     - Clave `Borja|<chat>`, con el ID numérico de Telegram del paso 5 como `<chat>`, `agente` = `Borja`, `chat_id` = ese mismo ID y la descripción en `descripcion`, que es la que lee Resumen, y también en `resumen`, porque Despertador y Noticias solo encuentran los chats que tienen ese campo.
    - Un almacén **Compromisos** con los campos de la sección *El almacén Compromisos* de `escenarios/08-comprometer/README.md`: `momento`, `fin` y `creado` son fechas; `nivel`, `intentos` y `gastadas`, números; el resto, texto. Que no active ninguna validación estricta: Comprometer guarda las fechas como texto en ISO 8601 y así tiene que admitirlas.
    - Una conexión con el propio Make (**Make › My Make (OAuth2)**), con la que el Despertador lanza Noticias, y Comprometer, Cumplir.
    - Un almacén **Cartera** con los campos de texto `agente`, `chat_id` y `cartera`. Lo lee Noticias y puede quedarse vacío: ningún escenario publicado lo rellena todavía.
    - Una clave secreta para que los escenarios se llamen entre sí. Va en dos sitios: en la *API Key authentication* de cada webhook que cree y en una credencial de tipo API key para los módulos HTTP, que la envía en la cabecera `x-make-apikey`.
 5. Pídele su ID numérico de Telegram: se lo da `@userinfobot`.
-6. Importad los escenarios en este orden, para que cuando llegue cada uno ya existan los webhooks a los que llama: `03-recordar`, `05-recuperar`, `06-olvidar`, `17-enviar`, `13-actuar`, `14-observar`, `15-refinar`, `10-cumplir`, `08-comprometer`, `09-clasificar`, `07-resumen`, `04-reflexionar`, `02-loop`, `12-noticias`, `11-despertador` y `01-telegram`. Actuar, Observar y Refinar se llaman entre sí: crea primero los webhooks de los tres y rellena después sus URL. Con cada uno:
+6. Importad los escenarios en este orden, para que cuando llegue cada uno ya existan los webhooks a los que llama: `03-recordar`, `07-resumen`, `05-recuperar`, `06-olvidar`, `17-enviar`, `13-actuar`, `14-observar`, `15-refinar`, `10-cumplir`, `08-comprometer`, `09-clasificar`, `04-reflexionar`, `02-loop`, `12-noticias`, `11-despertador` y `01-telegram`. Actuar, Observar y Refinar se llaman entre sí: crea primero los webhooks de los tres y rellena después sus URL. Con cada uno:
    1. Sustituye en su copia los marcadores que ya conozcas (tabla de abajo). Comprueba que sigue siendo JSON válido y lista los marcadores que quedan (`__` seguido de mayúsculas): solo deben quedar los que se resuelven en Make.
    2. El usuario crea un escenario nuevo en Make y lo importa (**⋯ › Import blueprint**, o arrastrando el archivo al editor).
    3. En cada módulo elige las conexiones y los almacenes, que llegan vacíos. Si en un módulo *Create a Row* de Supabase la tabla aparece vacía, que elija `memory_stream`.
@@ -52,6 +54,6 @@ Tú preparas los blueprints con los datos del usuario; lo demás lo hace él en 
 7. Prueba el despliegue con dos mensajes, desde la cuenta del usuario y en el chat privado con el bot. Con «hola», Borja debe contestar, y en la tabla `memory_stream` de Supabase (**Table Editor**) deben aparecer dos observaciones nuevas, su mensaje y la respuesta, con importancia y embedding. Con «recuérdame ahora que beba agua», en horario de trabajo de Borja, debe decir que acepta el encargo, y en la tabla debe aparecer un recuerdo de tipo `compromiso`. Si no contesta, revisad el historial de Telegram y del Loop en Make: el aviso de error dice qué paso ha fallado.
 8. Dile al usuario qué ha quedado desplegado, dónde están sus blueprints preparados y que Borja solo tiene una skill, la de escribirle: acepta recordatorios y preguntas, y rechaza lo demás. Dale un par de ejemplos de qué puede decirle a Borja (están en el README).
 
-El nombre del agente, Borja, solo está escrito en un escenario: Telegram (módulos 981 y 70). Los demás lo reciben en cada llamada. Si el usuario quiere otro nombre, cámbialo en esa copia y en el registro del perfil, `perfil|<nombre>`.
+El nombre del agente, Borja, solo está escrito en un escenario: Telegram (módulos 981 y 70). Los demás lo reciben en cada llamada. Si el usuario quiere otro nombre, cámbialo en esa copia y en los dos registros del almacén Caché.
 
 Si el usuario usa Claude en la app o en la web y no Claude Code, trabaja con el zip del repositorio que te adjunte: prepara igual las copias y entrégale cada blueprint como archivo cuando le toque importarlo.
