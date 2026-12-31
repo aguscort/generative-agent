@@ -15,7 +15,7 @@ Implementa la recuperación de memoria de Park et al. (2023, §4.1). Dada una o 
 | Componente | Cálculo |
 |---|---|
 | Recencia | 0,995 elevado a las horas que han pasado desde su último acceso. Un recuerdo recién creado cuenta desde su creación. |
-| Importancia | La nota de 1 a 10 que puso Recordar. |
+| Importancia | La nota de 1 a 10 que puso Memorizar. |
 | Relevancia | La similitud del coseno entre el vector del recuerdo y el de la consulta. |
 
 Los tres pesan lo mismo, así que la puntuación va de 0 a 3. Los recuerdos devueltos se marcan con la hora actual como último acceso, como en Park: recuperar un recuerdo lo refresca. Quien llama puede pedir que no se marquen.
@@ -98,7 +98,7 @@ Recibe la consulta.
 
 ### 9 → 2 → 10. Vectores de las consultas
 
-El iterador 9 entrega cada consulta (`consultas`, o una lista con `consulta`). El módulo 2 calcula su vector con Gemini Embedding 2, de 768 dimensiones, el mismo modelo que usa Recordar. El agregador 10 junta los vectores en el orden de las consultas, separados por comas:
+El iterador 9 entrega cada consulta (`consultas`, o una lista con `consulta`). El módulo 2 calcula su vector con Gemini Embedding 2, de 768 dimensiones, el mismo modelo que usa Memorizar. El agregador 10 junta los vectores en el orden de las consultas, separados por comas:
 
 ```
 [{{join(2.embedding.values; ",")}}]

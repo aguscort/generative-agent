@@ -69,7 +69,7 @@ def webhook_de(m):
 
 
 def llamadas(flujo):
-    """A qué escenarios llama este, sin contar los avisos de error que los manejadores guardan con Recordar."""
+    """A qué escenarios llama este, sin contar los avisos de error que los manejadores guardan con Memorizar."""
     destinos = set()
     for m in flujo:
         destinos |= set(re.findall(r"__(?:WEBHOOK|ID_ESCENARIO)_([A-Z0-9_]+)__", json.dumps(m.get("mapper") or {}, ensure_ascii=False)))
@@ -338,7 +338,7 @@ def svg_mapa(escenarios):
            f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>',
            f'<rect x="{M}" y="{M}" width="{W - 2 * M}" height="{H - 2 * M}" fill="none" stroke="{TINTA}" stroke-width="1.4"/>',
            f'<text x="{M + 34}" y="{M + 58}" font-size="30" font-weight="700" fill="{TINTA}">Quién llama a quién</text>',
-           f'<text x="{M + 34}" y="{M + 86}" font-size="15" fill="{GRIS}">Cada flecha es una llamada de un escenario a otro, sacada de los blueprints. No se dibujan las que solo apuntan un error con Recordar.</text>',
+           f'<text x="{M + 34}" y="{M + 86}" font-size="15" fill="{GRIS}">Cada flecha es una llamada de un escenario a otro, sacada de los blueprints. No se dibujan las que solo apuntan un error con Memorizar.</text>',
            nota,
            '<defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
            f'<path d="M0,0 L10,5 L0,10 z" fill="{TINTA}"/></marker></defs>']

@@ -167,7 +167,7 @@
                         "authenticationType": "apiKeyConnection"
                     },
                     "mapper": {
-                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                         "method": "post",
                         "timeout": "120",
                         "contentType": "json",
@@ -176,7 +176,7 @@
                         "parseResponse": true,
                         "allowRedirects": true,
                         "stopOnHttpError": true,
-                        "jsonStringBodyContent": "{\"memoria\": \"Error en Noticias › lectura de la cartera del chat (almacén de carteras).\", \"tipo\": \"observacion\", \"agente\": \"{{12.data.agente}}\", \"chat_id\": \"{{12.data.chat_id}}\", \"autor\": \"sistema\"}",
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Noticias › lectura de la cartera del chat (almacén de carteras).\", \"tipo\": \"error\", \"agente\": \"{{12.data.agente}}\", \"chat_id\": \"{{12.data.chat_id}}\", \"autor\": \"sistema\"}",
                         "requestCompressedContent": true
                     },
                     "metadata": {
@@ -320,7 +320,7 @@
                         "authenticationType": "apiKeyConnection"
                     },
                     "mapper": {
-                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                         "method": "post",
                         "timeout": "120",
                         "contentType": "json",
@@ -329,7 +329,7 @@
                         "parseResponse": true,
                         "allowRedirects": true,
                         "stopOnHttpError": true,
-                        "jsonStringBodyContent": "{\"memoria\": \"Error en Noticias › elección de los compromisos (Gemini).\", \"tipo\": \"observacion\", \"agente\": \"{{12.data.agente}}\", \"chat_id\": \"{{12.data.chat_id}}\", \"autor\": \"sistema\"}",
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Noticias › elección de los compromisos (Gemini).\", \"tipo\": \"error\", \"agente\": \"{{12.data.agente}}\", \"chat_id\": \"{{12.data.chat_id}}\", \"autor\": \"sistema\"}",
                         "requestCompressedContent": true
                     },
                     "metadata": {
@@ -449,7 +449,7 @@
                         "authenticationType": "apiKeyConnection"
                     },
                     "mapper": {
-                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                         "method": "post",
                         "timeout": "120",
                         "contentType": "json",
@@ -458,7 +458,7 @@
                         "parseResponse": true,
                         "allowRedirects": true,
                         "stopOnHttpError": true,
-                        "jsonStringBodyContent": "{\"memoria\": \"Error en Noticias › lectura de los compromisos elegidos (JSON).\", \"tipo\": \"observacion\", \"agente\": \"{{12.data.agente}}\", \"chat_id\": \"{{12.data.chat_id}}\", \"autor\": \"sistema\"}",
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Noticias › lectura de los compromisos elegidos (JSON).\", \"tipo\": \"error\", \"agente\": \"{{12.data.agente}}\", \"chat_id\": \"{{12.data.chat_id}}\", \"autor\": \"sistema\"}",
                         "requestCompressedContent": true
                     },
                     "metadata": {

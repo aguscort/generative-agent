@@ -80,7 +80,7 @@ Si algún paso ha averiguado algo, se añade «Lo que averiguó: …», con su f
 
 ## Gestión de errores
 
-Es un escenario de ejecución: no tiene a quién responder. Cuando falla un paso, el manejador lo deja escrito en la memoria y termina con Commit, sin marcar la ejecución como fallida:
+Es un escenario de ejecución: no tiene a quién responder. Cuando falla un paso, el manejador lo apunta y termina con Commit, sin marcar la ejecución como fallida:
 
 > `Error en Observar › <paso> (<servicio>) con el compromiso «<línea>».`
 
@@ -104,7 +104,7 @@ El compromiso no se pierde: sigue reservado, y Cumplir lo vuelve a enviar a la m
 
 Hay un caso aparte. Si falla la marca (1057), el plan ya está cerrado pero el compromiso sigue `en_curso` y vuelve a salir: Actuar no repite nada, y Cumplir acaba cerrándolo como fallido aunque se haya cumplido.
 
-El 1017 escribe directamente en Supabase, porque aún no se sabe de qué agente es el compromiso. Los demás usan Recordar.
+El 1017 escribe directamente en Supabase, porque aún no se sabe de qué agente es el compromiso. Ese entra todavía en `memory_stream`. Los demás usan Memorizar, con tipo `error`, que los guarda en la tabla `errores`.
 
 ## Configuración al importar
 
@@ -115,4 +115,4 @@ El 1017 escribe directamente en Supabase, porque aún no se sabe de qué agente 
 | `__CONEXION_SUPABASE__` | La conexión con Supabase. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 1020). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_OBSERVAR__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_REFINAR__`, `__WEBHOOK_RECORDAR__` | Las URL de esos escenarios. La primera es la de este mismo: se conoce al crear su webhook. |
+| `__WEBHOOK_OBSERVAR__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_REFINAR__`, `__WEBHOOK_MEMORIZAR__` | Las URL de esos escenarios. La primera es la de este mismo: se conoce al crear su webhook. |

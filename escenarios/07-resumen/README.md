@@ -3,7 +3,7 @@
 **Escenario:** `[Human_proxy]:[02-Memoria] (07/20) | Resumen del agente`
 **Blueprint:** [`07-resumen.blueprint.json`](07-resumen.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_RESUMEN__`).
-**Lo llaman:** Recuperar (módulo 918), que le manda recuerdos, y el Loop (módulo 61), que no.
+**Lo llama:** Recuperar (módulo 918), que le manda recuerdos.
 
 > [!NOTE]
 > Esta versión es del 31 de diciembre de 2026 y todavía no se ha ejecutado. Quedan por adaptar los escenarios que usaban la anterior; están en [Pendiente](#pendiente).
@@ -130,7 +130,6 @@ En todos los casos con cuerpo, el manejador responde 500 y hace Commit, que term
 
 ## Pendiente
 
-- **Loop.** El módulo 61 llama a Resumen sin recuerdos y usa el campo `resumen` de la respuesta, que ya no existe. Hasta que se cambie, Clasificar trabaja sin esa información.
 - **Despertador, Noticias y Actuar.** Leen el campo `resumen` del registro del chat. El campo se conserva con su último contenido, pero ya no se actualiza. En un chat nuevo no existe, y Despertador y Noticias no lo encontrarían.
 - **Chats nuevos.** Nadie copia todavía `descripcion` en el registro de un chat que empieza. Hay que ponerla a mano.
 
@@ -138,7 +137,7 @@ En todos los casos con cuerpo, el manejador responde 500 y hace Commit, que term
 
 | Marcador | Qué poner |
 |---|---|
-| `__HOOK_RESUMEN__` | Un webhook nuevo. Su URL es `__WEBHOOK_RESUMEN__` en Recuperar y en el Loop. |
+| `__HOOK_RESUMEN__` | Un webhook nuevo. Su URL es `__WEBHOOK_RESUMEN__` en Recuperar. |
 | `__ALMACEN_CACHE__` | El almacén Caché (módulos 4 y 18), con los campos de la tabla de abajo. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 11). |
 
@@ -150,7 +149,7 @@ Este almacén lo comparten varios escenarios. Cada uno usa su propio prefijo de 
 
 | Clave | Contenido | Escribe | Lee |
 |---|---|---|---|
-| `perfil\|<agente>` | Texto original del personaje (`resumen`) | — (se crea a mano) | Loop, Enviar |
+| `perfil\|<agente>` | Texto original del personaje (`resumen`) | — (se crea a mano) | Enviar |
 | `<agente>\|<chat_id>` | El texto original (`descripcion`), lo aprendido (`cache`), su fecha (`actualizado`) y el resumen anterior (`resumen`) | Resumen. `descripcion` se pone a mano | Resumen. El campo `resumen`, también Despertador, Noticias y Actuar |
 | `ventana\|<agente>\|<chat_id>` | Los 12 últimos mensajes del chat, del usuario y del agente (`ventana`) | Recuperar, Enviar | Recuperar, Enviar |
 

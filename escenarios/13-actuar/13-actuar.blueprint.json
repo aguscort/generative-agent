@@ -133,7 +133,7 @@
                         "authenticationType": "apiKeyConnection"
                     },
                     "mapper": {
-                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                         "method": "post",
                         "timeout": "120",
                         "contentType": "json",
@@ -142,7 +142,7 @@
                         "parseResponse": true,
                         "allowRedirects": true,
                         "stopOnHttpError": true,
-                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › lectura del resumen del chat (almacén Caché) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › lectura del resumen del chat (almacén Caché) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                         "requestCompressedContent": true
                     },
                     "metadata": {
@@ -257,7 +257,7 @@
                         "authenticationType": "apiKeyConnection"
                     },
                     "mapper": {
-                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                         "method": "post",
                         "timeout": "120",
                         "contentType": "json",
@@ -266,7 +266,7 @@
                         "parseResponse": true,
                         "allowRedirects": true,
                         "stopOnHttpError": true,
-                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › lectura del plan y del catálogo (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › lectura del plan y del catálogo (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                         "requestCompressedContent": true
                     },
                     "metadata": {
@@ -374,7 +374,7 @@
                         "authenticationType": "apiKeyConnection"
                     },
                     "mapper": {
-                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                         "method": "post",
                         "timeout": "120",
                         "contentType": "json",
@@ -383,7 +383,7 @@
                         "parseResponse": true,
                         "allowRedirects": true,
                         "stopOnHttpError": true,
-                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › decisión de lo que toca (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › decisión de lo que toca (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                         "requestCompressedContent": true
                     },
                     "metadata": {
@@ -486,7 +486,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -495,7 +495,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › plan (Gemini) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › plan (Gemini) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -591,7 +591,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -600,7 +600,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › comprobación del plan (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › comprobación del plan (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -662,7 +662,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -671,7 +671,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › guardado del plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › guardado del plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -730,7 +730,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -739,7 +739,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › guardado de los criterios (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › guardado de los criterios (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -804,7 +804,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -813,7 +813,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › llamada para seguir con el plan (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › llamada para seguir con el plan (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -891,7 +891,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -900,7 +900,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › marca del paso en marcha (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › marca del paso en marcha (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1025,7 +1025,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1034,7 +1034,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › lectura del resultado (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › lectura del resultado (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1096,7 +1096,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1105,7 +1105,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › guardado del resultado (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › guardado del resultado (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1163,7 +1163,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1172,7 +1172,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › cuenta de las acciones (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › cuenta de las acciones (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1237,7 +1237,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1246,7 +1246,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › llamada a Observar (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › llamada a Observar (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1379,7 +1379,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1388,7 +1388,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › comparación de la condición (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › comparación de la condición (código) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1449,7 +1449,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1458,7 +1458,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › guardado de la condición (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › guardado de la condición (almacén Compromisos) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1535,7 +1535,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1544,7 +1544,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › llamada para seguir tras la condición (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › llamada para seguir tras la condición (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1622,7 +1622,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1631,7 +1631,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › anotación en el plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › anotación en el plan (Supabase) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -1696,7 +1696,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -1705,7 +1705,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › llamada a Observar tras la anotación (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"observacion\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Actuar › llamada a Observar tras la anotación (webhook) con el compromiso «{{escapeJSON(2.linea)}}».\", \"tipo\": \"error\", \"agente\": \"{{2.agente}}\", \"chat_id\": \"{{ifempty(2.chat; ifempty(2.destinatario; \"GLOBAL\"))}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {

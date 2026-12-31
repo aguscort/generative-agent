@@ -5,18 +5,13 @@
 **Disparador:** instantáneo, por webhook (`__HOOK_LOOP__`).
 **Lo llama:** [01 · Telegram](../01-telegram/), módulo 70.
 
-> [!WARNING]
-> El blueprint publicado es anterior a esta ficha, que describe el escenario como está hoy en Make. El anterior espera un texto de Comprometer y no llama a Enviar, así que no funciona con el Comprometer publicado.
-
 ## Función
 
-Es el núcleo de la conversación. Por cada mensaje del usuario, el Loop hace cinco cosas:
+Es el núcleo de la conversación. Por cada mensaje del usuario, el Loop hace tres cosas:
 
-1. Lee el perfil del agente.
-2. Pide el resumen de la relación con el usuario.
-3. Recupera los recuerdos relevantes y los mensajes anteriores.
-4. Pide a Clasificar que interprete el mensaje y diga qué hay que hacer.
-5. Según lo que sea, actúa:
+1. Pide a Recuperar todo lo que hace falta para entenderlo: quién es el agente, lo que ha aprendido sobre su interlocutor, los recuerdos que vienen al caso y los mensajes anteriores.
+2. Pide a Clasificar que interprete el mensaje y diga qué hay que hacer.
+3. Según lo que sea, actúa:
    - si el mensaje pide o anula algo, se lo pasa a Comprometer, que decide, contesta al usuario y lo guarda en la memoria;
    - si basta con contestar, manda la respuesta por medio de Enviar y guarda la conversación en la memoria;
    - si no pide nada, solo lo guarda.
@@ -52,19 +47,16 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 
 | Módulo | Destino | Cuerpo | Espera |
 |---|---|---|---|
-| 61 | Resumen (`__WEBHOOK_RESUMEN__`) | `agente`, `chat_id`, `modo: "ON"` | 180 s |
 | 2 | Recuperar (`__WEBHOOK_RECUPERAR__`) | `agente`, `chat_id`, `usuario`, `consulta` (el mensaje), `k: 5`, `n: 12` | 60 s |
 | 80 | Clasificar (`__WEBHOOK_CLASIFICAR__`) | `agente`, `chat_id`, `usuario`, `mensaje`, `descripcion`, `resumen`, `recuerdos`, `mensajes` | 60 s |
 | 96 | Comprometer (`__WEBHOOK_COMPROMETER__`) | `agente`, `chat_id`, `usuario`, `acto`, `accion`, `dia`, `hora`, `fin`, `cada`, `condicion`, `simbolos`, `contenido`, `peticion` (el mensaje literal) | 60 s |
 | 985 | Enviar (`__WEBHOOK_ENVIAR__`) | `agente`, `chat_id`, `usuario`, `texto` | 60 s |
-| 93, 94, 980 | Recordar (`__WEBHOOK_RECORDAR__`) | `memoria`, `tipo`, `agente`, `chat_id`, `autor` | 120 s |
+| 93, 94, 980 | Memorizar (`__WEBHOOK_MEMORIZAR__`) | `memoria`, `tipo`, `agente`, `chat_id`, `autor` | 120 s |
 
 ## Flujo
 
 ```
 1 Webhook
-960 Almacén Caché: perfil del agente
-61 HTTP → Resumen
 2 HTTP → Recuperar
 80 HTTP → Clasificar
 90 Router
@@ -75,11 +67,11 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 ├─ Ruta 2  [INFORM]
 │  985 HTTP → Enviar: contesta al usuario
 │  95 Respuesta 200
-│  93 HTTP → Recordar: mensaje del usuario
-│  94 HTTP → Recordar: respuesta de Borja
+│  93 HTTP → Memorizar: mensaje del usuario
+│  94 HTTP → Memorizar: respuesta de Borja
 └─ Ruta 3  [NINGUNO]
    976 Respuesta 200, vacía
-   980 HTTP → Recordar: mensaje del usuario
+   980 HTTP → Memorizar: mensaje del usuario
 ```
 
 ## Módulos
@@ -88,17 +80,20 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 
 Recibe el mensaje desde Telegram.
 
-### 960. Perfil del agente (almacén Caché, *Get a record*)
+### 2. Contexto del mensaje (HTTP → Recuperar)
 
-Lee el registro con clave `perfil|<agente>`. De él se usa el campo `resumen`, que es la descripción del agente. Si el registro no existe o no tiene resumen, en su lugar se envía a Clasificar el nombre del agente.
+Envía el mensaje como consulta. Pide los 5 recuerdos más útiles (`k: 5`) y los 12 últimos mensajes de la conversación (`n: 12`), que son los del usuario y los de Borja. Como `n` es mayor que 0, Recuperar apunta además este mensaje en la ventana de la conversación.
 
-### 61. Resumen de la relación (HTTP → Resumen)
+De la respuesta se usan cuatro datos:
 
-Pide al escenario Resumen el resumen de lo que el agente sabe de sí mismo, de su trabajo y de su interlocutor en este chat. Se usa el campo `resumen` de la respuesta. Es la llamada que más puede tardar, porque puede tener que regenerar el resumen; por eso su espera máxima es de 180 segundos.
+| Dato | Contenido |
+|---|---|
+| `descripcion` | Quién es el agente. No cambia. |
+| `cache` | Lo que el agente ha aprendido sobre cómo tratar a su interlocutor. |
+| `texto` | Los recuerdos, numerados. |
+| `mensajes` | Los mensajes anteriores. |
 
-### 2. Recuerdos y mensajes anteriores (HTTP → Recuperar)
-
-Envía el mensaje como consulta. Pide los 5 recuerdos más útiles (`k: 5`) y los 12 últimos mensajes de la conversación (`n: 12`), que son los del usuario y los de Borja. Como `n` es mayor que 0, Recuperar apunta además este mensaje en la ventana de la conversación. De la respuesta se usan `texto`, los recuerdos numerados, y `mensajes`.
+Los dos primeros los pone Resumen, al que llama Recuperar. El Loop no lee ningún almacén ni llama a Resumen.
 
 ### 80. Clasificación (HTTP → Clasificar)
 
@@ -106,10 +101,10 @@ Envía a Clasificar el mensaje con todo el contexto reunido:
 
 | Campo | Origen |
 |---|---|
-| `descripcion` | Perfil del agente (960) o, si falta, su nombre. |
-| `resumen` | Resumen de la relación (61). |
-| `recuerdos` | Recuerdos recuperados (2). |
-| `mensajes` | Mensajes anteriores (2). |
+| `descripcion` | `descripcion` del módulo 2 o, si falta, el nombre del agente. |
+| `resumen` | `cache` del módulo 2. |
+| `recuerdos` | `texto` del módulo 2. |
+| `mensajes` | `mensajes` del módulo 2. |
 
 Clasificar devuelve el acto comunicativo (`acto`) y, según el caso, la respuesta en neutro (`respuesta`) o los datos del posible compromiso: `accion`, `dia`, `hora`, `fin`, `cada`, `condicion`, `simbolos` y `contenido`.
 
@@ -148,13 +143,13 @@ Responden 200. El 99 envía las variables del módulo 972. El 95, la respuesta e
 
 Make entrega la respuesta en cuanto se ejecuta este módulo, y el escenario sigue con el guardado.
 
-### 93 y 980. Mensaje del usuario (HTTP → Recordar)
+### 93 y 980. Mensaje del usuario (HTTP → Memorizar)
 
 Guarda en la memoria una observación con autor `usuario`:
 
 > `<usuario> le dijo a <agente>: «<mensaje>»`
 
-### 94. Respuesta de Borja (HTTP → Recordar)
+### 94. Respuesta de Borja (HTTP → Memorizar)
 
 Guarda una observación con autor `agente` con lo que se ha respondido al usuario, tal como lo ha recibido:
 
@@ -172,9 +167,7 @@ Cada fallo se convierte en un aviso para el usuario, y la forma de avisar depend
 
 | Módulo | Manejador | Aviso |
 |---|---|---|
-| 960 | 101 → 102 | «Perdona, no puedo atenderte: ha fallado la lectura de mi perfil (Loop › almacén Caché). Escríbeme de nuevo en un momento.» |
-| 61 | 105 → 106 | «… ha fallado el resumen de nuestra conversación (escenario Resumen) …» |
-| 2 | 107 → 108 | «… ha fallado la recuperación de mis recuerdos (escenario Recuperar) …» |
+| 2 | 107 → 108 | «Perdona, no puedo atenderte: ha fallado la recuperación de mis recuerdos (escenario Recuperar). Escríbeme de nuevo en un momento.» |
 | 80 | 117 → 118 | «… ha fallado la clasificación de tu mensaje (escenario Clasificar) …» |
 | 96 | 135 → 136 | «… ha fallado la decisión sobre lo que me pides (escenario Comprometer) …» |
 
@@ -184,8 +177,8 @@ Cada fallo se convierte en un aviso para el usuario, y la forma de avisar depend
 
 | Módulo | Manejador | Aviso |
 |---|---|---|
-| 93, 980 | 962 → 132, 982 → 983 | «Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Recordar).» |
-| 94 | 963 → 134 | «Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Recordar).» |
+| 93, 980 | 962 → 132, 982 → 983 | «Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Memorizar).» |
+| 94 | 963 → 134 | «Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Memorizar).» |
 
 Si falla también ese envío, un manejador anidado hace Commit (967, 968 y 984) y el fallo queda solo en el historial de ejecuciones de Make.
 
@@ -198,9 +191,8 @@ Los avisos de avería no pasan por Enviar: los manda el Loop directamente, para 
 | Marcador | Qué poner |
 |---|---|
 | `__HOOK_LOOP__` | Un webhook nuevo para este escenario. Su URL es la que usa Telegram (módulo 70) como `__WEBHOOK_LOOP__`. |
-| `__ALMACEN_CACHE__` | El almacén Caché, con el perfil del agente en la clave `perfil\|<agente>`, campo `resumen` (módulo 960). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key con la que se llaman los webhooks de los escenarios. |
 | `__CONEXION_TELEGRAM__` | La conexión con el bot de Telegram, para los avisos posteriores a la respuesta (módulos 962, 963 y 982). |
-| `__WEBHOOK_RESUMEN__`, `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_CLASIFICAR__`, `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ENVIAR__`, `__WEBHOOK_RECORDAR__` | Las URL de los webhooks de esos escenarios. |
+| `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_CLASIFICAR__`, `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ENVIAR__`, `__WEBHOOK_MEMORIZAR__` | Las URL de los webhooks de esos escenarios. |
 
 Después de importar hay que fijar la programación en *Immediately*.

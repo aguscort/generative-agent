@@ -35,18 +35,18 @@ El recorrido completo de un compromiso está en [ciclo-de-vida-del-compromiso.md
 21 Router (por cada compromiso)
 ├─ Ruta 1  [Ha pasado su fecha de fin]
 │  70 Almacén: borrado
-│  1219 HTTP → Recordar: no se ha cumplido, y por qué
+│  1219 HTTP → Memorizar: no se ha cumplido, y por qué
 │  71 HTTP → Enviar: se lo dice al usuario  [Era una promesa a un chat]
 ├─ Ruta 2  [Ha fallado tres veces]
 │  72 Almacén: borrado
-│  1220 HTTP → Recordar: no se ha cumplido, y por qué
+│  1220 HTTP → Memorizar: no se ha cumplido, y por qué
 │  73 HTTP → Enviar: se lo dice al usuario  [Era una promesa a un chat]
 ├─ Ruta 3  [Vigente y con menos de tres intentos: reservar]
 │  80 Almacén: reserva (en_curso, +30 min, +1 intento)
 │  1197 HTTP → Actuar
 ├─ Ruta 4  [Está cumplido]
 │  1227 Almacén: borrado
-│  1229 HTTP → Recordar: se ha cumplido, y cómo
+│  1229 HTTP → Memorizar: se ha cumplido, y cómo
 └─ Ruta 5  [Se repite y esta vez ya ha acabado]
    1228 Gemini: cuándo toca la próxima vez
    1230 Código: comprueba la fecha
@@ -89,7 +89,7 @@ Las cuatro primeras son excluyentes: cada compromiso toma una sola. La quinta se
 
 Borra el compromiso por su clave.
 
-### 1219, 1220 y 1229. Constancia en la memoria (HTTP → Recordar)
+### 1219, 1220 y 1229. Constancia en la memoria (HTTP → Memorizar)
 
 Guardan en el chat del compromiso un recuerdo de tipo `compromiso` y autor `agente`, con la misma forma con la que Comprometer guardó la petición:
 
@@ -148,27 +148,27 @@ Que una vez falle no acaba con la repetición: se avisa y se sigue con la siguie
 
 ## Gestión de errores
 
-Cumplir es un escenario programado: no tiene a quién responder. Por eso, cuando falla un paso, el manejador deja constancia del error en la memoria y después continúa con el compromiso siguiente. El error queda como una observación de autor `sistema`, que las reflexiones posteriores pueden analizar:
+Cumplir es un escenario programado: no tiene a quién responder. Por eso, cuando falla un paso, el manejador apunta el error y después continúa con el compromiso siguiente. Lo manda a Memorizar con tipo `error`, y Memorizar lo guarda en la tabla `errores`, fuera de la memoria del agente:
 
 > `Error en Cumplir › <paso> (<servicio>) con el compromiso «<línea>».`
 
-La observación se guarda en el chat del compromiso, o en GLOBAL si no tiene chat.
+Lleva el chat del compromiso, o GLOBAL si no tiene chat.
 
 | Módulo | Registro | Paso | Después |
 |---|---|---|---|
 | 20 | 1205, directo en Supabase, sin agente, en GLOBAL | búsqueda de compromisos vencidos (almacén Compromisos) | Commit (920) |
-| 70 | 1170, por Recordar | borrado del compromiso caducado (almacén Compromisos) | Ignore (1206) |
-| 71 | 1171, por Recordar | aviso de caducidad al chat (Enviar) | Ignore (1207) |
-| 72 | 1172, por Recordar | borrado del compromiso fallido (almacén Compromisos) | Ignore (1208) |
-| 73 | 1173, por Recordar | aviso de fallo al chat (Enviar) | Ignore (1209) |
-| 80 | 1180, por Recordar | reserva del compromiso (almacén Compromisos) | Ignore (1210) |
-| 1197 | 1198, por Recordar | envío del compromiso a Actuar (Actuar) | Ignore (1211) |
-| 1227 | 1231, por Recordar | cierre del compromiso cumplido (almacén Compromisos) | Ignore (1234) |
-| 1228 | 1232, por Recordar | cálculo de la próxima vez (Gemini) | Ignore (1236) |
-| 1230 | 1238, por Recordar | comprobación de la próxima fecha (código) | Ignore (1240) |
-| 1233 | 1244, por Recordar | alta de la próxima vez (almacén Compromisos) | Ignore (1245) |
+| 70 | 1170, por Memorizar | borrado del compromiso caducado (almacén Compromisos) | Ignore (1206) |
+| 71 | 1171, por Memorizar | aviso de caducidad al chat (Enviar) | Ignore (1207) |
+| 72 | 1172, por Memorizar | borrado del compromiso fallido (almacén Compromisos) | Ignore (1208) |
+| 73 | 1173, por Memorizar | aviso de fallo al chat (Enviar) | Ignore (1209) |
+| 80 | 1180, por Memorizar | reserva del compromiso (almacén Compromisos) | Ignore (1210) |
+| 1197 | 1198, por Memorizar | envío del compromiso a Actuar (Actuar) | Ignore (1211) |
+| 1227 | 1231, por Memorizar | cierre del compromiso cumplido (almacén Compromisos) | Ignore (1234) |
+| 1228 | 1232, por Memorizar | cálculo de la próxima vez (Gemini) | Ignore (1236) |
+| 1230 | 1238, por Memorizar | comprobación de la próxima fecha (código) | Ignore (1240) |
+| 1233 | 1244, por Memorizar | alta de la próxima vez (almacén Compromisos) | Ignore (1245) |
 
-Si falla la búsqueda inicial, todavía no se sabe de qué agente es el error. Por eso ese registro se escribe directamente en Supabase, sin agente.
+Si falla la búsqueda inicial, todavía no se sabe de qué agente es el error. Por eso ese registro se escribe directamente en Supabase, sin agente. Es el único que entra todavía en `memory_stream`, como una observación de autor `sistema`.
 
 **La constancia en la memoria** (1219, 1220 y 1229) no guarda un error, sino el mismo recuerdo, directamente en Supabase y sin importancia ni vector (1221, 1222 y 1239). Después, las dos primeras siguen con el aviso al usuario (Resume, 1223 y 1224) y la tercera termina con ese compromiso (Ignore, 1242).
 
@@ -180,7 +180,7 @@ Lo que ocurre con el compromiso depende del paso que falle:
 - **Aviso (71 y 73).** El compromiso ya se ha borrado, así que el aviso al chat se pierde. En la memoria queda que no se cumplió.
 - **Reserva (80).** No se envía a Actuar y vuelve a salir en la vuelta siguiente.
 - **Envío a Actuar (1197).** Ya está reservado: vuelve a salir pasada media hora, con un intento más.
-- **La próxima vez (1228, 1230 y 1233).** El compromiso de esta vez ya se ha cerrado y no se apunta otra: la repetición se corta. Solo queda el error en la memoria.
+- **La próxima vez (1228, 1230 y 1233).** El compromiso de esta vez ya se ha cerrado y no se apunta otra: la repetición se corta. Solo queda el error en la tabla `errores`.
 
 Si falla también el registro del error, ese segundo fallo tiene su propio Ignore (1212 a 1218, 1225, 1226, 1235, 1237, 1241, 1243 y 1246). Así, no poder apuntar un error no desactiva el escenario. En ese caso el fallo queda solo en el historial de ejecuciones de Make.
 
@@ -204,7 +204,7 @@ El chat de la prueba no existía, así que Telegram rechazó el aviso, como era 
 |---|---|
 | `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulos 20, 70, 72, 80, 1227 y 1233). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_ENVIAR__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_RECORDAR__` | Las URL de esos escenarios. |
+| `__WEBHOOK_ENVIAR__`, `__WEBHOOK_ACTUAR__`, `__WEBHOOK_MEMORIZAR__` | Las URL de esos escenarios. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 1228). |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase, para los registros directos de los módulos 1205, 1221, 1222 y 1239. |
 

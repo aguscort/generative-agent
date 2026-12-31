@@ -332,7 +332,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -341,7 +341,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › búsqueda de observaciones sin reflejar (Supabase).\", \"tipo\": \"observacion\", \"agente\": \"{{trim(3.value)}}\", \"chat_id\": \"GLOBAL\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › búsqueda de observaciones sin reflejar (Supabase).\", \"tipo\": \"error\", \"agente\": \"{{trim(3.value)}}\", \"chat_id\": \"GLOBAL\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -552,7 +552,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -561,7 +561,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › reflexión del chat (Reflexionar).\", \"tipo\": \"observacion\", \"agente\": \"{{trim(3.value)}}\", \"chat_id\": \"{{trim(9.value)}}\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › reflexión del chat (Reflexionar).\", \"tipo\": \"error\", \"agente\": \"{{trim(3.value)}}\", \"chat_id\": \"{{trim(9.value)}}\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {
@@ -787,7 +787,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_MEMORIZAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -796,7 +796,7 @@
                                         "parseResponse": true,
                                         "allowRedirects": true,
                                         "stopOnHttpError": true,
-                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › olvido de recuerdos (Olvidar).\", \"tipo\": \"observacion\", \"agente\": \"{{trim(4.value)}}\", \"chat_id\": \"GLOBAL\", \"autor\": \"sistema\"}",
+                                        "jsonStringBodyContent": "{\"memoria\": \"Error en Despertador › olvido de recuerdos (Olvidar).\", \"tipo\": \"error\", \"agente\": \"{{trim(4.value)}}\", \"chat_id\": \"GLOBAL\", \"autor\": \"sistema\"}",
                                         "requestCompressedContent": true
                                     },
                                     "metadata": {

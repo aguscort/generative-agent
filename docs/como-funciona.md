@@ -49,16 +49,16 @@ flowchart LR
 **La idea.** Toda la experiencia del agente se guarda en un único registro, como un diario: cada entrada es un recuerdo escrito en lenguaje natural. Lo difícil no es guardar, sino elegir qué recordar en cada momento. Para eso cada recuerdo lleva tres medidas:
 
 - **Recencia:** cuánto hace que se usó por última vez. Se desvanece con las horas.
-- **Importancia:** de 1 (un saludo) a 10 (una operación de gran volumen o una pérdida importante). La puntúa Gemini al guardar el recuerdo. En el trabajo original mide lo conmovedor del recuerdo; aquí, su peso económico.
+- **Importancia:** de 1 (un saludo) a 10 (una pérdida importante, una queja seria por el trato). La puntúa Gemini al guardar el recuerdo. En el trabajo original mide cuánto marca el recuerdo, sea del tema que sea; aquí, cuánto cambia tu economía o vuestra relación.
 - **Relevancia:** cuánto se parece a lo que se está hablando. Se calcula con su *vector*, una representación numérica del significado que permite buscar por parecido.
 
 **Cómo funciona.**
 
-1. **Recordar.** Todo entra por un único escenario, (3) Recordar: tus mensajes, las respuestas de Borja, lo que le pides con lo que decidió y cómo acabó, y sus reflexiones. Cada recuerdo se guarda en Supabase con su importancia y su vector.
+1. **Memorizar.** Todo entra por un único escenario, (3) Memorizar: tus mensajes, las respuestas de Borja, lo que le pides con lo que decidió y cómo acabó, y sus reflexiones. Cada recuerdo se guarda en Supabase con su importancia y su vector. Los fallos técnicos van a otra tabla, porque no son algo que Borja haya vivido.
 2. **Recuperar.** Ante una pregunta, (5) Recuperar suma las tres medidas y devuelve los recuerdos con mejor puntuación. La cuenta la hace la base de datos, no el modelo.
-3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (4) Reflexionar se hace hasta tres preguntas sobre cómo lo ha hecho, busca los recuerdos que vienen al caso y guarda como mucho dos conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
+3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (4) Reflexionar se hace hasta tres preguntas sobre ti, tu economía o cómo lo ha hecho, busca los recuerdos que vienen al caso y guarda como mucho dos conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
 4. **Aprender a tratarte.** Con lo que Recuperar ha encontrado y lo último que habéis hablado, (7) Resumen del agente apunta qué le conviene a Borja para tratarte mejor, sin cambiar su carácter. Hace un solo cambio cada vez, como mucho cada 7 días.
-5. **Olvidar.** (6) Olvidar borra cada día las observaciones de más de 15 días que importan poco, ya se han reflejado y no sostienen ninguna conclusión. Lo que le has pedido no lo olvida nunca.
+5. **Olvidar.** (6) Olvidar borra cada día las observaciones que llevan más de 15 días sin usarse, importan poco, ya se han reflejado y no sostienen ninguna conclusión. Lo que le has pedido no lo olvida nunca.
 
 **Referencia.** Park, J. S., O'Brien, J. C., Cai, C. J., Morris, M. R., Liang, P. y Bernstein, M. S. (2023). *Generative Agents: Interactive Simulacra of Human Behavior*. UIST '23. [arXiv:2304.03442](https://arxiv.org/abs/2304.03442). Apartados 4.1 (memoria y recuperación) y 4.2 (reflexión).
 
@@ -138,7 +138,7 @@ Esta sección sitúa Human_proxy, área por área, frente a las técnicas recien
 | Área | Qué hace Borja | Qué propone la investigación | Distancia |
 | --- | --- | --- | --- |
 | [Personalidad](#personalidad) | Una descripción fija y breve, y aparte lo que ha aprendido sobre cómo tratar a su interlocutor | Un núcleo estable de atributos y la medición de la coherencia con jueces | Media: el núcleo fijo es solo prosa y no se mide la deriva |
-| [Memoria](#memoria) | Registro único de recuerdos, reflexión por umbral y olvido por regla fija | Memoria jerárquica, olvido según el uso, habilidades reutilizables y grafos | Media: la base es la misma; faltan el olvido según el uso y la reutilización de lo que ha funcionado |
+| [Memoria](#memoria) | Registro único de recuerdos, reflexión por umbral y olvido de lo que no se usa | Memoria jerárquica, olvido gradual según el uso, habilidades reutilizables y grafos | Media: la base es la misma; falta la reutilización de lo que ha funcionado |
 | [Planificación](#planificación) | Plan explícito antes de comprometerse, evaluación de cada paso y replanificación | Exploración de varias alternativas y planificadores formales | Baja en lo útil para este dominio |
 | [Herramientas](#herramientas) | Un escenario de Make por skill; el cálculo con código | Código como acción universal y protocolo MCP | Media: Make ya ofrece un servidor MCP |
 | [Orquestación](#orquestación) | Escenarios de Make que se invocan entre sí como funciones | Marcos en código con ejecución duradera y varios agentes | Alta, y no siempre conviene recorrerla |
@@ -150,7 +150,7 @@ La identidad de Borja tiene dos partes. La fija es una descripción breve del pe
 
 En Generative Agents, el resumen describe también los rasgos del agente, sacados de su memoria. Aquí se dejó de hacer porque favorecía la deriva: si Borja se comportaba mal unos días, el resumen lo apuntaba como si fuera su carácter. Ahora Gemini no recibe la descripción ni escribe sobre ella, y solo puede hacer un cambio cada vez en lo aprendido.
 
-La voz se la pone Enviar, que solo usa la descripción. Lo aprendido todavía no llega a la conversación: Recuperar ya lo devuelve, pero falta que el Loop lo use.
+La voz se la pone Enviar, que solo usa la descripción. Lo aprendido llega a la conversación por otro lado: Recuperar se lo devuelve al Loop, y Clasificar lo tiene en cuenta al decidir qué contestar.
 
 Sobre la coherencia de la personalidad hay tres líneas de trabajo, y ninguna dice exactamente lo que se le suele atribuir.
 
@@ -164,14 +164,14 @@ Separar lo que Borja es de lo que Borja sabe ya está hecho a medias. Lo que fal
 
 ### Memoria
 
-Todos los recuerdos de Borja están en una única tabla en Supabase, el *memory stream* de Generative Agents. Cada recuerdo se puntúa por recencia, importancia y relevancia, y la importancia mide su peso económico, no su intensidad emocional. Cuando la importancia acumulada de las observaciones sin reflejar llega a 30, Reflexionar extrae conclusiones y las guarda como recuerdos nuevos. Olvidar, por su parte, borra cada día las observaciones de importancia menor que 4 que tienen más de 15 días, ya se han reflejado y no están citadas en ninguna conclusión.
+Todos los recuerdos de Borja están en una única tabla en Supabase, el *memory stream* de Generative Agents. Cada recuerdo se puntúa por recencia, importancia y relevancia, y la importancia mide cuánto cambia la economía del usuario o su relación con Borja. Cuando la importancia acumulada de las observaciones sin reflejar llega a 30, Reflexionar extrae conclusiones y las guarda como recuerdos nuevos. Olvidar, por su parte, borra cada día las observaciones de importancia menor que 4 que llevan más de 15 días sin usarse, ya se han reflejado y no están citadas en ninguna conclusión.
 
 La investigación ha propuesto otras formas de organizar la memoria de un agente, con un encaje muy desigual en este proyecto.
 
 | Técnica | Qué hace | Encaje en Human_proxy |
 | --- | --- | --- |
 | **Memoria jerárquica** (MemGPT) | Trata el contexto del modelo como memoria de trabajo y el almacenamiento como disco. El propio agente decide, con llamadas a funciones, qué sube al contexto y qué guarda. | Bajo. Recuperar ya decide qué entra en cada llamada, con una fórmula fija. Ceder esa decisión al modelo añadiría llamadas y quitaría control. |
-| **Olvido según el uso** (MemoryBank) | Aplica la curva de olvido de Ebbinghaus: un recuerdo se debilita con el tiempo y se refuerza cada vez que se recupera. | Alto. Olvidar usa una regla fija de importancia y antigüedad. Como cada recuerdo ya registra cuándo se usó por última vez, que es lo que mide la recencia, se podría olvidar lo que no se usa, en vez de lo que es antiguo. |
+| **Olvido según el uso** (MemoryBank) | Aplica la curva de olvido de Ebbinghaus: un recuerdo se debilita con el tiempo y se refuerza cada vez que se recupera. | Hecho en parte. Olvidar cuenta el plazo desde el último uso, así que usar un recuerdo lo protege. Pero el plazo es siempre de 15 días: no se alarga con cada uso, como en la curva de Ebbinghaus. |
 | **Biblioteca de habilidades** (Voyager) | Guarda como programas reutilizables las soluciones que han funcionado. | Medio. El [diseño de la ejecución](ARQUITECTURA.md#41-las-cinco-piezas) guarda los planes que han cumplido su objetivo, para reutilizarlos más adelante en encargos parecidos. |
 | **Grafos de conocimiento** (Zep) | Guarda entidades y relaciones con su vigencia en el tiempo. | Medio. Encajaría con la cartera y los valores que sigue el usuario, que son datos relacionados que cambian. Supone otra base de datos y otro proceso de extracción. |
 

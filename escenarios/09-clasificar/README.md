@@ -50,7 +50,7 @@ Lo que se queda en `[Sin definir: …]` no se inventa ni impide seguir: Comprome
 | `usuario` | Nombre del usuario. |
 | `mensaje` | Mensaje que se clasifica. |
 | `descripcion` | Quién es el agente (perfil). |
-| `resumen` | Resumen del agente en este chat (escenario Resumen). |
+| `resumen` | Lo que el agente ha aprendido sobre cómo tratar a su interlocutor (el campo `cache` de Resumen, que llega por Recuperar y el Loop). |
 | `recuerdos` | Recuerdos relacionados con el mensaje (Recuperar). |
 | `mensajes` | Mensajes anteriores del chat (Recuperar). |
 
