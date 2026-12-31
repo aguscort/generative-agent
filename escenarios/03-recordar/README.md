@@ -1,8 +1,8 @@
-# 03 · Escribir
+# 03 · Recordar
 
-**Escenario:** `[Human_proxy]:[02-Memoria] (03/20) | Escribir`
-**Blueprint:** [`03-escribir.blueprint.json`](03-escribir.blueprint.json)
-**Disparador:** instantáneo, por webhook (`__HOOK_ESCRIBIR__`).
+**Escenario:** `[Human_proxy]:[02-Memoria] (03/20) | Recordar`
+**Blueprint:** [`03-recordar.blueprint.json`](03-recordar.blueprint.json)
+**Disparador:** instantáneo, por webhook (`__HOOK_RECORDAR__`).
 **Lo llaman:** el Loop, Comprometer, Cumplir y Reflexionar. También el Despertador, Noticias, Actuar, Observar y Refinar, cuando tienen que apuntar un error.
 
 ## Función
@@ -21,7 +21,7 @@ Cuerpo JSON del webhook:
 | Campo | Obligatorio | Contenido |
 |---|---|---|
 | `memoria` | sí | Texto del recuerdo. |
-| `tipo` | sí | `observacion` (lo que pasa en un chat, y los errores), `compromiso` (una petición con lo que se decidió, o cómo acabó) o `reflexion` (una conclusión). Es texto libre: Escribir no comprueba el valor. |
+| `tipo` | sí | `observacion` (lo que pasa en un chat, y los errores), `compromiso` (una petición con lo que se decidió, o cómo acabó) o `reflexion` (una conclusión). Es texto libre: Recordar no comprueba el valor. |
 | `agente` | sí | Nombre del agente. |
 | `chat_id` | sí | Chat al que pertenece el recuerdo, o `GLOBAL`. |
 | `autor` | sí | `usuario`, `agente` o `sistema`. |
@@ -33,7 +33,7 @@ Cuerpo JSON del webhook:
 | Caso | Código | Cuerpo |
 |---|---|---|
 | Correcto | 200 | `{"id": "<rec…>", "importancia": "<n>", "tipo": "<tipo>"}` |
-| Fallo | 500 | `{"error": "Escribir › <paso> (<servicio>)"}` |
+| Fallo | 500 | `{"error": "Recordar › <paso> (<servicio>)"}` |
 
 `id` es el identificador del recuerdo creado. Reflexionar lo usa para añadir después las evidencias. `importancia` se devuelve como texto.
 
@@ -99,25 +99,25 @@ Responde 200 con el identificador, la importancia y el tipo del recuerdo creado.
 
 ## Gestión de errores
 
-Escribir es un escenario llamado. Cada módulo que puede fallar responde 500 con el origen del fallo y hace Commit. Commit detiene la ejecución sin marcarla como fallida, de modo que el escenario no se desactiva.
+Recordar es un escenario llamado. Cada módulo que puede fallar responde 500 con el origen del fallo y hace Commit. Commit detiene la ejecución sin marcarla como fallida, de modo que el escenario no se desactiva.
 
 | Módulo | Manejador | Cuerpo |
 |---|---|---|
-| 2 | 901 → 902 | `{"error": "Escribir › puntuación de importancia (Gemini)"}` |
-| 3 | 903 → 904 | `{"error": "Escribir › embedding del recuerdo (Gemini)"}` |
-| 912 | 905 → 906 | `{"error": "Escribir › guardado del recuerdo (Supabase)"}` |
+| 2 | 901 → 902 | `{"error": "Recordar › puntuación de importancia (Gemini)"}` |
+| 3 | 903 → 904 | `{"error": "Recordar › embedding del recuerdo (Gemini)"}` |
+| 912 | 905 → 906 | `{"error": "Recordar › guardado del recuerdo (Supabase)"}` |
 | 5 | 909 | Solo Commit. |
 
 ## La tabla `memory_stream`
 
-Escribir es el escenario que guarda los recuerdos. No pasan por él la nota de Olvidar, algunos registros de error y los recuerdos que Comprometer y Cumplir guardan por su cuenta cuando Escribir falla. Se guardan directamente, sin importancia ni vector.
+Recordar es el escenario que guarda los recuerdos. No pasan por él la nota de Olvidar, algunos registros de error y los recuerdos que Comprometer y Cumplir guardan por su cuenta cuando Recordar falla. Se guardan directamente, sin importancia ni vector.
 
 | Columna | La rellena |
 |---|---|
-| `memoria`, `tipo`, `agente`, `chat_id`, `autor`, `importancia`, `embedding` | Escribir |
+| `memoria`, `tipo`, `agente`, `chat_id`, `autor`, `importancia`, `embedding` | Recordar |
 | `id`, `creado` | La base de datos |
-| `ultimo_acceso` | Escribir y Recuperar |
-| `evidencias` | Escribir y Reflexionar |
+| `ultimo_acceso` | Recordar y Recuperar |
+| `evidencias` | Recordar y Reflexionar |
 | `reflejada` | Reflexionar |
 | `plan_ubicacion`, `plan_inicio`, `plan_duracion_min` | Nadie, por ahora |
 
@@ -127,7 +127,7 @@ Los tipos de cada columna, las decisiones de diseño y el SQL para crearla está
 
 | Marcador | Qué poner |
 |---|---|
-| `__HOOK_ESCRIBIR__` | Un webhook nuevo. Su URL es `__WEBHOOK_ESCRIBIR__` en los escenarios que lo llaman. |
+| `__HOOK_RECORDAR__` | Un webhook nuevo. Su URL es `__WEBHOOK_RECORDAR__` en los escenarios que lo llaman. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 2 y 3). |
 | `__CONEXION_SUPABASE__` | La conexión con Supabase (módulo 912). |
 

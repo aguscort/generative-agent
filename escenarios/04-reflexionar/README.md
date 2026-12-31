@@ -43,7 +43,7 @@ Cada conclusión es un hecho que las evidencias dan por comprobado, o un criteri
 | Módulo | Destino | Cuerpo | Espera |
 |---|---|---|---|
 | 16 | Recuperar | `agente`, `chat_id`, `consultas` (lista de preguntas), `k: 10` | 60 s |
-| 11 | Escribir | `memoria` (la conclusión), `tipo: "reflexion"`, `agente`, `chat_id`, `autor: "sistema"` | 120 s |
+| 11 | Recordar | `memoria` (la conclusión), `tipo: "reflexion"`, `agente`, `chat_id`, `autor: "sistema"` | 120 s |
 | 31 | Comprometer | `acto: "DECISION"`, `agente`, `chat_id`, `accion`, `dia`, `hora`, `fin: ""`, `condicion`, `simbolos`, `contenido`, `origen: "reflexion"`, `nivel: 1` | 120 s |
 
 Todas usan la conexión de API key de Make.
@@ -72,7 +72,7 @@ Todas usan la conexión de API key de Make.
    │  8 Gemini: conclusiones y acción
    │  9 Lectura del JSON
    │  30 Router de cierre
-   │  ├─ Ruta 1: 10 Iterador de conclusiones → 11 HTTP → Escribir → 973 Supabase: evidencias
+   │  ├─ Ruta 1: 10 Iterador de conclusiones → 11 HTTP → Recordar → 973 Supabase: evidencias
    │  ├─ Ruta 2: 31 HTTP → Comprometer  [La reflexión exige actuar]
    │  ├─ Ruta 3: 974 Supabase: función marcar_reflejadas
    │  └─ Ruta 4: 32 Respuesta «reflexion completada»
@@ -282,7 +282,7 @@ Las cuatro rutas se ejecutan en orden.
 
 | Ruta | Filtro | Módulos | Qué hace |
 |---|---|---|---|
-| 1 | — | 10 → 11 → 973 | Por cada conclusión: la guarda con Escribir como `reflexion` en el chat y después le añade las evidencias, con un `PATCH` a la columna `evidencias` de la fila creada. |
+| 1 | — | 10 → 11 → 973 | Por cada conclusión: la guarda con Recordar como `reflexion` en el chat y después le añade las evidencias, con un `PATCH` a la columna `evidencias` de la fila creada. |
 | 2 | La reflexión exige actuar | 31 | Si `necesaria` es true y hay `accion` y `contenido`, pide a Comprometer el compromiso como DECISION. Comprometer aplica sus reglas, hace el plan y decide si lo acepta. |
 | 3 | — | 974 | Marca como reflejadas las observaciones que leyó el módulo 972, con una llamada a la función `marcar_reflejadas`. |
 | 4 | — | 32 | Responde con el número de conclusiones. |
@@ -300,7 +300,7 @@ Cada módulo que puede fallar responde 500 con el origen del fallo y hace Commit
 | 16 | 945 → 946 | `Reflexionar › recuperación de recuerdos (Recuperar)` |
 | 8 | 947 → 948 | `Reflexionar › conclusiones (Gemini)` |
 | 9 | 949 → 950 | `Reflexionar › lectura de las conclusiones (JSON)` |
-| 11 | 951 → 952 | `Reflexionar › guardado de la reflexión (Escribir)` |
+| 11 | 951 → 952 | `Reflexionar › guardado de la reflexión (Recordar)` |
 | 973 | 953 → 954 | `Reflexionar › guardado de las evidencias (Supabase)` |
 | 31 | 955 → 956 | `Reflexionar › decisión de actuar (Comprometer)` |
 | 974 | 959 → 960 | `Reflexionar › marcado de observaciones reflejadas (Supabase)` |
@@ -315,7 +315,7 @@ Cada módulo que puede fallar responde 500 con el origen del fallo y hace Commit
 | `__CONEXION_SUPABASE__` | La conexión con Supabase (módulos 972, 973, 974 y 975). La función `marcar_reflejadas` tiene que estar creada en la base de datos. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulos 7 y 8). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_ESCRIBIR__`, `__WEBHOOK_COMPROMETER__` | Las URL de esos escenarios. |
+| `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_RECORDAR__`, `__WEBHOOK_COMPROMETER__` | Las URL de esos escenarios. |
 
 Después de importar:
 

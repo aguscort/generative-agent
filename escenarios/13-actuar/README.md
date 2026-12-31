@@ -137,7 +137,7 @@ El compromiso no se pierde: sigue reservado, y Cumplir lo vuelve a enviar a la m
 | 1147 | 1178 → 1195 | anotación en el plan (Supabase) |
 | 1160 | 1179 → 1196 | llamada a Observar tras la anotación (webhook) |
 
-El 1141 escribe directamente en Supabase, en GLOBAL, porque todavía no se sabe de qué agente es el compromiso. Los demás usan Escribir. Las llamadas a las skills (1146 y 1156) tienen un Resume (1161 y 1170): que una skill falle no es un error del escenario, sino un resultado que hay que apuntar.
+El 1141 escribe directamente en Supabase, en GLOBAL, porque todavía no se sabe de qué agente es el compromiso. Los demás usan Recordar. Las llamadas a las skills (1146 y 1156) tienen un Resume (1161 y 1170): que una skill falle no es un error del escenario, sino un resultado que hay que apuntar.
 
 ## Configuración al importar
 
@@ -148,4 +148,4 @@ El 1141 escribe directamente en Supabase, en GLOBAL, porque todavía no se sabe 
 | `__CONEXION_SUPABASE__` | La conexión con Supabase. |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 1144). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key para las llamadas a otros escenarios. |
-| `__WEBHOOK_ACTUAR__`, `__WEBHOOK_OBSERVAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de esos escenarios. La primera es la de este mismo: se conoce al crear su webhook. |
+| `__WEBHOOK_ACTUAR__`, `__WEBHOOK_OBSERVAR__`, `__WEBHOOK_RECORDAR__` | Las URL de esos escenarios. La primera es la de este mismo: se conoce al crear su webhook. |

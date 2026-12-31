@@ -54,7 +54,7 @@ flowchart LR
 
 **Cómo funciona.**
 
-1. **Escribir.** Todo entra por un único escenario, (3) Escribir: tus mensajes, las respuestas de Borja, lo que le pides con lo que decidió y cómo acabó, y sus reflexiones. Cada recuerdo se guarda en Supabase con su importancia y su vector.
+1. **Recordar.** Todo entra por un único escenario, (3) Recordar: tus mensajes, las respuestas de Borja, lo que le pides con lo que decidió y cómo acabó, y sus reflexiones. Cada recuerdo se guarda en Supabase con su importancia y su vector.
 2. **Recuperar.** Ante una pregunta, (5) Recuperar suma las tres medidas y devuelve los recuerdos con mejor puntuación. La cuenta la hace la base de datos, no el modelo.
 3. **Reflexionar.** Cuando se acumula bastante importancia sin procesar, (4) Reflexionar se hace hasta tres preguntas sobre cómo lo ha hecho, busca los recuerdos que vienen al caso y guarda como mucho dos conclusiones que los citan. Las conclusiones son también recuerdos, así que pueden alimentar reflexiones posteriores.
 4. **Resumir.** (7) Resumen del agente describe, a partir de la memoria, cómo es Borja y qué sabe de ti.

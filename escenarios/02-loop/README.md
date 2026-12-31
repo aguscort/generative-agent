@@ -57,7 +57,7 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 | 80 | Clasificar (`__WEBHOOK_CLASIFICAR__`) | `agente`, `chat_id`, `usuario`, `mensaje`, `descripcion`, `resumen`, `recuerdos`, `mensajes` | 60 s |
 | 96 | Comprometer (`__WEBHOOK_COMPROMETER__`) | `agente`, `chat_id`, `usuario`, `acto`, `accion`, `dia`, `hora`, `fin`, `cada`, `condicion`, `simbolos`, `contenido`, `peticion` (el mensaje literal) | 60 s |
 | 985 | Enviar (`__WEBHOOK_ENVIAR__`) | `agente`, `chat_id`, `usuario`, `texto` | 60 s |
-| 93, 94, 980 | Escribir (`__WEBHOOK_ESCRIBIR__`) | `memoria`, `tipo`, `agente`, `chat_id`, `autor` | 120 s |
+| 93, 94, 980 | Recordar (`__WEBHOOK_RECORDAR__`) | `memoria`, `tipo`, `agente`, `chat_id`, `autor` | 120 s |
 
 ## Flujo
 
@@ -75,11 +75,11 @@ Todas las llamadas usan la conexión de API key de Make y tienen activado *Retur
 ├─ Ruta 2  [INFORM]
 │  985 HTTP → Enviar: contesta al usuario
 │  95 Respuesta 200
-│  93 HTTP → Escribir: mensaje del usuario
-│  94 HTTP → Escribir: respuesta de Borja
+│  93 HTTP → Recordar: mensaje del usuario
+│  94 HTTP → Recordar: respuesta de Borja
 └─ Ruta 3  [NINGUNO]
    976 Respuesta 200, vacía
-   980 HTTP → Escribir: mensaje del usuario
+   980 HTTP → Recordar: mensaje del usuario
 ```
 
 ## Módulos
@@ -148,13 +148,13 @@ Responden 200. El 99 envía las variables del módulo 972. El 95, la respuesta e
 
 Make entrega la respuesta en cuanto se ejecuta este módulo, y el escenario sigue con el guardado.
 
-### 93 y 980. Mensaje del usuario (HTTP → Escribir)
+### 93 y 980. Mensaje del usuario (HTTP → Recordar)
 
 Guarda en la memoria una observación con autor `usuario`:
 
 > `<usuario> le dijo a <agente>: «<mensaje>»`
 
-### 94. Respuesta de Borja (HTTP → Escribir)
+### 94. Respuesta de Borja (HTTP → Recordar)
 
 Guarda una observación con autor `agente` con lo que se ha respondido al usuario, tal como lo ha recibido:
 
@@ -184,8 +184,8 @@ Cada fallo se convierte en un aviso para el usuario, y la forma de avisar depend
 
 | Módulo | Manejador | Aviso |
 |---|---|---|
-| 93, 980 | 962 → 132, 982 → 983 | «Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Escribir).» |
-| 94 | 963 → 134 | «Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Escribir).» |
+| 93, 980 | 962 → 132, 982 → 983 | «Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Recordar).» |
+| 94 | 963 → 134 | «Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Recordar).» |
 
 Si falla también ese envío, un manejador anidado hace Commit (967, 968 y 984) y el fallo queda solo en el historial de ejecuciones de Make.
 
@@ -201,6 +201,6 @@ Los avisos de avería no pasan por Enviar: los manda el Loop directamente, para 
 | `__ALMACEN_CACHE__` | El almacén Caché, con el perfil del agente en la clave `perfil\|<agente>`, campo `resumen` (módulo 960). |
 | `__CONEXION_API_KEY_MAKE__` | La conexión de API key con la que se llaman los webhooks de los escenarios. |
 | `__CONEXION_TELEGRAM__` | La conexión con el bot de Telegram, para los avisos posteriores a la respuesta (módulos 962, 963 y 982). |
-| `__WEBHOOK_RESUMEN__`, `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_CLASIFICAR__`, `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ENVIAR__`, `__WEBHOOK_ESCRIBIR__` | Las URL de los webhooks de esos escenarios. |
+| `__WEBHOOK_RESUMEN__`, `__WEBHOOK_RECUPERAR__`, `__WEBHOOK_CLASIFICAR__`, `__WEBHOOK_COMPROMETER__`, `__WEBHOOK_ENVIAR__`, `__WEBHOOK_RECORDAR__` | Las URL de los webhooks de esos escenarios. |
 
 Después de importar hay que fijar la programación en *Immediately*.

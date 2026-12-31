@@ -971,7 +971,7 @@
                                                                                 "authenticationType": "apiKeyConnection"
                                                                             },
                                                                             "mapper": {
-                                                                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                                                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                                                                 "method": "post",
                                                                                 "timeout": "120",
                                                                                 "contentType": "json",
@@ -1049,7 +1049,7 @@
                                                                                     "version": 1,
                                                                                     "parameters": {},
                                                                                     "mapper": {
-                                                                                        "body": "{\"error\": \"Reflexionar › guardado de la reflexión (Escribir)\"}",
+                                                                                        "body": "{\"error\": \"Reflexionar › guardado de la reflexión (Recordar)\"}",
                                                                                         "status": "500",
                                                                                         "headers": [
                                                                                             {
@@ -1579,7 +1579,7 @@
                 "moduleIds": [
                     11
                 ],
-                "content": "<p><strong>Llamada a webhook</strong></p><p>Origen: (04) Reflexionar, módulo 11.</p><p>Destino: (03) Escribir.</p>",
+                "content": "<p><strong>Llamada a webhook</strong></p><p>Origen: (04) Reflexionar, módulo 11.</p><p>Destino: (03) Recordar.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"

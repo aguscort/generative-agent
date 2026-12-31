@@ -1,6 +1,6 @@
-# 06 · Consolidar/Olvidar
+# 06 · Olvidar
 
-**Escenario:** `[Human_proxy]:[02-Memoria] (06/20) | Consolidar/Olvidar`
+**Escenario:** `[Human_proxy]:[02-Memoria] (06/20) | Olvidar`
 **Blueprint:** [`06-olvidar.blueprint.json`](06-olvidar.blueprint.json)
 **Disparador:** instantáneo, por webhook (`__HOOK_OLVIDAR__`).
 **Lo llama:** el Despertador, cada día después de la reflexión.
@@ -61,7 +61,7 @@ Si ha borrado alguno, crea además una observación en GLOBAL, con autor `sistem
 
 > `Olvido diario de <agente>: <n> recuerdos de poca importancia borrados (observaciones ya reflejadas, sin citar en ninguna reflexión y de hace más de 15 días).`
 
-Esa nota no pasa por Escribir, y por eso no lleva importancia. Como no la tiene, el propio Olvidar nunca la borra. Si no hay nada que borrar, no escribe nada.
+Esa nota no pasa por Recordar, y por eso no lleva importancia. Como no la tiene, el propio Olvidar nunca la borra. Si no hay nada que borrar, no escribe nada.
 
 El borrado y la nota van en la misma transacción: o se hacen los dos, o ninguno. El diseño de la función y su SQL están en [base-de-datos.md](../../docs/base-de-datos.md#43-olvidar).
 

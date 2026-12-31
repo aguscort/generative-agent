@@ -696,7 +696,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -776,7 +776,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Escribir).",
+                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Recordar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -831,7 +831,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -911,7 +911,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Escribir).",
+                                        "text": "Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Recordar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -966,7 +966,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -1046,7 +1046,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿me repites lo que me has pedido? No he podido guardar lo que he decidido (escenario Escribir).",
+                                        "text": "Perdona, ¿me repites lo que me has pedido? No he podido guardar lo que he decidido (escenario Recordar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -1191,7 +1191,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -1271,7 +1271,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Escribir).",
+                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Recordar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -1326,7 +1326,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -1406,7 +1406,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Escribir).",
+                                        "text": "Perdona, ¿me repites lo que me has dicho? No he podido guardar mi respuesta (escenario Recordar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",
@@ -1514,7 +1514,7 @@
                                 "authenticationType": "apiKeyConnection"
                             },
                             "mapper": {
-                                "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                 "method": "post",
                                 "timeout": 120,
                                 "contentType": "json",
@@ -1541,7 +1541,7 @@
                                         "__IMTCONN__": "__CONEXION_TELEGRAM__"
                                     },
                                     "mapper": {
-                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Escribir).",
+                                        "text": "Perdona, ¿qué me has dicho? No he podido guardarlo (escenario Recordar).",
                                         "chatId": "{{1.chat_id}}",
                                         "parseMode": "",
                                         "replyMarkup": "",

@@ -1,12 +1,12 @@
 {
-    "name": "[Human_proxy]:[02-Memoria] (03/20) | Escribir",
+    "name": "[Human_proxy]:[02-Memoria] (03/20) | Recordar",
     "flow": [
         {
             "id": 1,
             "module": "gateway:CustomWebHook",
             "version": 1,
             "parameters": {
-                "hook": "__HOOK_ESCRIBIR__",
+                "hook": "__HOOK_RECORDAR__",
                 "maxResults": 1
             },
             "mapper": {},
@@ -21,7 +21,7 @@
                             "data": {
                                 "editable": "true"
                             },
-                            "label": "[Human_proxy] Memoria: Escribir"
+                            "label": "[Human_proxy] Memoria: Recordar"
                         }
                     }
                 }
@@ -179,7 +179,7 @@
                     "version": 1,
                     "parameters": {},
                     "mapper": {
-                        "body": "{\"error\": \"Escribir › puntuación de importancia (Gemini)\"}",
+                        "body": "{\"error\": \"Recordar › puntuación de importancia (Gemini)\"}",
                         "status": "500",
                         "headers": [
                             {
@@ -274,7 +274,7 @@
                     "version": 1,
                     "parameters": {},
                     "mapper": {
-                        "body": "{\"error\": \"Escribir › embedding del recuerdo (Gemini)\"}",
+                        "body": "{\"error\": \"Recordar › embedding del recuerdo (Gemini)\"}",
                         "status": "500",
                         "headers": [
                             {
@@ -337,7 +337,7 @@
                     "version": 1,
                     "parameters": {},
                     "mapper": {
-                        "body": "{\"error\": \"Escribir › guardado del recuerdo (Supabase)\"}",
+                        "body": "{\"error\": \"Recordar › guardado del recuerdo (Supabase)\"}",
                         "status": "500",
                         "headers": [
                             {
@@ -440,7 +440,7 @@
                 "moduleIds": [
                     1
                 ],
-                "content": "<p><strong>Webhook de (03) Escribir</strong></p><p>Origen: (02) Loop Principal (módulos 93, 94, 97, 98, 100 y 980), (04) Reflexionar (módulo 11), (10) Cumplir (módulos 1219 y 1220) y los avisos de error de Cumplir, (11) Despertador, (12) Noticias y los escenarios de ejecución.</p><p>Destino: este escenario.</p>",
+                "content": "<p><strong>Webhook de (03) Recordar</strong></p><p>Origen: (02) Loop Principal (módulos 93, 94, 97, 98, 100 y 980), (04) Reflexionar (módulo 11), (10) Cumplir (módulos 1219 y 1220) y los avisos de error de Cumplir, (11) Despertador, (12) Noticias y los escenarios de ejecución.</p><p>Destino: este escenario.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"

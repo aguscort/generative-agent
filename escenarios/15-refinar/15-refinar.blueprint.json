@@ -142,7 +142,7 @@
                         "authenticationType": "apiKeyConnection"
                     },
                     "mapper": {
-                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                         "method": "post",
                         "timeout": "120",
                         "contentType": "json",
@@ -231,7 +231,7 @@
                         "authenticationType": "apiKeyConnection"
                     },
                     "mapper": {
-                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                         "method": "post",
                         "timeout": "120",
                         "contentType": "json",
@@ -328,7 +328,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -395,7 +395,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -469,7 +469,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -556,7 +556,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
@@ -627,7 +627,7 @@
                                         "authenticationType": "apiKeyConnection"
                                     },
                                     "mapper": {
-                                        "url": "https://hook.eu1.make.com/__WEBHOOK_ESCRIBIR__",
+                                        "url": "https://hook.eu1.make.com/__WEBHOOK_RECORDAR__",
                                         "method": "post",
                                         "timeout": "120",
                                         "contentType": "json",
