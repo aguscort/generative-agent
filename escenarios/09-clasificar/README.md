@@ -7,64 +7,66 @@
 
 ## Función
 
-Interpreta el mensaje del usuario y, si es una petición, la convierte en el enunciado de un compromiso. Es el primer paso de la planificación. Lo hace todo en una sola llamada a Gemini:
+Interpreta el mensaje del usuario. Es el primer paso de la planificación, y lo hace en dos llamadas a Claude, cada una con un solo encargo:
 
-1. **Examina el mensaje.** Determina qué dice el usuario, qué quiere, a qué se refiere y qué datos aporta.
-2. **Decide el curso de acción y lo clasifica como acto de habla,** según el modelo de compromisos de Shoham (1993):
+1. **Categorizar.** Dice qué hace el usuario con su mensaje, según los actos de habla del modelo de compromisos de Shoham (1993):
 
-   | Acto | Curso de acción |
+   | Acto | Cuándo |
    |---|---|
-   | `REQUEST` | Hacer, averiguar o calcular algo, para ahora o para más adelante. |
-   | `UNREQUEST` | Dejar de ocuparse de algo. |
-   | `INFORM` | Contestar ahora y nada más. |
-   | `NINGUNO` | No hacer nada. |
+   | `REQUEST` | Pide algo. |
+   | `UNREQUEST` | Pide que se deje de hacer algo. |
+   | `INFORM` | Cuenta algo, o pregunta algo que se puede contestar ya. |
+   | `NINGUNO` | No espera respuesta. |
 
-3. **Enuncia el compromiso.** Separa lo que la petición deja definido de lo que deja sin definir, y completa lo indefinido con el contexto y con las peticiones anteriores.
-4. **Si basta con contestar, escribe la respuesta,** en neutro. La voz del agente se la pone después [Enviar](../17-enviar).
+2. **Según el acto:**
+   - **Desambiguar**, si es REQUEST o UNREQUEST: reescribe la petición como un compromiso.
+   - **Contestar**, si es INFORM: escribe la respuesta en neutro.
+   - Si es NINGUNO, no hace nada más.
 
-La frontera entre REQUEST e INFORM no es el plazo, sino lo que cuesta contestar. Si la respuesta está entera en el contexto, es INFORM. Si hay que hacer, averiguar o calcular algo, es una petición, aunque sea para ahora mismo.
-
-Clasificar no mira si el agente sabe hacer lo que le piden ni decide si se acepta. De eso se encarga [Comprometer](../08-comprometer), que hace el plan y contesta al usuario.
+Clasificar no mira si el agente sabe hacer lo que le piden, ni si ya lo tenía apuntado, ni decide si se acepta. De eso se encarga [Comprometer](../08-comprometer). Tampoco escribe al usuario: devuelve el resultado al Loop.
 
 ## De la petición al compromiso
 
-Una petición casi nunca lo dice todo. «El próximo año vigila NVIDIA» deja claro qué valor y durante cuánto tiempo, pero no qué hay que vigilar ni cuándo avisar. Clasificar lo resuelve en cuatro pasos, que son otros tantos campos de su salida:
+Un compromiso es una sola frase que dice lo que el agente tiene que hacer. Tiene que sostenerse sola: quien la lea sin haber visto la conversación sabe exactamente qué hay que hacer.
 
-| Paso | Campo | Ejemplo |
-|---|---|---|
-| Se reescribe la petición como algo que hace el agente, con las fechas enteras | `frase` | Vigilar NVIDIA durante 2027 |
-| Se pregunta por todo lo que queda sin definir | `preguntas` | ¿Qué aspecto de NVIDIA hay que vigilar? |
-| Se busca la respuesta en el contexto, sobre todo en peticiones parecidas de antes | `preguntas[].respuesta` y `origen` | Si antes pidió que le avisaran de las subidas y bajadas de otro valor, quiere lo mismo |
-| Se escribe el enunciado con las respuestas dentro. Lo que sigue sin definir va al final | `contenido` | Vigilar NVIDIA durante 2027 e informar a Ana. [Sin definir: ¿Qué aspecto?] |
+| | Ejemplo |
+|---|---|
+| **Petición** | «Avísame cuando salgan las entradas, si no son muy caras» |
+| **Compromiso** | Avisar a Marta cuando salgan a la venta las entradas del concierto de la Filarmónica en Valencia, si no son muy caras, desde el 10/05/2027 hasta el 17/05/2027. [¿A partir de qué precio son caras?] |
 
-Las fechas se escriben enteras («el 04/01/2027 a las 09:00», no «el lunes») para que el compromiso se entienda igual cualquier otro día, también cuando se lea en la memoria meses después.
-
-Lo que se queda en `[Sin definir: …]` no se inventa ni impide seguir: Comprometer lo convierte en los primeros pasos del plan.
+- **Lo que aclara el contexto va dentro.** En el ejemplo, de qué concierto se habla sale de la conversación.
+- **Lo que sigue sin definir va detrás, como preguntas entre corchetes.** No se inventa ni impide seguir: Comprometer lo resuelve en el plan.
+- **Siempre lleva fechas completas.** Si se puede hacer ya, es para hoy. Si hay que esperar a que pase algo y no se dice hasta cuándo, es desde hoy y durante una semana.
 
 ## Entrada
 
 | Campo | Contenido |
 |---|---|
 | `agente` | Nombre del agente. |
-| `chat_id` | Chat. |
+| `chat_id` | Chat. Llega, pero este escenario no lo usa. |
 | `usuario` | Nombre del usuario. |
 | `mensaje` | Mensaje que se clasifica. |
 | `descripcion` | Quién es el agente (perfil). |
-| `resumen` | Lo que el agente ha aprendido sobre cómo tratar a su interlocutor (el campo `cache` de Resumen, que llega por Recuperar y el Loop). |
-| `recuerdos` | Recuerdos relacionados con el mensaje (Recuperar). |
-| `mensajes` | Mensajes anteriores del chat (Recuperar). |
+| `cache` | Lo que el agente ha aprendido sobre cómo tratar al usuario. |
+| `recuerdos` | Recuerdos relacionados con el mensaje. |
+| `mensajes` | Mensajes anteriores del chat. |
+
+Los cuatro últimos los reúne Recuperar y los pasa el Loop. Clasificar no lee ningún almacén ni la base de datos.
 
 ## Respuesta
 
-200, en JSON, con doce campos de texto:
+200, en JSON, siempre con los mismos dos campos:
 
 ```json
-{"acto": "REQUEST", "examen": "…", "curso_accion": "…", "accion": "informar",
- "dia": "2027-01-04", "hora": "09:00", "fin": "", "cada": "todos los lunes",
- "condicion": "", "simbolos": "", "contenido": "…", "respuesta": ""}
+{"acto": "REQUEST", "texto": "Avisar a Marta cuando salgan a la venta las entradas…"}
 ```
 
-`frase` y `preguntas` no se devuelven: sirven para que Gemini razone el enunciado paso a paso, y quedan en el historial de Make.
+| `acto` | `texto` |
+|---|---|
+| `REQUEST` | El compromiso. |
+| `UNREQUEST` | Lo que hay que dejar de hacer. |
+| `INFORM` | La respuesta para el usuario, en neutro. |
+| `NINGUNO` | Vacío. |
 
 Si falla un paso, responde 500 con `{"error": "Clasificar › <paso> (<servicio>)"}`.
 
@@ -72,153 +74,127 @@ Si falla un paso, responde 500 con `{"error": "Clasificar › <paso> (<servicio>
 
 ```
 1 Webhook
-54 Almacén Compromisos: compromisos vigentes con este chat
-55 Agregador de texto: lista de compromisos
-956 Supabase: peticiones anteriores
-50 Gemini: clasificación y enunciado del compromiso
-3 Respuesta 200
+975 Claude: categorizar
+962 Router por acto
+├─ Ruta 1: 976 Claude: desambiguar → 966 Respuesta 200  [REQUEST o UNREQUEST]
+├─ Ruta 2: 977 Claude: contestar → 967 Respuesta 200  [INFORM]
+└─ Ruta 3: 965 Respuesta 200  [NINGUNO]
 ```
 
 ## Módulos
+
+Los tres módulos de Claude usan `claude-haiku-5-5`. Los tres prompts tienen la misma forma: la petición, un ejemplo y el contexto.
 
 ### 1. Webhook
 
 Recibe el mensaje y el contexto que ha reunido el Loop.
 
-### 54. Compromisos vigentes (almacén Compromisos, *Search records*)
-
-Busca los compromisos cuyos `agente` y `chat` son los de la llamada: los que ha pedido el usuario y los que el agente ha decidido por su cuenta en ese chat. Deja fuera los que ya están en estado `cumplido`, que solo esperan a que Cumplir los cierre. Los ordena por momento y trae como mucho 20. Si no hay ninguno, sigue igualmente.
-
-### 55. Lista de compromisos (agregador de texto)
-
-La `linea` de cada compromiso, una por renglón. Gemini los ve para entender a qué se refiere el usuario cuando habla de algo ya apuntado.
-
-### 956. Peticiones anteriores (Supabase, *Make an API Call*)
-
-Lee de la memoria los 40 últimos recuerdos del chat que dicen qué ha pedido el usuario y qué se decidió:
+### 975. Categorizar (Claude Haiku 5.5)
 
 ```
-GET /rest/v1/memory_stream
-    select=memoria
-    agente=eq.<agente>
-    chat_id=eq.<chat>
-    or=(tipo.eq.compromiso,autor.eq.usuario,memoria.like.*su compromiso*)
-    order=creado.desc
-    limit=40
+<peticion>
+Di qué hace el usuario con su último mensaje:
+REQUEST: pide algo.
+UNREQUEST: pide que se deje de hacer algo.
+INFORM: cuenta algo o pregunta algo que se puede contestar ya.
+NINGUNO: no espera respuesta.
+</peticion>
+
+<ejemplo>
+Conversación: el agente dijo: «¿Quieres que te avise cuando salgan las entradas?»
+Mensaje del usuario: «Vale»
+Resultado: REQUEST
+</ejemplo>
+
+<contexto>
+Nombres del agente y del usuario, conversación y último mensaje.
+</contexto>
 ```
 
-Entran los recuerdos de tipo `compromiso`, que son los que guardan Comprometer y Cumplir con la petición, la decisión y el plan; los mensajes del usuario; y las frases con las que se registraban antes los compromisos.
+Responde a través de una herramienta obligatoria, `resultado`, con un solo campo, `acto`, limitado a los cuatro valores. Así no puede devolver otra cosa.
 
-Sirven para dos cosas: completar una petición con lo que el usuario quiso en otra parecida, y contestar a preguntas como «¿qué te he pedido esta semana?» o «¿por qué no aceptaste lo de Santander?».
+### 962. Router por acto
 
-### 50. Clasificación y enunciado (Gemini 3.8 Flash, salida JSON)
+Lleva cada mensaje a la ruta de su acto. Siempre se toma una.
 
-Usa el nivel de razonamiento bajo (`thinking_level: low`). Con el nivel por defecto llegó a tardar más de 80 segundos en las pruebas; con el bajo, unos 4.
+### 976. Desambiguar (Claude Haiku 5.5)
 
-Instrucción de sistema:
+```
+<peticion>
+Reescribe la petición del usuario como un compromiso: una sola frase, casi con sus mismas palabras, que diga lo que el agente tiene que hacer. Quien la lea sin haber visto la conversación tiene que saber exactamente qué hay que hacer, así que mete dentro lo que el contexto aclare. Lo que siga sin definir ponlo detrás, como preguntas entre corchetes. No inventes nada.
+Todo compromiso lleva sus fechas completas, como 02/01/2027: el día en que hay que hacerlo o, si es para un periodo, desde cuándo y hasta cuándo. Si se puede hacer ya, es para hoy. Si hay que esperar a que pase algo y no se dice hasta cuándo, es desde hoy y durante una semana.
+Escribe solo el compromiso.
+</peticion>
 
-> Clasificas mensajes para un agente que funciona con el modelo de compromisos de Shoham. Respondes solo con el JSON pedido y no inventas datos que la conversación no da.
+<ejemplo>
+Hoy es 10/05/2027.
+Conversación: Marta dijo: «Quiero ir al concierto de la Filarmónica en Valencia»
+Mensaje de Marta: «Avísame cuando salgan las entradas, si no son muy caras»
+Compromiso: Avisar a Marta cuando salgan a la venta las entradas del concierto de la Filarmónica en Valencia, si no son muy caras, desde el 10/05/2027 hasta el 17/05/2027. [¿A partir de qué precio son caras?]
+</ejemplo>
 
-El prompt tiene cinco bloques.
+<contexto>
+Día, fecha y hora de Madrid, quién es el agente, nombre del usuario, lo aprendido sobre él, recuerdos, conversación y último mensaje.
+</contexto>
+```
 
-**`<task_instructions>`.** Pide examinar el mensaje, proponer el curso de acción, clasificarlo en un acto y, si es una petición, convertirla en el enunciado de un compromiso.
+Responde en texto, no en JSON.
 
-**`<agent_capabilities>`.** Las acciones del agente:
+El límite de longitud de la respuesta (`max_tokens`) está en 8.192. Claude razona antes de escribir, y ese razonamiento cuenta para el límite: si es corto, lo puede gastar entero sin llegar a escribir nada.
 
-| Acción | Qué es |
-|---|---|
-| informar | Escribir al interlocutor para avisarle de algo, darle un dato o contestarle. Es la que corresponde siempre que quiera enterarse de algo, aunque antes haya que buscarlo o vigilarlo. |
-| preguntar | Hacerle una pregunta. |
-| investigar | Buscar información sobre un tema, sin escribir a nadie. |
-| cotizar | Consultar precios de valores, sin escribir a nadie. |
-| estudiar | Analizar un evento o un dato económico, sin escribir a nadie. |
+### 977. Contestar (Claude Haiku 5.5)
 
-Dice también el horario de trabajo del agente, laborables de 8:00 a 20:30, y qué pasa con lo que se le pide para otro momento.
+```
+<peticion>
+Contesta al usuario en una o dos frases, en tono neutro y sin prometerle nada. Si pregunta un dato que no está en el contexto y puede haber cambiado, como un precio, di que no lo tienes.
+</peticion>
 
-**`<speech_acts_definitions>`.** Cuándo corresponde cada acto:
+<ejemplo>
+Conversación: Marta dijo: «El jueves tengo el examen de conducir»
+Mensaje de Marta: «He aprobado»
+Resultado: Enhorabuena por el examen de conducir, Marta.
+</ejemplo>
 
-| Acto | Cuándo |
-|---|---|
-| REQUEST | El interlocutor pide algo, o acepta algo que el agente le ofreció en su último mensaje, y para dárselo hay que hacer, averiguar o calcular algo. Da igual que sea para ahora o para más adelante, y que el agente sepa hacerlo o no. |
-| UNREQUEST | Le pide que deje de hacer algo: «ya no hace falta que me avises», «no me escribas más sobre Repsol», «olvida lo de Inditex». |
-| INFORM | Le comunica un hecho, le saluda, le comenta algo o le hace una pregunta que se contesta entera con el contexto. |
-| NINGUNO | No hay que hacer nada, ni siquiera contestar. |
+<contexto>
+El mismo que en Desambiguar.
+</contexto>
+```
 
-**`<field_definitions>`.** Los campos de la salida y las reglas para rellenarlos:
+Responde a través de la herramienta obligatoria `resultado`, con un campo, `respuesta`. La voz del agente se la pone después [Enviar](../17-enviar).
 
-| Campo | Contenido |
-|---|---|
-| `examen` | Qué dice, qué quiere y qué datos aporta el interlocutor, en dos o tres frases. |
-| `curso_accion` | Lo que debe hacer el agente, con libertad y con datos. |
-| `acto` | REQUEST, UNREQUEST, INFORM o NINGUNO. |
-| `accion` | Una de las acciones. En UNREQUEST, vacía si le libera de todo. |
-| `dia`, `hora` | AAAA-MM-DD y HH:mm, hora de Madrid. Vacíos si es para ahora o no se dice. |
-| `fin` | AAAA-MM-DD, si el interlocutor dice hasta cuándo vale. |
-| `cada` | Cada cuánto se repite, si lo dice: «cada lunes», «todos los días». |
-| `condicion` | La condición de la que depende, comprobable con datos: «Inditex por debajo de 50 euros». |
-| `simbolos` | Símbolos de Yahoo Finance separados por comas. |
-| `frase` | La petición como algo que el agente tiene que hacer. Conserva sus palabras y cambia solo las personas y las fechas. |
-| `preguntas` | Todo lo que la petición deja sin definir: `pregunta`, `respuesta` y `origen`. |
-| `contenido` | En REQUEST, el enunciado del compromiso. En UNREQUEST, de qué le libera. |
-| `respuesta` | Solo en INFORM: lo que contesta el agente, en neutro, en una o dos frases y sin inventar recuerdos ni precios. |
+### 966, 967 y 965. Respuesta
 
-Algo está sin definir si se puede entender de varias maneras y habría que hacer cosas distintas según cuál se elija, o si falta un dato sin el que no se puede hacer. No cuenta como indefinido lo que el usuario quiere averiguar, porque eso es el encargo, ni cuándo empezar ni por dónde escribirle: si no dice cuándo, es ahora, y siempre es por este chat.
-
-Además, el prompt fija qué campos se rellenan en cada acto:
-
-- `examen`, `curso_accion` y `acto` se rellenan siempre.
-- En REQUEST, se rellenan también los demás que correspondan, salvo `respuesta`: quien contesta es Comprometer.
-- En UNREQUEST, lo mismo, salvo `frase` y `preguntas`.
-- En INFORM, se rellena además `respuesta`.
-- En NINGUNO, todo lo demás va vacío.
-
-**`<context>`.** Todo el contexto que recibe Gemini:
-
-- el día de la semana, la fecha y la hora de Madrid;
-- cómo se llama el interlocutor (`usuario`);
-- quién es el agente (`descripcion`);
-- lo que sabe de sí mismo y del interlocutor (`resumen`);
-- lo que recuerda relacionado con el mensaje (`recuerdos`);
-- las peticiones anteriores, con lo que se decidió (módulo 956);
-- la conversación reciente (`mensajes`);
-- los compromisos vigentes en este chat (módulo 55), o «ninguno»;
-- el mensaje que hay que clasificar.
-
-El módulo tiene fijado un esquema de respuesta JSON con los 14 campos, en el orden de la tabla y todos obligatorios. `acto` está limitado a los cuatro valores posibles. El orden hace que Gemini razone el curso de acción antes de clasificar, y que responda a las preguntas antes de escribir el enunciado.
-
-### 3. Respuesta
-
-Devuelve en JSON, escapados, todos los campos menos `frase` y `preguntas`.
+Devuelven al Loop `acto` y `texto`, escapados.
 
 ## Gestión de errores
 
 | Módulo | Manejador | Cuerpo |
 |---|---|---|
-| 54 | 954 → 955 | `Clasificar › lectura de los compromisos (almacén Compromisos)` |
-| 956 | 958 → 960 | `Clasificar › lectura de las peticiones anteriores (Supabase)` |
-| 50 | 950 → 951 | `Clasificar › clasificación del mensaje (Gemini)` |
-| 3 | 903 | Solo Commit. |
+| 975 | 978 → 979 | `Clasificar › clasificación del mensaje (Claude)` |
+| 976 | 980 → 982 | `Clasificar › desambiguar la petición (Claude)` |
+| 977 | 981 → 983 | `Clasificar › contestar al usuario (Claude)` |
+| 966, 967, 965 | 973, 974, 970 | Solo Commit. |
 
 En los tres casos con cuerpo, el manejador responde 500 con ese cuerpo y hace Commit.
 
 ## Comprobaciones
 
-Probado el 31 de diciembre de 2026, llamando al escenario con un chat de prueba:
+Probado el 1 de enero de 2027:
 
-| Mensaje | Acto |
+| Caso | Resultado |
 |---|---|
-| Peticiones sobre NVIDIA, Santander y BBVA | `REQUEST` |
-| «No me avises más de Inditex» | `UNREQUEST` |
-| Una pregunta que se contesta con la memoria | `INFORM` |
-| «👍» | `NINGUNO` |
+| «Avísame cuando suba», hablando de Repsol y de vender a partir de 12 euros | `REQUEST`, con el valor y el precio dentro del compromiso. Antes de añadir las fechas |
+| Pedir que mire un índice y diga qué valor conviene, por Telegram | `REQUEST`, con la fecha de ese día y dos preguntas entre corchetes |
+
+Tarda unos 4 segundos en una petición.
+
+Faltan por probar con esta versión `UNREQUEST`, `INFORM` y `NINGUNO`. En `UNREQUEST`, Desambiguar escribe también fechas, aunque el usuario no las diga: hay que ver si eso confunde a Comprometer al buscar qué se anula.
 
 ## Configuración al importar
 
 | Marcador | Qué poner |
 |---|---|
 | `__HOOK_CLASIFICAR__` | Un webhook nuevo. Su URL es `__WEBHOOK_CLASIFICAR__` en el Loop. |
-| `__ALMACEN_COMPROMISOS__` | El almacén de compromisos (módulo 54). |
-| `__CONEXION_SUPABASE__` | La conexión con Supabase (módulo 956). |
-| `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 50). |
+| `__CONEXION_CLAUDE__` | La conexión con Claude, con una clave de la API de Anthropic (módulos 975, 976 y 977). |
 
 Después de importar hay que fijar la programación en *Immediately*.

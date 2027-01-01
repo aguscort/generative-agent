@@ -28,111 +28,6 @@
             }
         },
         {
-            "id": 3,
-            "module": "code:ExecuteCode",
-            "version": 1,
-            "parameters": {},
-            "mapper": {
-                "input": [
-                    {
-                        "name": "acto",
-                        "value": "{{1.acto}}"
-                    },
-                    {
-                        "name": "accion",
-                        "value": "{{1.accion}}"
-                    },
-                    {
-                        "name": "chat_id",
-                        "value": "{{1.chat_id}}"
-                    },
-                    {
-                        "name": "contenido",
-                        "value": "{{1.contenido}}"
-                    },
-                    {
-                        "name": "simbolos",
-                        "value": "{{1.simbolos}}"
-                    },
-                    {
-                        "name": "condicion",
-                        "value": "{{1.condicion}}"
-                    },
-                    {
-                        "name": "nivel",
-                        "value": "{{1.nivel}}"
-                    },
-                    {
-                        "name": "dia",
-                        "value": "{{1.dia}}"
-                    },
-                    {
-                        "name": "hora",
-                        "value": "{{1.hora}}"
-                    },
-                    {
-                        "name": "fin",
-                        "value": "{{1.fin}}"
-                    },
-                    {
-                        "name": "cada",
-                        "value": "{{1.cada}}"
-                    },
-                    {
-                        "name": "ahora",
-                        "value": "{{now}}"
-                    }
-                ],
-                "language": "javascript",
-                "inputFormat": "editor",
-                "dependencies": [],
-                "codeEditorJavascript": "// [Human_proxy] Comprometer · Preparación del compromiso\n// Normaliza la entrada, ajusta el momento al horario de trabajo (laborables de 8:00 a 20:30, hora de Madrid)\n// y calcula la fecha de fin.\nconst { acto, accion, chat_id, contenido, simbolos, condicion, nivel, dia, hora, fin, cada, ahora } = input;\n\nconst txt = x => (x === undefined || x === null) ? '' : String(x);\nconst limpio = x => txt(x).trim();\nconst p2 = n => String(n).padStart(2, '0');\n\n// Hora de Madrid: +2 entre el último domingo de marzo y el último de octubre (a la 01:00 UTC), +1 el resto del año\nconst ultimoDomingo = (anio, mes) => { const d = new Date(Date.UTC(anio, mes + 1, 0, 1)); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d; };\nconst desfase = utc => { const a = utc.getUTCFullYear(); return (utc >= ultimoDomingo(a, 2) && utc < ultimoDomingo(a, 9)) ? 2 : 1; };\nconst aMadrid = utc => { const m = new Date(utc.getTime() + desfase(utc) * 3600e3); return { Y: m.getUTCFullYear(), M: m.getUTCMonth() + 1, D: m.getUTCDate(), h: m.getUTCHours(), mi: m.getUTCMinutes(), d: m.getUTCDay() }; };\nconst deMadrid = (Y, M, D, h, mi) => { for (const o of [1, 2]) { const u = new Date(Date.UTC(Y, M - 1, D, h, mi) - o * 3600e3); if (desfase(u) === o) return u; } return new Date(Date.UTC(Y, M - 1, D, h, mi) - 3600e3); };\nconst masDias = (l, n, h, mi) => { const f = new Date(Date.UTC(l.Y, l.M - 1, l.D + n)); return deMadrid(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate(), h, mi); };\nconst leer = texto => { const r = /^(\\d{4})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2})$/.exec(texto); if (!r) throw new Error('Fecha u hora no válida: ' + texto); return deMadrid(+r[1], +r[2], +r[3], +r[4], +r[5]); };\n\n// 1. Entrada normalizada\nconst cm_acto = (limpio(acto) || 'DECISION').toUpperCase();\nconst cm_accion = limpio(accion).toLowerCase();\nconst cm_chat = limpio(chat_id);\nconst cm_contenido = limpio(contenido);\nconst cm_simbolos = limpio(simbolos).replace(/ /g, '').toUpperCase();\nconst cm_condicion = limpio(condicion);\nconst cm_nivel_txt = txt(nivel) !== '' ? nivel : 0;\n\n// Fecha y hora pedidas: el día que llega o hoy; la hora que llega, las 08:00 si hay día o la hora actual si no\nconst instante = ahora ? new Date(ahora) : new Date();\nconst hoy = aMadrid(instante);\nconst diaPedido = txt(dia) !== '' ? txt(dia) : `${hoy.Y}-${p2(hoy.M)}-${p2(hoy.D)}`;\nconst horaPedida = txt(hora) !== '' ? txt(hora) : (txt(dia) !== '' ? '08:00' : `${p2(hoy.h)}:${p2(hoy.mi)}`);\nconst pedido = leer(`${diaPedido} ${horaPedida}`);\n\n// 2. Momento ajustado al horario de trabajo\nconst l = aMadrid(pedido);\nconst laborable = l.d >= 1 && l.d <= 5;\nconst minutos = l.h * 60 + l.mi;\nconst tramo = minutos < 8 * 60 ? 'antes' : (minutos <= 20 * 60 + 30 ? 'dentro' : 'despues');\nconst saltos = l.d === 5 ? 3 : (l.d === 6 ? 2 : 1); // al siguiente laborable\nlet momento;\nif (laborable && tramo === 'dentro') momento = pedido;\nelse if (laborable && tramo === 'antes') momento = deMadrid(l.Y, l.M, l.D, 8, 0);\nelse momento = masDias(l, saltos, 8, 0);\nconst cm_aplazado = (laborable && tramo === 'dentro') ? 'no' : 'si';\nconst cm_ya = momento <= instante ? 'si' : 'no'; // toca ahora mismo\nconst lm = aMadrid(momento);\n\n// 3. Con quién y de qué tipo\nconst escribeAlChat = ['informar', 'preguntar', 'abstenerse'].includes(cm_accion);\nconst chatReal = (cm_chat === '' || cm_chat === 'GLOBAL') ? '' : cm_chat;\nconst cm_dest = escribeAlChat ? chatReal : '';\nconst cm_con = (cm_acto === 'REQUEST' && chatReal) ? chatReal : 'yo';\n\n// 4. Fin y momento legible. Lo que se repite solo acaba si se dice hasta cuándo\nlet finFecha = null;\nif (txt(fin) !== '') finFecha = leer(`${limpio(fin)} 20:30`);\nelse if (cm_accion === 'abstenerse' || limpio(cada) !== '') finFecha = null;\nelse if (cm_condicion !== '') finFecha = masDias(lm, 7, lm.h, lm.mi);\nelse if (['investigar', 'estudiar'].includes(cm_accion)) finFecha = masDias(lm, 2, 20, 30);\nelse {\n  // El mismo día, pero con dos horas de margen como mínimo\n  const cierre = deMadrid(lm.Y, lm.M, lm.D, 20, 30), minimo = new Date(momento.getTime() + 2 * 3600e3);\n  finFecha = cierre < minimo ? minimo : cierre;\n}\nconst cm_fin = finFecha ? finFecha.toISOString() : '';\nconst cm_cuando = `${p2(lm.D)}/${p2(lm.M)} a las ${p2(lm.h)}:${p2(lm.mi)}`;\n\nreturn {\n  cm_acto, cm_accion, cm_chat, cm_contenido, cm_simbolos, cm_condicion, cm_nivel_txt,\n  cm_momento: momento.toISOString(), cm_aplazado, cm_ya, cm_dest, cm_con, cm_fin, cm_cuando,\n};\n"
-            },
-            "metadata": {
-                "designer": {
-                    "x": 300,
-                    "y": 0
-                }
-            },
-            "onerror": [
-                {
-                    "id": 903,
-                    "module": "gateway:WebhookRespond",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {
-                        "body": "{\"error\":\"Comprometer › preparación del compromiso (código)\"}",
-                        "status": "500",
-                        "headers": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ]
-                    },
-                    "metadata": {
-                        "designer": {
-                            "x": 300,
-                            "y": 300
-                        }
-                    }
-                },
-                {
-                    "id": 1003,
-                    "module": "builtin:Commit",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {},
-                    "metadata": {
-                        "designer": {
-                            "x": 300,
-                            "y": 600
-                        }
-                    }
-                }
-            ]
-        },
-        {
             "id": 31,
             "module": "util:SetVariables",
             "version": 1,
@@ -141,35 +36,20 @@
                 "scope": "roundtrip",
                 "variables": [
                     {
-                        "name": "cm_ok_accion",
-                        "value": "{{if(contains(split(\"informar,preguntar,estudiar,investigar,cotizar,abstenerse\"; \",\"); 3.result.cm_accion); \"si\"; \"no\")}}"
-                    },
-                    {
-                        "name": "cm_ok_dest",
-                        "value": "{{if(contains(split(\"informar,preguntar,abstenerse\"; \",\"); 3.result.cm_accion); if(3.result.cm_dest; \"si\"; \"no\"); \"si\")}}"
-                    },
-                    {
-                        "name": "cm_ok_nivel",
-                        "value": "{{if(contains(split(\"0,1,2\"; \",\"); 3.result.cm_nivel_txt); \"si\"; \"no\")}}"
-                    },
-                    {
-                        "name": "cm_ok_cont",
-                        "value": "{{if(3.result.cm_contenido; \"si\"; \"no\")}}"
-                    },
-                    {
                         "name": "cm_inicio",
-                        "value": "El {{formatDate(now; \"DD/MM/YYYY\"; \"Europe/Madrid\")}} {{if(3.result.cm_acto = \"DECISION\"; 1.agente; ifempty(1.usuario; \"el usuario\"))}} {{if(3.result.cm_acto = \"DECISION\"; \"quiso hacer esto por su cuenta\"; \"pidió a \")}}{{if(3.result.cm_acto = \"DECISION\"; switch(1.origen; \"noticias\"; \", a partir de la prensa\"; \"reflexion\"; \", tras una reflexión\"; \"\"); 1.agente)}}: «{{if(3.result.cm_acto = \"DECISION\"; 3.result.cm_contenido; ifempty(1.peticion; 3.result.cm_contenido))}}»."
+                        "value": "El {{formatDate(now; \"DD/MM/YYYY\"; \"Europe/Madrid\")}} {{if(1.acto = \"DECISION\"; 1.agente; ifempty(1.usuario; \"el usuario\"))}} {{if(1.acto = \"DECISION\"; \"quiso hacer esto por su cuenta\"; \"pidió a \")}}{{if(1.acto = \"DECISION\"; switch(1.origen; \"noticias\"; \", a partir de la prensa\"; \"reflexion\"; \", tras una reflexión\"; \"\"); 1.agente)}}: «{{if(1.acto = \"DECISION\"; 1.contenido; ifempty(1.peticion; 1.contenido))}}»."
                     },
                     {
                         "name": "cm_sujeto",
-                        "value": "{{if(3.result.cm_acto = \"DECISION\"; \"Lo\"; 1.agente)}}{{if(3.result.cm_acto = \"DECISION\"; \"\"; \" la\")}}"
+                        "value": "{{if(1.acto = \"DECISION\"; \"Lo\"; 1.agente)}}{{if(1.acto = \"DECISION\"; \"\"; \" la\")}}"
                     }
                 ]
             },
             "metadata": {
                 "designer": {
-                    "x": 600,
-                    "y": 0
+                    "x": 300,
+                    "y": 0,
+                    "name": "Comienzo del recuerdo"
                 }
             }
         },
@@ -180,94 +60,11 @@
             "mapper": null,
             "metadata": {
                 "designer": {
-                    "x": 900,
+                    "x": 600,
                     "y": 0
                 }
             },
             "routes": [
-                {
-                    "flow": [
-                        {
-                            "id": 1088,
-                            "module": "util:SetVariables",
-                            "version": 1,
-                            "parameters": {},
-                            "filter": {
-                                "name": "Faltan datos",
-                                "conditions": [
-                                    [
-                                        {
-                                            "a": "{{3.result.cm_acto}}",
-                                            "b": "UNREQUEST",
-                                            "o": "text:notequal"
-                                        },
-                                        {
-                                            "a": "{{31.cm_ok_accion}}",
-                                            "b": "no",
-                                            "o": "text:equal"
-                                        }
-                                    ],
-                                    [
-                                        {
-                                            "a": "{{3.result.cm_acto}}",
-                                            "b": "UNREQUEST",
-                                            "o": "text:notequal"
-                                        },
-                                        {
-                                            "a": "{{31.cm_ok_cont}}",
-                                            "b": "no",
-                                            "o": "text:equal"
-                                        }
-                                    ],
-                                    [
-                                        {
-                                            "a": "{{3.result.cm_acto}}",
-                                            "b": "UNREQUEST",
-                                            "o": "text:notequal"
-                                        },
-                                        {
-                                            "a": "{{31.cm_ok_dest}}",
-                                            "b": "no",
-                                            "o": "text:equal"
-                                        }
-                                    ],
-                                    [
-                                        {
-                                            "a": "{{3.result.cm_acto}}",
-                                            "b": "UNREQUEST",
-                                            "o": "text:notequal"
-                                        },
-                                        {
-                                            "a": "{{31.cm_ok_nivel}}",
-                                            "b": "no",
-                                            "o": "text:equal"
-                                        }
-                                    ]
-                                ]
-                            },
-                            "mapper": {
-                                "scope": "roundtrip",
-                                "variables": [
-                                    {
-                                        "name": "decision",
-                                        "value": "{{31.cm_inicio}} {{31.cm_sujeto}} rechazó porque {{if(contains(split(31.cm_ok_accion; \",\"); \"no\"); \"no sabe hacer eso o no le corresponde\"; if(contains(split(31.cm_ok_cont; \",\"); \"no\"); \"no estaba claro qué tenía que hacer\"; if(contains(split(31.cm_ok_dest; \",\"); \"no\"); \"no sabía a quién tendría que escribir\"; \"sería una cadena de compromisos demasiado larga\")))}}."
-                                    },
-                                    {
-                                        "name": "respuesta",
-                                        "value": "No puedo aceptar este encargo: {{if(contains(split(31.cm_ok_accion; \",\"); \"no\"); \"no sé hacer eso o no me corresponde\"; if(contains(split(31.cm_ok_cont; \",\"); \"no\"); \"no me queda claro qué tengo que hacer\"; if(contains(split(31.cm_ok_dest; \",\"); \"no\"); \"no sé a quién tendría que escribir\"; \"sería una cadena de encargos demasiado larga\")))}}."
-                                    }
-                                ]
-                            },
-                            "metadata": {
-                                "designer": {
-                                    "x": 1200,
-                                    "y": 0,
-                                    "name": "Rechazada: faltan datos"
-                                }
-                            }
-                        }
-                    ]
-                },
                 {
                     "flow": [
                         {
@@ -279,44 +76,10 @@
                                 "datastore": "__ALMACEN_COMPROMISOS__",
                                 "continueWhenNoRes": true
                             },
-                            "filter": {
-                                "name": "Es una liberación o los datos están completos",
-                                "conditions": [
-                                    [
-                                        {
-                                            "a": "{{3.result.cm_acto}}",
-                                            "b": "UNREQUEST",
-                                            "o": "text:equal"
-                                        }
-                                    ],
-                                    [
-                                        {
-                                            "a": "{{31.cm_ok_accion}}",
-                                            "b": "si",
-                                            "o": "text:equal"
-                                        },
-                                        {
-                                            "a": "{{31.cm_ok_cont}}",
-                                            "b": "si",
-                                            "o": "text:equal"
-                                        },
-                                        {
-                                            "a": "{{31.cm_ok_dest}}",
-                                            "b": "si",
-                                            "o": "text:equal"
-                                        },
-                                        {
-                                            "a": "{{31.cm_ok_nivel}}",
-                                            "b": "si",
-                                            "o": "text:equal"
-                                        }
-                                    ]
-                                ]
-                            },
                             "mapper": {
                                 "sort": [
                                     {
-                                        "key": "momento",
+                                        "key": "creado",
                                         "order": 1
                                     }
                                 ],
@@ -329,7 +92,7 @@
                                         },
                                         {
                                             "a": "chat",
-                                            "b": "{{3.result.cm_chat}}",
+                                            "b": "{{1.chat_id}}",
                                             "o": "text:equal"
                                         },
                                         {
@@ -343,8 +106,8 @@
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 1200,
-                                    "y": 300
+                                    "x": 900,
+                                    "y": 0
                                 }
                             },
                             "onerror": [
@@ -365,8 +128,8 @@
                                     },
                                     "metadata": {
                                         "designer": {
-                                            "x": 1200,
-                                            "y": 600
+                                            "x": 900,
+                                            "y": 300
                                         }
                                     }
                                 },
@@ -378,8 +141,8 @@
                                     "mapper": {},
                                     "metadata": {
                                         "designer": {
-                                            "x": 1200,
-                                            "y": 900
+                                            "x": 900,
+                                            "y": 600
                                         }
                                     }
                                 }
@@ -398,8 +161,8 @@
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 1500,
-                                    "y": 300
+                                    "x": 1200,
+                                    "y": 0
                                 }
                             }
                         },
@@ -410,26 +173,26 @@
                             "mapper": null,
                             "metadata": {
                                 "designer": {
-                                    "x": 1800,
-                                    "y": 300
+                                    "x": 1500,
+                                    "y": 0
                                 }
                             },
                             "routes": [
                                 {
                                     "flow": [
                                         {
-                                            "id": 60,
-                                            "module": "gemini-ai:createACompletionGeminiPro",
+                                            "id": 1108,
+                                            "module": "anthropic-claude:createAMessage",
                                             "version": 1,
                                             "parameters": {
-                                                "__IMTCONN__": "__CONEXION_GEMINI__"
+                                                "__IMTCONN__": "__CONEXION_CLAUDE__"
                                             },
                                             "filter": {
                                                 "name": "Es una liberación",
                                                 "conditions": [
                                                     [
                                                         {
-                                                            "a": "{{3.result.cm_acto}}",
+                                                            "a": "{{1.acto}}",
                                                             "b": "UNREQUEST",
                                                             "o": "text:equal"
                                                         }
@@ -437,141 +200,48 @@
                                                 ]
                                             },
                                             "mapper": {
-                                                "model": "gemini-3.8-flash",
-                                                "contents": [
+                                                "model": "claude-haiku-5-5",
+                                                "tools": [
                                                     {
-                                                        "role": "user",
-                                                        "parts": [
-                                                            {
-                                                                "text": "<context>\nCompromisos vigentes de {{1.agente}} con su interlocutor, uno por línea, cada uno precedido de su clave:\n<lista_vigentes>\n{{ifempty(join(remove(split(50.text; newline); ); newline); \"ninguno\")}}\n</lista_vigentes>\n\nPetición del interlocutor para dejar de hacer algo:\n- acción: {{3.result.cm_accion}}\n- contenido: {{3.result.cm_contenido}}\n- condición: {{3.result.cm_condicion}}\n- valores: {{3.result.cm_simbolos}}\n- día: {{ifempty(1.dia; \"no lo dice\")}}\n</context>\n\n<instructions>\n¿Qué compromisos de <lista_vigentes> quedan anulados por esta petición? Si la petición dice un día, solo los de ese día. En lineas, copia sus líneas tal como aparecen en la lista. Si no hay ninguno, deja la lista vacía.\n</instructions>",
-                                                                "type": "text"
-                                                            }
-                                                        ]
+                                                        "name": "resultado",
+                                                        "type": "custom",
+                                                        "description": "Devuelve las líneas de los compromisos que quedan anulados",
+                                                        "input_schema": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "lineas"
+                                                            ],
+                                                            "properties": {
+                                                                "lineas": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "string"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        }
                                                     }
                                                 ],
-                                                "generationConfig": {
-                                                    "imageConfig": {},
-                                                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"lineas\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"lineas\"]}",
-                                                    "thinkingConfig": {},
-                                                    "responseMimeType": "application/json"
-                                                },
-                                                "system_instruction": {
-                                                    "parts": [
-                                                        {
-                                                            "text": "Recibes lo que el interlocutor de un agente le pide que deje de hacer y los compromisos vigentes del agente con él. Juzgas por el significado, no por las palabras. Respondes solo con el JSON pedido."
-                                                        }
-                                                    ]
+                                                "messages": [
+                                                    {
+                                                        "role": "user",
+                                                        "content": "Recibes lo que el interlocutor de un agente le pide que deje de hacer y los compromisos vigentes del agente con él. Juzgas por el significado, no por las palabras.\n\n<context>\nCompromisos vigentes de {{1.agente}} con su interlocutor, uno por línea, cada uno precedido de su clave:\n<lista_vigentes>\n{{ifempty(join(remove(split(50.text; newline); ); newline); \"ninguno\")}}\n</lista_vigentes>\n\nPetición del interlocutor para dejar de hacer algo:\n«{{1.contenido}}»\n</context>\n\n<instructions>\n¿Qué compromisos de <lista_vigentes> quedan anulados por esta petición? Si la petición dice un día, solo los de ese día. En lineas, copia sus líneas tal como aparecen en la lista. Si no hay ninguno, deja la lista vacía.\n</instructions>",
+                                                        "inputType": "single"
+                                                    }
+                                                ],
+                                                "max_tokens": 2048,
+                                                "tool_choice": {
+                                                    "name": "resultado",
+                                                    "type": "tool",
+                                                    "disable_parallel_tool_use": true
                                                 }
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2100,
-                                                    "y": 300
-                                                },
-                                                "restore": {
-                                                    "expect": {
-                                                        "model": {
-                                                            "mode": "chose",
-                                                            "label": "Gemini 3.8 Flash"
-                                                        },
-                                                        "contents": {
-                                                            "mode": "chose",
-                                                            "items": [
-                                                                {
-                                                                    "role": {
-                                                                        "mode": "chose",
-                                                                        "label": "User"
-                                                                    },
-                                                                    "parts": {
-                                                                        "mode": "chose",
-                                                                        "items": [
-                                                                            {
-                                                                                "type": {
-                                                                                    "mode": "chose",
-                                                                                    "label": "Text"
-                                                                                }
-                                                                            }
-                                                                        ]
-                                                                    }
-                                                                }
-                                                            ]
-                                                        },
-                                                        "serviceTier": {
-                                                            "mode": "chose",
-                                                            "label": "Empty"
-                                                        },
-                                                        "url_context": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "code_execution": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "safetySettings": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "generationConfig": {
-                                                            "nested": {
-                                                                "imageConfig": {
-                                                                    "nested": {
-                                                                        "imageSize": {
-                                                                            "mode": "chose",
-                                                                            "label": "Empty"
-                                                                        }
-                                                                    }
-                                                                },
-                                                                "stopSequences": {
-                                                                    "mode": "chose"
-                                                                },
-                                                                "thinkingConfig": {
-                                                                    "nested": {
-                                                                        "thinking_level": {
-                                                                            "mode": "chose",
-                                                                            "label": "Empty"
-                                                                        },
-                                                                        "include_thoughts": {
-                                                                            "mode": "chose"
-                                                                        }
-                                                                    }
-                                                                },
-                                                                "mediaResolution": {
-                                                                    "mode": "chose",
-                                                                    "label": "Empty"
-                                                                },
-                                                                "responseMimeType": {
-                                                                    "mode": "chose",
-                                                                    "label": "JSON Output"
-                                                                },
-                                                                "new_responseSchema": {
-                                                                    "mode": "chose"
-                                                                },
-                                                                "responseModalities": {
-                                                                    "mode": "chose"
-                                                                }
-                                                            }
-                                                        },
-                                                        "system_instruction": {
-                                                            "nested": {
-                                                                "parts": {
-                                                                    "mode": "chose",
-                                                                    "items": [
-                                                                        null
-                                                                    ]
-                                                                }
-                                                            }
-                                                        },
-                                                        "google_maps_context": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "google_search_context": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "file_search_store_context": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "function_declarations_context": {
-                                                            "mode": "chose"
-                                                        }
-                                                    }
+                                                    "x": 1800,
+                                                    "y": 0,
+                                                    "name": "¿Qué compromisos anula?"
                                                 }
                                             },
                                             "onerror": [
@@ -581,7 +251,7 @@
                                                     "version": 1,
                                                     "parameters": {},
                                                     "mapper": {
-                                                        "body": "{\"error\":\"Comprometer › compromisos a liberar (Gemini)\"}",
+                                                        "body": "{\"error\":\"Comprometer › compromisos a liberar (Claude)\"}",
                                                         "status": "500",
                                                         "headers": [
                                                             {
@@ -592,8 +262,8 @@
                                                     },
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 2100,
-                                                            "y": 600
+                                                            "x": 1800,
+                                                            "y": 300
                                                         }
                                                     }
                                                 },
@@ -605,8 +275,8 @@
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 2100,
-                                                            "y": 900
+                                                            "x": 1800,
+                                                            "y": 600
                                                         }
                                                     }
                                                 }
@@ -619,8 +289,8 @@
                                             "mapper": null,
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2400,
-                                                    "y": 300
+                                                    "x": 2100,
+                                                    "y": 0
                                                 }
                                             },
                                             "routes": [
@@ -632,12 +302,12 @@
                                                             "version": 1,
                                                             "parameters": {},
                                                             "mapper": {
-                                                                "array": "{{60.result.lineas}}"
+                                                                "array": "{{1108.tools[].input.lineas}}"
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 2700,
-                                                                    "y": 300
+                                                                    "x": 2400,
+                                                                    "y": 0
                                                                 }
                                                             }
                                                         },
@@ -665,8 +335,8 @@
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 3000,
-                                                                    "y": 300
+                                                                    "x": 2700,
+                                                                    "y": 0
                                                                 },
                                                                 "restore": {
                                                                     "parameters": {
@@ -694,8 +364,8 @@
                                                                     },
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 3000,
-                                                                            "y": 600
+                                                                            "x": 2700,
+                                                                            "y": 300
                                                                         }
                                                                     }
                                                                 },
@@ -707,8 +377,8 @@
                                                                     "mapper": {},
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 3000,
-                                                                            "y": 900
+                                                                            "x": 2700,
+                                                                            "y": 600
                                                                         }
                                                                     }
                                                                 }
@@ -728,18 +398,18 @@
                                                                 "variables": [
                                                                     {
                                                                         "name": "decision",
-                                                                        "value": "{{31.cm_inicio}} {{1.agente}} {{if(length(60.result.lineas) > 0; \"anuló: \"; \"no tenía nada apuntado sobre eso\")}}{{replace(join(60.result.lineas; \"; \"); \"/[0-9a-f]+ · [0-9][0-9].[0-9][0-9] [0-9:]+( chat:[^ ]+)? /g\"; \"\")}}."
+                                                                        "value": "{{31.cm_inicio}} {{1.agente}} {{if(length(1108.tools[].input.lineas) > 0; \"anuló: \"; \"no tenía nada apuntado sobre eso\")}}{{replace(replace(replace(replace(join(1108.tools[].input.lineas; \"; \"); \"/[0-9a-f]+ · /g\"; \"\"); \"/ *[[]¿[^[]*[?]./g\"; \"\"); \"/[.] *;/g\"; \";\"); \"/[.] *$/\"; \"\")}}."
                                                                     },
                                                                     {
                                                                         "name": "respuesta",
-                                                                        "value": "{{if(length(60.result.lineas) > 0; \"Anulado. Dejo de ocuparme de esto: \"; \"No hay nada que anular: no tenía ningún encargo sobre eso\")}}{{replace(join(60.result.lineas; \"; \"); \"/[0-9a-f]+ · [0-9][0-9].[0-9][0-9] [0-9:]+( chat:[^ ]+)? /g\"; \"\")}}."
+                                                                        "value": "{{if(length(1108.tools[].input.lineas) > 0; \"Anulado. Dejo de ocuparme de esto: \"; \"No hay nada que anular: no tenía ningún encargo sobre eso\")}}{{replace(replace(replace(replace(join(1108.tools[].input.lineas; \"; \"); \"/[0-9a-f]+ · /g\"; \"\"); \"/ *[[]¿[^[]*[?]./g\"; \"\"); \"/[.] *;/g\"; \";\"); \"/[.] *$/\"; \"\")}}."
                                                                     }
                                                                 ]
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 2700,
-                                                                    "y": 1200,
+                                                                    "x": 2400,
+                                                                    "y": 900,
                                                                     "name": "Anulada, o nada que anular"
                                                                 }
                                                             }
@@ -761,7 +431,7 @@
                                                 "conditions": [
                                                     [
                                                         {
-                                                            "a": "{{3.result.cm_acto}}",
+                                                            "a": "{{1.acto}}",
                                                             "b": "UNREQUEST",
                                                             "o": "text:notequal"
                                                         }
@@ -771,8 +441,8 @@
                                             "mapper": null,
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2100,
-                                                    "y": 1500
+                                                    "x": 1800,
+                                                    "y": 1200
                                                 }
                                             },
                                             "routes": [
@@ -788,7 +458,7 @@
                                                                 "conditions": [
                                                                     [
                                                                         {
-                                                                            "a": "{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \"no\"; if(get(remove(split(50.text; newline); \"\"); 10); \"si\"; \"no\"))}}",
+                                                                            "a": "{{if(get(remove(split(50.text; newline); \"\"); 10); \"si\"; \"no\")}}",
                                                                             "b": "si",
                                                                             "o": "text:equal"
                                                                         }
@@ -810,8 +480,8 @@
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 2400,
-                                                                    "y": 1500,
+                                                                    "x": 2100,
+                                                                    "y": 1200,
                                                                     "name": "Rechazada: demasiados"
                                                                 }
                                                             }
@@ -821,18 +491,18 @@
                                                 {
                                                     "flow": [
                                                         {
-                                                            "id": 43,
-                                                            "module": "gemini-ai:createACompletionGeminiPro",
+                                                            "id": 1107,
+                                                            "module": "anthropic-claude:createAMessage",
                                                             "version": 1,
                                                             "parameters": {
-                                                                "__IMTCONN__": "__CONEXION_GEMINI__"
+                                                                "__IMTCONN__": "__CONEXION_CLAUDE__"
                                                             },
                                                             "filter": {
                                                                 "name": "Hay sitio",
                                                                 "conditions": [
                                                                     [
                                                                         {
-                                                                            "a": "{{if(contains(split(\"abstenerse\"; \",\"); 3.result.cm_accion); \"no\"; if(get(remove(split(50.text; newline); \"\"); 10); \"si\"; \"no\"))}}",
+                                                                            "a": "{{if(get(remove(split(50.text; newline); \"\"); 10); \"si\"; \"no\")}}",
                                                                             "b": "no",
                                                                             "o": "text:equal"
                                                                         }
@@ -840,141 +510,45 @@
                                                                 ]
                                                             },
                                                             "mapper": {
-                                                                "model": "gemini-3.8-flash",
-                                                                "contents": [
+                                                                "model": "claude-haiku-5-5",
+                                                                "tools": [
                                                                     {
-                                                                        "role": "user",
-                                                                        "parts": [
-                                                                            {
-                                                                                "text": "<context>\nCompromisos vigentes de {{1.agente}} con su interlocutor, uno por línea:\n<lista_vigentes>\n{{ifempty(join(remove(split(50.text; newline); ); newline); \"ninguno\")}}\n</lista_vigentes>\n\nNuevo compromiso recibido:\n- acción: {{3.result.cm_accion}}\n- contenido: {{3.result.cm_contenido}}\n- condición: {{3.result.cm_condicion}}\n- valores: {{3.result.cm_simbolos}}\n- cuándo: {{3.result.cm_cuando}}, hasta {{if(3.result.cm_fin; formatDate(3.result.cm_fin; \"DD/MM HH:mm\"; \"Europe/Madrid\"); \"sin fecha de fin\")}}\n</context>\n\n<instructions>\n¿Hay en <lista_vigentes> un compromiso que ya pide lo mismo que el nuevo, aunque esté dicho de otra forma? Es el mismo si coinciden la acción, a quién va dirigida, lo que hay que hacer y la condición o los valores de los que depende. Sin condición, además tiene que ser para el mismo día: lo mismo para dos días distintos son dos compromisos. Con condición, el día no cuenta.\nEn duplicado, copia su línea tal como aparece en la lista. Solo puede haber uno. Si no lo hay, déjalo vacío.\n</instructions>",
-                                                                                "type": "text"
-                                                                            }
-                                                                        ]
+                                                                        "name": "resultado",
+                                                                        "type": "custom",
+                                                                        "description": "Devuelve el compromiso de la lista que ya pide lo mismo, o nada si no lo hay",
+                                                                        "input_schema": {
+                                                                            "type": "object",
+                                                                            "required": [
+                                                                                "duplicado"
+                                                                            ],
+                                                                            "properties": {
+                                                                                "duplicado": {
+                                                                                    "type": "string"
+                                                                                }
+                                                                            },
+                                                                            "additionalProperties": false
+                                                                        }
                                                                     }
                                                                 ],
-                                                                "generationConfig": {
-                                                                    "imageConfig": {},
-                                                                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"duplicado\":{\"type\":\"string\"}},\"required\":[\"duplicado\"]}",
-                                                                    "thinkingConfig": {},
-                                                                    "responseMimeType": "application/json"
-                                                                },
-                                                                "system_instruction": {
-                                                                    "parts": [
-                                                                        {
-                                                                            "text": "Comparas un compromiso nuevo de un agente con los compromisos que ya tiene. Juzgas por el significado, no por las palabras: dos compromisos son el mismo aunque estén redactados de forma distinta. Respondes solo con el JSON pedido."
-                                                                        }
-                                                                    ]
+                                                                "messages": [
+                                                                    {
+                                                                        "role": "user",
+                                                                        "content": "Comparas un compromiso nuevo de un agente con los compromisos que ya tiene. Juzgas por el significado, no por las palabras: dos compromisos son el mismo aunque estén redactados de forma distinta.\n\n<context>\nCompromisos vigentes de {{1.agente}} con su interlocutor, uno por línea:\n<lista_vigentes>\n{{ifempty(join(remove(split(50.text; newline); ); newline); \"ninguno\")}}\n</lista_vigentes>\n\nNuevo compromiso recibido:\n«{{1.contenido}}»\n</context>\n\n<instructions>\n¿Hay en <lista_vigentes> un compromiso que ya pide lo mismo que el nuevo, aunque esté dicho de otra forma? Es el mismo si coinciden la acción, a quién va dirigida, lo que hay que hacer y la condición o los valores de los que depende. Sin condición, además tiene que ser para el mismo día: lo mismo para dos días distintos son dos compromisos. Con condición, el día no cuenta.\nEn duplicado, copia su línea tal como aparece en la lista. Solo puede haber uno. Si no lo hay, déjalo vacío.\n</instructions>",
+                                                                        "inputType": "single"
+                                                                    }
+                                                                ],
+                                                                "max_tokens": 1024,
+                                                                "tool_choice": {
+                                                                    "name": "resultado",
+                                                                    "type": "tool",
+                                                                    "disable_parallel_tool_use": true
                                                                 }
                                                             },
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 2400,
-                                                                    "y": 1800
-                                                                },
-                                                                "restore": {
-                                                                    "expect": {
-                                                                        "model": {
-                                                                            "mode": "chose",
-                                                                            "label": "Gemini 3.8 Flash"
-                                                                        },
-                                                                        "contents": {
-                                                                            "mode": "chose",
-                                                                            "items": [
-                                                                                {
-                                                                                    "role": {
-                                                                                        "mode": "chose",
-                                                                                        "label": "User"
-                                                                                    },
-                                                                                    "parts": {
-                                                                                        "mode": "chose",
-                                                                                        "items": [
-                                                                                            {
-                                                                                                "type": {
-                                                                                                    "mode": "chose",
-                                                                                                    "label": "Text"
-                                                                                                }
-                                                                                            }
-                                                                                        ]
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        },
-                                                                        "serviceTier": {
-                                                                            "mode": "chose",
-                                                                            "label": "Empty"
-                                                                        },
-                                                                        "url_context": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "code_execution": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "safetySettings": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "generationConfig": {
-                                                                            "nested": {
-                                                                                "imageConfig": {
-                                                                                    "nested": {
-                                                                                        "imageSize": {
-                                                                                            "mode": "chose",
-                                                                                            "label": "Empty"
-                                                                                        }
-                                                                                    }
-                                                                                },
-                                                                                "stopSequences": {
-                                                                                    "mode": "chose"
-                                                                                },
-                                                                                "thinkingConfig": {
-                                                                                    "nested": {
-                                                                                        "thinking_level": {
-                                                                                            "mode": "chose",
-                                                                                            "label": "Empty"
-                                                                                        },
-                                                                                        "include_thoughts": {
-                                                                                            "mode": "chose"
-                                                                                        }
-                                                                                    }
-                                                                                },
-                                                                                "mediaResolution": {
-                                                                                    "mode": "chose",
-                                                                                    "label": "Empty"
-                                                                                },
-                                                                                "responseMimeType": {
-                                                                                    "mode": "chose",
-                                                                                    "label": "JSON Output"
-                                                                                },
-                                                                                "new_responseSchema": {
-                                                                                    "mode": "chose"
-                                                                                },
-                                                                                "responseModalities": {
-                                                                                    "mode": "chose"
-                                                                                }
-                                                                            }
-                                                                        },
-                                                                        "system_instruction": {
-                                                                            "nested": {
-                                                                                "parts": {
-                                                                                    "mode": "chose",
-                                                                                    "items": [
-                                                                                        null
-                                                                                    ]
-                                                                                }
-                                                                            }
-                                                                        },
-                                                                        "google_maps_context": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "google_search_context": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "file_search_store_context": {
-                                                                            "mode": "chose"
-                                                                        },
-                                                                        "function_declarations_context": {
-                                                                            "mode": "chose"
-                                                                        }
-                                                                    }
+                                                                    "x": 2100,
+                                                                    "y": 1500,
+                                                                    "name": "¿Está repetido?"
                                                                 }
                                                             },
                                                             "onerror": [
@@ -984,7 +558,7 @@
                                                                     "version": 1,
                                                                     "parameters": {},
                                                                     "mapper": {
-                                                                        "body": "{\"error\":\"Comprometer › comprobación de duplicados (Gemini)\"}",
+                                                                        "body": "{\"error\":\"Comprometer › comprobación de duplicados (Claude)\"}",
                                                                         "status": "500",
                                                                         "headers": [
                                                                             {
@@ -995,8 +569,8 @@
                                                                     },
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 2400,
-                                                                            "y": 2100
+                                                                            "x": 2100,
+                                                                            "y": 1800
                                                                         }
                                                                     }
                                                                 },
@@ -1008,8 +582,8 @@
                                                                     "mapper": {},
                                                                     "metadata": {
                                                                         "designer": {
-                                                                            "x": 2400,
-                                                                            "y": 2400
+                                                                            "x": 2100,
+                                                                            "y": 2100
                                                                         }
                                                                     }
                                                                 }
@@ -1022,8 +596,8 @@
                                                             "mapper": null,
                                                             "metadata": {
                                                                 "designer": {
-                                                                    "x": 2700,
-                                                                    "y": 1800
+                                                                    "x": 2400,
+                                                                    "y": 1500
                                                                 }
                                                             },
                                                             "routes": [
@@ -1041,7 +615,7 @@
                                                                                 "conditions": [
                                                                                     [
                                                                                         {
-                                                                                            "a": "{{if(43.result.duplicado; \"si\"; \"no\")}}",
+                                                                                            "a": "{{if(contains(50.text; ifempty(trim(first(split(1107.tools[].input.duplicado; \"·\"))); \"-ninguno-\")); \"si\"; \"no\")}}",
                                                                                             "b": "no",
                                                                                             "o": "text:equal"
                                                                                         }
@@ -1062,8 +636,8 @@
                                                                             },
                                                                             "metadata": {
                                                                                 "designer": {
-                                                                                    "x": 3000,
-                                                                                    "y": 1800,
+                                                                                    "x": 2700,
+                                                                                    "y": 1500,
                                                                                     "name": "Leer las herramientas que tiene"
                                                                                 }
                                                                             },
@@ -1085,8 +659,8 @@
                                                                                     },
                                                                                     "metadata": {
                                                                                         "designer": {
-                                                                                            "x": 3000,
-                                                                                            "y": 2100
+                                                                                            "x": 2700,
+                                                                                            "y": 1800
                                                                                         }
                                                                                     }
                                                                                 },
@@ -1098,89 +672,36 @@
                                                                                     "mapper": {},
                                                                                     "metadata": {
                                                                                         "designer": {
-                                                                                            "x": 3000,
-                                                                                            "y": 2400
+                                                                                            "x": 2700,
+                                                                                            "y": 2100
                                                                                         }
                                                                                     }
                                                                                 }
                                                                             ]
                                                                         },
                                                                         {
-                                                                            "id": 1078,
-                                                                            "module": "gemini-ai:createACompletionGeminiPro",
+                                                                            "id": 1106,
+                                                                            "module": "anthropic-claude:createAMessage",
                                                                             "version": 1,
                                                                             "parameters": {
-                                                                                "__IMTCONN__": "__CONEXION_GEMINI__"
+                                                                                "__IMTCONN__": "__CONEXION_CLAUDE__"
                                                                             },
                                                                             "mapper": {
-                                                                                "model": "gemini-3.8-flash",
-                                                                                "contents": [
+                                                                                "model": "claude-haiku-5-5",
+                                                                                "messages": [
                                                                                     {
                                                                                         "role": "user",
-                                                                                        "parts": [
-                                                                                            {
-                                                                                                "text": "Haz el objetivo y el plan de un compromiso de {{1.agente}}.\n\nCompromiso: «{{3.result.cm_contenido}}»\nAcción: {{3.result.cm_accion}}\nEmpieza: el {{3.result.cm_cuando}}\nVale hasta: {{if(3.result.cm_fin; formatDate(3.result.cm_fin; \"DD/MM/YYYY HH:mm\"; \"Europe/Madrid\"); \"sin fecha de fin\")}}\nCondición: {{ifempty(3.result.cm_condicion; \"ninguna\")}}\nValores: {{ifempty(3.result.cm_simbolos; \"ninguno\")}}\n\nSu interlocutor es {{ifempty(1.usuario; \"el usuario\")}}, con quien habla por un chat.\n\nHerramientas que {{1.agente}} tiene ahora:\n{{1081.body.activas}}\n\nobjetivo: lo que tiene que ser verdad cuando el compromiso esté cumplido. Es un resultado, no una acción: dice cómo han quedado las cosas, no lo que hace {{1.agente}}. Conserva los datos del compromiso y, si termina en [Sin definir: ...], cópialo igual al final. Por ejemplo, el de «Avisar a Ana si Repsol baja de 10 euros» es «Ana sabe que Repsol ha bajado de 10 euros», y el de «Avisar a Ana durante 2027 vigilando Repsol» es «Durante 2027, Ana se entera de lo que pasa con Repsol».\n\npasos: todo lo que hay que hacer para que el objetivo sea verdad, tenga {{1.agente}} las herramientas o no. Piénsalos desde el objetivo hacia atrás: qué hace falta para llegar ahí y qué hace falta antes, hasta un primer paso que no necesite nada previo. Escríbelos en el orden en que se hacen.\n- Cada cosa sin definir es un paso aparte, y va antes de los que dependen de ella. Si {{1.agente}} la puede averiguar estudiando el mercado o buscando información, el paso la averigua; si solo la sabe el interlocutor, porque depende de lo que él prefiera, el paso se la pregunta.\n- Cada paso usa una sola herramienta.\n- Esperar a que llegue el momento no es un paso.\n\nDe cada paso:\n- accion: qué se hace, en una frase corta que empieza por un infinitivo.\n- herramienta: la que hace falta. Estas tienen nombre fijo: cotizar (saber el precio de un valor), calcular (hacer una cuenta o comparar datos), buscar (buscar en internet), recordar (buscar en la memoria de {{1.agente}}), cartera (ver la cartera del interlocutor) y enviar (escribir al interlocutor, para decirle o preguntarle algo). Si no sirve ninguna de estas ni de las que tiene, ponle nombre: un infinitivo en minúsculas que diga lo que haría. Si no se puede saber hasta terminar un paso anterior, escribe «depende del paso N».\n- necesita: los datos que usa y, si salen de un paso anterior, de cuál.\n- devuelve: el dato con el que termina.",
-                                                                                                "type": "text"
-                                                                                            }
-                                                                                        ]
+                                                                                        "content": "<peticion>\nEscribe de forma operacional y concreta el estado de cosas que se lograría si el agente lleva a cabo con éxito el compromiso. Ese es el objetivo.\n\nEl objetivo dice qué habrá ocurrido, no qué hay que hacer. Tiene que ser algo que se pueda ver o contar, para que cualquiera que lo lea sepa qué mirar y diga si ha ocurrido o no. Si el compromiso usa una palabra amplia, como «ayudar» o «mejorar», di en qué hechos se notaría.\n\nDespués escribe los criterios: las preguntas que hay que contestar con un dato para saber si el objetivo se ha cumplido. Empieza por cómo están las cosas antes de hacer nada. Si el compromiso depende de una condición, pregunta también qué ha pasado si no se ha dado. Incluye las preguntas que el compromiso traiga entre corchetes.\n\nNo inventes cantidades, fechas ni condiciones.\nEscribe solo el objetivo y los criterios.\n</peticion>\n\n<ejemplo>\nCompromiso: Avisar a Marta cuando salgan a la venta las entradas del concierto de la Filarmónica en Valencia, si no son muy caras, desde el 10/05/2027 hasta el 17/05/2027. [¿A partir de qué precio son caras?]\n\nObjetivo: Marta ha recibido un aviso de que las entradas del concierto de la Filarmónica en Valencia están a la venta, si han salido entre el 10/05/2027 y el 17/05/2027 y no son muy caras.\n\nCriterios:\n¿Están ya a la venta antes de empezar?\n¿Han salido a la venta entre esas fechas, y qué día?\n¿Cuánto cuestan?\n¿A partir de qué precio son caras?\n¿Qué día recibió Marta el aviso?\nSi no han salido o son muy caras, ¿se ha quedado Marta sin aviso?\n</ejemplo>\n\n<contexto>\nCompromiso: {{1.contenido}}\n</contexto>",
+                                                                                        "inputType": "single"
                                                                                     }
                                                                                 ],
-                                                                                "generationConfig": {
-                                                                                    "imageConfig": {},
-                                                                                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"objetivo\":{\"type\":\"string\"},\"pasos\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"accion\":{\"type\":\"string\"},\"herramienta\":{\"type\":\"string\"},\"necesita\":{\"type\":\"string\"},\"devuelve\":{\"type\":\"string\"}},\"required\":[\"accion\",\"herramienta\",\"necesita\",\"devuelve\"],\"propertyOrdering\":[\"accion\",\"herramienta\",\"necesita\",\"devuelve\"]}}},\"required\":[\"objetivo\",\"pasos\"],\"propertyOrdering\":[\"objetivo\",\"pasos\"]}",
-                                                                                    "thinkingConfig": {
-                                                                                        "thinking_level": "low"
-                                                                                    },
-                                                                                    "responseMimeType": "application/json"
-                                                                                },
-                                                                                "system_instruction": {}
+                                                                                "max_tokens": 8192
                                                                             },
                                                                             "metadata": {
                                                                                 "designer": {
-                                                                                    "x": 3300,
-                                                                                    "y": 1800,
-                                                                                    "name": "Objetivo y plan"
-                                                                                },
-                                                                                "restore": {
-                                                                                    "expect": {
-                                                                                        "model": {
-                                                                                            "mode": "chose",
-                                                                                            "label": "Gemini 3.8 Flash"
-                                                                                        },
-                                                                                        "contents": {
-                                                                                            "mode": "chose",
-                                                                                            "items": [
-                                                                                                {
-                                                                                                    "role": {
-                                                                                                        "mode": "chose",
-                                                                                                        "label": "User"
-                                                                                                    },
-                                                                                                    "parts": {
-                                                                                                        "mode": "chose",
-                                                                                                        "items": [
-                                                                                                            {
-                                                                                                                "type": {
-                                                                                                                    "mode": "chose",
-                                                                                                                    "label": "Text"
-                                                                                                                }
-                                                                                                            }
-                                                                                                        ]
-                                                                                                    }
-                                                                                                }
-                                                                                            ]
-                                                                                        },
-                                                                                        "generationConfig": {
-                                                                                            "nested": {
-                                                                                                "responseMimeType": {
-                                                                                                    "mode": "chose",
-                                                                                                    "label": "JSON Output"
-                                                                                                },
-                                                                                                "new_responseSchema": {
-                                                                                                    "mode": "chose"
-                                                                                                }
-                                                                                            }
-                                                                                        }
-                                                                                    }
+                                                                                    "x": 3000,
+                                                                                    "y": 1500,
+                                                                                    "name": "Objetivo"
                                                                                 }
                                                                             },
                                                                             "onerror": [
@@ -1190,7 +711,7 @@
                                                                                     "version": 1,
                                                                                     "parameters": {},
                                                                                     "mapper": {
-                                                                                        "body": "{\"error\":\"Comprometer › objetivo y plan (Gemini)\"}",
+                                                                                        "body": "{\"error\":\"Comprometer › objetivo (Claude)\"}",
                                                                                         "status": "500",
                                                                                         "headers": [
                                                                                             {
@@ -1201,8 +722,8 @@
                                                                                     },
                                                                                     "metadata": {
                                                                                         "designer": {
-                                                                                            "x": 3300,
-                                                                                            "y": 2100
+                                                                                            "x": 3000,
+                                                                                            "y": 1800
                                                                                         }
                                                                                     }
                                                                                 },
@@ -1214,8 +735,71 @@
                                                                                     "mapper": {},
                                                                                     "metadata": {
                                                                                         "designer": {
+                                                                                            "x": 3000,
+                                                                                            "y": 2100
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "id": 1105,
+                                                                            "module": "anthropic-claude:createAMessage",
+                                                                            "version": 1,
+                                                                            "parameters": {
+                                                                                "__IMTCONN__": "__CONEXION_CLAUDE__"
+                                                                            },
+                                                                            "mapper": {
+                                                                                "model": "claude-haiku-5-5",
+                                                                                "messages": [
+                                                                                    {
+                                                                                        "role": "user",
+                                                                                        "content": "<peticion>\nEscribe el plan: los pasos que tiene que dar el agente para que se cumpla el objetivo, en el orden en que se dan.\n\nPara encontrarlos, parte del paso que deja cumplido el objetivo y ve hacia atrás, mirando qué hace falta antes de cada uno. Las preguntas de los criterios te dicen qué datos hay que conseguir. Si un dato solo lo sabe el usuario, un paso se lo pregunta. Su respuesta llega sola: leerla no es un paso. Esperar no es un paso.\n\nCada paso hace una sola cosa con una herramienta. Elígela de la lista. Si ninguna puede hacerlo, escribe el paso igualmente, ponle nombre a la herramienta que falta y di qué tendría que hacer. No quites ni cambies un paso porque falte su herramienta.\n\nDe cada paso di qué se hace, con qué herramienta, qué se obtiene y qué tiene que haber pasado para seguir.\n\nEscribe solo los pasos.\n</peticion>\n\n<ejemplo>\nUsuario: Marta\n\nObjetivo: Marta ha recibido un aviso de que las entradas del concierto de la Filarmónica en Valencia están a la venta, si han salido entre el 10/05/2027 y el 17/05/2027 y no son muy caras.\n\nCriterios:\n¿Han salido a la venta entre esas fechas, y qué día?\n¿Cuánto cuestan?\n¿A partir de qué precio son caras?\n\nHerramientas:\nbuscar: buscar en internet.\nenviar: escribir al usuario, para decirle o preguntarle algo.\n\nPlan:\n1. Preguntar a Marta a partir de qué precio son caras.\nHerramienta: enviar.\nSe obtiene: el precio que diga Marta.\nPara seguir: Marta ha dicho un precio.\n\n2. Buscar si han salido a la venta y cuánto cuestan.\nHerramienta: buscar.\nSe obtiene: el día de salida y el precio.\nPara seguir: han salido a la venta.\n\n3. Comparar el precio de las entradas con el que dijo Marta.\nHerramienta que falta: calcular. Tendría que comparar dos cantidades.\nSe obtiene: cuál es mayor.\nPara seguir: las entradas cuestan menos de lo que dijo Marta.\n\n4. Escribir a Marta que están a la venta y cuánto cuestan.\nHerramienta: enviar.\nSe obtiene: el día y la hora del mensaje.\nPara terminar: el mensaje ha llegado.\n</ejemplo>\n\n<contexto>\nUsuario: {{ifempty(1.usuario; \"su interlocutor\")}}\n\n{{1106.textResponse}}\n\nHerramientas:\n{{1081.body.activas}}\n</contexto>",
+                                                                                        "inputType": "single"
+                                                                                    }
+                                                                                ],
+                                                                                "max_tokens": 8192
+                                                                            },
+                                                                            "metadata": {
+                                                                                "designer": {
+                                                                                    "x": 3300,
+                                                                                    "y": 1500,
+                                                                                    "name": "Plan"
+                                                                                }
+                                                                            },
+                                                                            "onerror": [
+                                                                                {
+                                                                                    "id": 903,
+                                                                                    "module": "gateway:WebhookRespond",
+                                                                                    "version": 1,
+                                                                                    "parameters": {},
+                                                                                    "mapper": {
+                                                                                        "body": "{\"error\":\"Comprometer › plan (Claude)\"}",
+                                                                                        "status": "500",
+                                                                                        "headers": [
+                                                                                            {
+                                                                                                "key": "Content-Type",
+                                                                                                "value": "application/json"
+                                                                                            }
+                                                                                        ]
+                                                                                    },
+                                                                                    "metadata": {
+                                                                                        "designer": {
                                                                                             "x": 3300,
-                                                                                            "y": 2400
+                                                                                            "y": 1800
+                                                                                        }
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "id": 1003,
+                                                                                    "module": "builtin:Commit",
+                                                                                    "version": 1,
+                                                                                    "parameters": {},
+                                                                                    "mapper": {},
+                                                                                    "metadata": {
+                                                                                        "designer": {
+                                                                                            "x": 3300,
+                                                                                            "y": 2100
                                                                                         }
                                                                                     }
                                                                                 }
@@ -1230,7 +814,7 @@
                                                                                 "input": [
                                                                                     {
                                                                                         "name": "texto",
-                                                                                        "value": "{{1078.candidates[].content.parts[].text}}"
+                                                                                        "value": "{{1105.textResponse}}"
                                                                                     },
                                                                                     {
                                                                                         "name": "activas",
@@ -1242,7 +826,7 @@
                                                                                     },
                                                                                     {
                                                                                         "name": "acto",
-                                                                                        "value": "{{3.result.cm_acto}}"
+                                                                                        "value": "{{1.acto}}"
                                                                                     },
                                                                                     {
                                                                                         "name": "inicio",
@@ -1250,34 +834,18 @@
                                                                                     },
                                                                                     {
                                                                                         "name": "contenido",
-                                                                                        "value": "{{3.result.cm_contenido}}"
-                                                                                    },
-                                                                                    {
-                                                                                        "name": "cada",
-                                                                                        "value": "{{1.cada}}"
-                                                                                    },
-                                                                                    {
-                                                                                        "name": "dia",
-                                                                                        "value": "{{formatDate(3.result.cm_momento; \"DD/MM/YYYY\"; \"Europe/Madrid\")}}"
-                                                                                    },
-                                                                                    {
-                                                                                        "name": "hora",
-                                                                                        "value": "{{formatDate(3.result.cm_momento; \"HH:mm\"; \"Europe/Madrid\")}}"
-                                                                                    },
-                                                                                    {
-                                                                                        "name": "hasta",
-                                                                                        "value": "{{if(3.result.cm_fin; formatDate(3.result.cm_fin; \"DD/MM/YYYY\"; \"Europe/Madrid\"); \"\")}}"
+                                                                                        "value": "{{1.contenido}}"
                                                                                     }
                                                                                 ],
                                                                                 "language": "javascript",
                                                                                 "inputFormat": "editor",
                                                                                 "dependencies": [],
-                                                                                "codeEditorJavascript": "// [Human_proxy] Comprometer · Decidir si puede\n// Gemini dice qué herramienta pide cada paso. Si el agente la tiene o no, lo dice la lista de skills, no Gemini.\n// Si le falta alguna, rechaza la petición y dice por qué. Si no, la acepta.\nconst { texto, activas, agente, acto, inicio, contenido, cada, dia, hora, hasta } = input;\nconst txt = x => (x === undefined || x === null) ? '' : String(x).trim();\nconst nombre = x => txt(x).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');\nconst seguida = x => { const s = txt(x).replace(/\\.$/, ''); return s.charAt(0).toLowerCase() + s.slice(1); };\nlet g;\ntry { g = JSON.parse(txt(texto).replace(/^```(json)?/, '').replace(/```$/, '').trim()); } catch (e) { throw new Error('El objetivo y el plan de Gemini no son un JSON válido'); }\nif (!txt(g.objetivo) || !Array.isArray(g.pasos) || !g.pasos.length) throw new Error('Gemini no ha devuelto el objetivo y los pasos');\n\n// 1. El plan, con lo que tiene y lo que le falta. La lista llega con una skill por línea, que empieza por su nombre y dos puntos\nconst suyas = [...txt(activas).matchAll(/^([a-z_]+):/gm)].map(m => m[1]);\nconst pasos = g.pasos.map((p, i) => {\n  const depende = /^depende/i.test(txt(p.herramienta));\n  const herramienta = depende ? txt(p.herramienta).toLowerCase() : nombre(p.herramienta);\n  return { n: i + 1, accion: txt(p.accion), herramienta, tiene: depende ? 'no se sabe' : suyas.includes(herramienta) ? 'si' : 'no', necesita: txt(p.necesita), devuelve: txt(p.devuelve) };\n});\nconst faltan = pasos.filter((p, i) => p.tiene === 'no' && pasos.findIndex(x => x.herramienta === p.herramienta) === i);\nconst nombres = faltan.map(p => p.herramienta).join(', ');\n\n// 2. Lo que se guarda en la memoria: la petición, la decisión y cómo pensaba hacerlo\nconst encargo = txt(contenido).replace(/\\s*\\n\\s*/g, ' ');\nconst hueco = /\\[Sin definir:\\s*([\\s\\S]*?)\\]\\s*\\.?$/i.exec(encargo);\nconst frase = seguida(hueco ? encargo.slice(0, hueco.index) : encargo);\nconst acepta = !faltan.length, propia = txt(acto) === 'DECISION';\nconst empieza = frase.includes(txt(dia)) ? '' : ` Empieza el ${txt(dia)} a las ${txt(hora)}.`;\nconst vale = txt(hasta) && txt(hasta) !== txt(dia) && !frase.includes(txt(hasta)) ? ` Vale hasta el ${txt(hasta)}.` : '';\nconst repite = txt(cada) && !frase.toLowerCase().includes(txt(cada).toLowerCase()) ? ` Se repite ${txt(cada)}.` : '';\nconst plan = pasos.map(p => `${p.n}) ${seguida(p.accion)} (${p.herramienta})`).join('; ');\nconst decision = acepta\n  ? `${txt(inicio)} ${propia ? 'Lo aceptó.' : `${txt(agente)} la aceptó: ${frase}.`}${empieza}${vale}${repite}${hueco ? ` Queda por definir: ${txt(hueco[1])}` : ''} Cómo decidió hacerlo: ${plan}.`\n  : `${txt(inicio)} Cómo pensaba hacerlo: ${plan}. ${propia ? 'Lo' : `${txt(agente)} la`} rechazó porque le falta: ${nombres}.`;\n\n// 3. La respuesta en neutro, para el usuario\nconst respuesta = acepta\n  ? `Acepto este encargo: ${frase}.${empieza.replace('Empieza', 'Empiezo')}${vale}${repite}${hueco ? ` Queda por definir: ${txt(hueco[1])}` : ''}`\n  : `No puedo aceptar este encargo: ${frase}. Todavía no sé hacer esto: ${faltan.map(p => seguida(p.accion)).join('; ')}.`;\nreturn { objetivo: txt(g.objetivo), plan: JSON.stringify(pasos), faltan: nombres, acepta: acepta ? 'si' : 'no', decision, respuesta };\n"
+                                                                                "codeEditorJavascript": "// [Human_proxy] Comprometer · Decidir si puede\n// El plan dice qué herramienta pide cada paso. Si el agente la tiene o no, lo dice la lista de skills, no el plan.\n// Si le falta alguna, rechaza la petición y dice por qué. Si no, la acepta.\nconst { texto, activas, agente, acto, inicio, contenido } = input;\nconst txt = x => (x === undefined || x === null) ? '' : String(x).trim();\nconst nombre = x => txt(x).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');\nconst seguida = x => { const s = txt(x).replace(/\\.$/, ''); return s.charAt(0).toLowerCase() + s.slice(1); };\n\n// 1. Los pasos del plan, con sus cuatro datos\nconst lineas = txt(texto).replace(/[*#]/g, '').replace(/[ \\t]*(Herramienta(?: que falta)?:|Se obtiene:|Para (?:seguir|terminar):)/g, '\\n$1').split('\\n').map(txt).filter(Boolean);\nconst leidos = [];\nfor (const l of lineas) {\n  const p = leidos[leidos.length - 1];\n  let m;\n  if ((m = /^\\d+[.)]\\s*(.+)$/.exec(l))) leidos.push({ accion: txt(m[1]), herramienta: '', haria: '', obtiene: '', seguir: '' });\n  else if (!p) continue;\n  else if ((m = /^Herramienta(?: que falta)?:\\s*([^.,;:(]+)[.,;:]?\\s*(.*)$/.exec(l))) { p.herramienta = nombre(m[1]); p.haria = txt(m[2]); }\n  else if ((m = /^Se obtiene:\\s*(.+)$/.exec(l))) p.obtiene = txt(m[1]);\n  else if ((m = /^Para (?:seguir|terminar):\\s*(.+)$/.exec(l))) p.seguir = txt(m[1]);\n}\nif (!leidos.length) throw new Error('El plan no trae pasos');\nconst sin = leidos.findIndex(p => !p.herramienta);\nif (sin >= 0) throw new Error(`El paso ${sin + 1} del plan no dice su herramienta`);\n\n// 2. Lo que tiene y lo que le falta. La lista llega con una skill por línea, que empieza por su nombre y dos puntos\nconst suyas = [...txt(activas).matchAll(/^([a-z_]+):/gm)].map(m => m[1]);\nconst pasos = leidos.map((p, i) => ({ n: i + 1, accion: p.accion, herramienta: p.herramienta, tiene: suyas.includes(p.herramienta) ? 'si' : 'no', haria: p.haria, obtiene: p.obtiene, seguir: p.seguir }));\nconst faltan = pasos.filter((p, i) => p.tiene === 'no' && pasos.findIndex(x => x.herramienta === p.herramienta) === i);\nconst nombres = faltan.map(p => p.herramienta).join(', ');\n\n// 3. Lo que se guarda en la memoria: la petición, la decisión y cómo pensaba hacerlo\nconst frase = seguida(txt(contenido).replace(/\\s*\\n\\s*/g, ' ').replace(/(\\s*\\[[^\\]]*\\]\\.?)+\\s*$/, ''));\nconst acepta = !faltan.length, propia = txt(acto) === 'DECISION';\nconst plan = pasos.map(p => `${p.n}) ${seguida(p.accion)} (${p.herramienta})`).join('; ');\nconst decision = acepta\n  ? `${txt(inicio)} ${propia ? 'Lo aceptó.' : `${txt(agente)} la aceptó: ${frase}.`} Cómo decidió hacerlo: ${plan}.`\n  : `${txt(inicio)} Cómo pensaba hacerlo: ${plan}. ${propia ? 'Lo' : `${txt(agente)} la`} rechazó porque le falta: ${nombres}.`;\n\n// 4. La respuesta en neutro, para el usuario: corta. Los pasos van al recuerdo, no aquí\nconst verbos = faltan.map(p => p.herramienta.replace(/_/g, ' '));\nconst noSabe = verbos.length > 1 ? `${verbos.slice(0, -1).join(', ')} ni ${verbos[verbos.length - 1]}` : verbos.join('');\nconst respuesta = acepta ? `Acepto este encargo: ${frase}.` : `No puedo hacer lo que me pides. Todavía no sé ${noSabe}.`;\nreturn { plan: JSON.stringify(pasos), faltan: nombres, acepta: acepta ? 'si' : 'no', decision, respuesta };\n"
                                                                             },
                                                                             "metadata": {
                                                                                 "designer": {
                                                                                     "x": 3600,
-                                                                                    "y": 1800,
+                                                                                    "y": 1500,
                                                                                     "name": "Decidir si puede"
                                                                                 }
                                                                             },
@@ -1300,7 +868,7 @@
                                                                                     "metadata": {
                                                                                         "designer": {
                                                                                             "x": 3600,
-                                                                                            "y": 2100
+                                                                                            "y": 1800
                                                                                         }
                                                                                     }
                                                                                 },
@@ -1313,7 +881,7 @@
                                                                                     "metadata": {
                                                                                         "designer": {
                                                                                             "x": 3600,
-                                                                                            "y": 2400
+                                                                                            "y": 2100
                                                                                         }
                                                                                     }
                                                                                 }
@@ -1337,14 +905,14 @@
                                                                                     },
                                                                                     {
                                                                                         "name": "empezar",
-                                                                                        "value": "{{if(1084.result.acepta = \"si\"; 3.result.cm_ya; \"no\")}}"
+                                                                                        "value": "no"
                                                                                     }
                                                                                 ]
                                                                             },
                                                                             "metadata": {
                                                                                 "designer": {
                                                                                     "x": 3900,
-                                                                                    "y": 1800,
+                                                                                    "y": 1500,
                                                                                     "name": "Aceptada o rechazada"
                                                                                 }
                                                                             }
@@ -1371,33 +939,25 @@
                                                                             "mapper": {
                                                                                 "key": "",
                                                                                 "data": {
-                                                                                    "fin": "{{3.result.cm_fin}}",
-                                                                                    "cada": "{{1.cada}}",
-                                                                                    "chat": "{{3.result.cm_chat}}",
+                                                                                    "chat": "{{1.chat_id}}",
                                                                                     "plan": "{{1084.result.plan}}",
-                                                                                    "linea": "{{formatDate(3.result.cm_momento; \"DD/MM HH:mm\"; \"Europe/Madrid\")}}{{if(3.result.cm_dest; \" chat:\"; \"\")}}{{3.result.cm_dest}} «{{replace(3.result.cm_contenido; newline; \" \")}}»",
-                                                                                    "nivel": "{{3.result.cm_nivel_txt}}",
-                                                                                    "accion": "{{3.result.cm_accion}}",
+                                                                                    "linea": "{{replace(1.contenido; newline; \" \")}}",
                                                                                     "agente": "{{1.agente}}",
                                                                                     "creado": "{{now}}",
                                                                                     "estado": "pendiente",
-                                                                                    "origen": "{{ifempty(1.origen; lower(3.result.cm_acto))}}",
-                                                                                    "momento": "{{3.result.cm_momento}}",
+                                                                                    "origen": "{{ifempty(1.origen; lower(1.acto))}}",
+                                                                                    "usuario": "{{1.usuario}}",
                                                                                     "gastadas": "0",
                                                                                     "intentos": "0",
-                                                                                    "objetivo": "{{1084.result.objetivo}}",
-                                                                                    "peticion": "{{1.peticion}}",
-                                                                                    "simbolos": "{{3.result.cm_simbolos}}",
-                                                                                    "condicion": "{{3.result.cm_condicion}}",
-                                                                                    "destinatario": "{{3.result.cm_dest}}",
-                                                                                    "comprometido_con": "{{3.result.cm_con}}"
+                                                                                    "objetivo": "{{1106.textResponse}}",
+                                                                                    "peticion": "{{1.peticion}}"
                                                                                 },
                                                                                 "overwrite": false
                                                                             },
                                                                             "metadata": {
                                                                                 "designer": {
                                                                                     "x": 4200,
-                                                                                    "y": 1800
+                                                                                    "y": 1500
                                                                                 }
                                                                             },
                                                                             "onerror": [
@@ -1419,7 +979,7 @@
                                                                                     "metadata": {
                                                                                         "designer": {
                                                                                             "x": 4200,
-                                                                                            "y": 2100
+                                                                                            "y": 1800
                                                                                         }
                                                                                     }
                                                                                 },
@@ -1432,7 +992,7 @@
                                                                                     "metadata": {
                                                                                         "designer": {
                                                                                             "x": 4200,
-                                                                                            "y": 2400
+                                                                                            "y": 2100
                                                                                         }
                                                                                     }
                                                                                 }
@@ -1452,7 +1012,7 @@
                                                                                 "conditions": [
                                                                                     [
                                                                                         {
-                                                                                            "a": "{{if(43.result.duplicado; \"si\"; \"no\")}}",
+                                                                                            "a": "{{if(contains(50.text; ifempty(trim(first(split(1107.tools[].input.duplicado; \"·\"))); \"-ninguno-\")); \"si\"; \"no\")}}",
                                                                                             "b": "si",
                                                                                             "o": "text:equal"
                                                                                         }
@@ -1464,18 +1024,18 @@
                                                                                 "variables": [
                                                                                     {
                                                                                         "name": "decision",
-                                                                                        "value": "{{31.cm_inicio}} {{31.cm_sujeto}} rechazó porque ya lo tenía apuntado: {{replace(replace(replace(43.result.duplicado; \"/^[^«]*«/\"; \"\"); \"/»$/\"; \"\"); \"/ *[[]Sin definir.*$/\"; \"\")}}."
+                                                                                        "value": "{{31.cm_inicio}} {{31.cm_sujeto}} rechazó porque ya lo tenía apuntado: {{replace(replace(replace(1107.tools[].input.duplicado; \"/^[0-9a-f]+ · /\"; \"\"); \"/ *[[]¿[^[]*[?]./g\"; \"\"); \"/[.] *$/\"; \"\")}}."
                                                                                     },
                                                                                     {
                                                                                         "name": "respuesta",
-                                                                                        "value": "No hace falta que lo apunte otra vez, porque ya lo tenía: {{replace(replace(replace(43.result.duplicado; \"/^[^«]*«/\"; \"\"); \"/»$/\"; \"\"); \"/ *[[]Sin definir.*$/\"; \"\")}}."
+                                                                                        "value": "No hace falta que lo apunte otra vez, porque ya lo tenía: {{replace(replace(replace(1107.tools[].input.duplicado; \"/^[0-9a-f]+ · /\"; \"\"); \"/ *[[]¿[^[]*[?]./g\"; \"\"); \"/[.] *$/\"; \"\")}}."
                                                                                     }
                                                                                 ]
                                                                             },
                                                                             "metadata": {
                                                                                 "designer": {
-                                                                                    "x": 3000,
-                                                                                    "y": 2700,
+                                                                                    "x": 2700,
+                                                                                    "y": 2400,
                                                                                     "name": "Rechazada: ya lo tenía"
                                                                                 }
                                                                             }
@@ -1510,8 +1070,8 @@
                             },
                             "metadata": {
                                 "designer": {
-                                    "x": 1200,
-                                    "y": 3000,
+                                    "x": 900,
+                                    "y": 2700,
                                     "name": "Lo que se ha decidido"
                                 }
                             }
@@ -1523,127 +1083,20 @@
                             "mapper": null,
                             "metadata": {
                                 "designer": {
-                                    "x": 1500,
-                                    "y": 3000
+                                    "x": 1200,
+                                    "y": 2700
                                 }
                             },
                             "routes": [
                                 {
                                     "flow": [
                                         {
-                                            "id": 1094,
-                                            "module": "http:MakeRequest",
-                                            "version": 4,
-                                            "parameters": {
-                                                "tlsType": "",
-                                                "apiKeyAccount": "__CONEXION_API_KEY_MAKE__",
-                                                "authenticationType": "apiKeyConnection"
-                                            },
-                                            "filter": {
-                                                "name": "Lo ha pedido el usuario",
-                                                "conditions": [
-                                                    [
-                                                        {
-                                                            "a": "{{3.result.cm_acto}}",
-                                                            "b": "REQUEST",
-                                                            "o": "text:equal"
-                                                        }
-                                                    ],
-                                                    [
-                                                        {
-                                                            "a": "{{3.result.cm_acto}}",
-                                                            "b": "UNREQUEST",
-                                                            "o": "text:equal"
-                                                        }
-                                                    ]
-                                                ]
-                                            },
-                                            "mapper": {
-                                                "url": "https://hook.eu1.make.com/__WEBHOOK_ENVIAR__",
-                                                "method": "post",
-                                                "timeout": 60,
-                                                "contentType": "json",
-                                                "inputMethod": "jsonString",
-                                                "shareCookies": false,
-                                                "parseResponse": true,
-                                                "allowRedirects": true,
-                                                "stopOnHttpError": true,
-                                                "jsonStringBodyContent": "{\"agente\": \"{{escapeJSON(1.agente)}}\", \"chat_id\": \"{{3.result.cm_chat}}\", \"usuario\": \"{{escapeJSON(1.usuario)}}\", \"texto\": \"{{escapeJSON(1092.respuesta)}}\"}",
-                                                "requestCompressedContent": true
-                                            },
-                                            "metadata": {
-                                                "designer": {
-                                                    "x": 1800,
-                                                    "y": 3000,
-                                                    "name": "Contestar al usuario (Enviar)"
-                                                },
-                                                "restore": {
-                                                    "expect": {
-                                                        "method": {
-                                                            "mode": "chose",
-                                                            "label": "POST"
-                                                        },
-                                                        "headers": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "contentType": {
-                                                            "label": "application/jsonEnter data in the JSON format, as a string or using a data structure."
-                                                        },
-                                                        "inputMethod": {
-                                                            "label": "JSON stringEnter the JSON body as a raw text string. If values contain JSON reserved characters, you must escape them manually."
-                                                        },
-                                                        "shareCookies": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "parseResponse": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "allowRedirects": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "paginationType": {
-                                                            "label": "Empty"
-                                                        },
-                                                        "queryParameters": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "stopOnHttpError": {
-                                                            "mode": "chose"
-                                                        },
-                                                        "requestCompressedContent": {
-                                                            "mode": "chose"
-                                                        }
-                                                    },
-                                                    "parameters": {
-                                                        "tlsType": {
-                                                            "label": "Empty"
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                            "onerror": [
-                                                {
-                                                    "id": 1097,
-                                                    "module": "builtin:Resume",
-                                                    "version": 1,
-                                                    "parameters": {},
-                                                    "mapper": {},
-                                                    "metadata": {
-                                                        "designer": {
-                                                            "x": 1800,
-                                                            "y": 3300
-                                                        }
-                                                    }
-                                                }
-                                            ]
-                                        },
-                                        {
                                             "id": 1096,
                                             "module": "gateway:WebhookRespond",
                                             "version": 1,
                                             "parameters": {},
                                             "mapper": {
-                                                "body": "{\"decision\": \"{{escapeJSON(1092.decision)}}\", \"enviada\": \"{{if(1094.data.estado = \"hecho\"; \"si\"; \"no\")}}\", \"respuesta\": \"{{escapeJSON(ifempty(1094.data.datos.texto; 1092.respuesta))}}\"}",
+                                                "body": "{\"respuesta\": \"{{escapeJSON(1092.respuesta)}}\"}",
                                                 "status": "200",
                                                 "headers": [
                                                     {
@@ -1654,8 +1107,9 @@
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 2100,
-                                                    "y": 3000
+                                                    "x": 1500,
+                                                    "y": 2700,
+                                                    "name": "Contestar al Loop"
                                                 }
                                             },
                                             "onerror": [
@@ -1667,66 +1121,8 @@
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 2100,
-                                                            "y": 3300
-                                                        }
-                                                    }
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                },
-                                {
-                                    "flow": [
-                                        {
-                                            "id": 1095,
-                                            "module": "gateway:WebhookRespond",
-                                            "version": 1,
-                                            "parameters": {},
-                                            "filter": {
-                                                "name": "Lo ha decidido el agente",
-                                                "conditions": [
-                                                    [
-                                                        {
-                                                            "a": "{{3.result.cm_acto}}",
-                                                            "b": "REQUEST",
-                                                            "o": "text:notequal"
-                                                        },
-                                                        {
-                                                            "a": "{{3.result.cm_acto}}",
-                                                            "b": "UNREQUEST",
-                                                            "o": "text:notequal"
-                                                        }
-                                                    ]
-                                                ]
-                                            },
-                                            "mapper": {
-                                                "body": "{\"decision\": \"{{escapeJSON(1092.decision)}}\", \"enviada\": \"no\", \"respuesta\": \"\"}",
-                                                "status": "200",
-                                                "headers": [
-                                                    {
-                                                        "key": "Content-Type",
-                                                        "value": "application/json"
-                                                    }
-                                                ]
-                                            },
-                                            "metadata": {
-                                                "designer": {
-                                                    "x": 1800,
-                                                    "y": 3600
-                                                }
-                                            },
-                                            "onerror": [
-                                                {
-                                                    "id": 1098,
-                                                    "module": "builtin:Commit",
-                                                    "version": 1,
-                                                    "parameters": {},
-                                                    "mapper": {},
-                                                    "metadata": {
-                                                        "designer": {
-                                                            "x": 1800,
-                                                            "y": 3900
+                                                            "x": 1500,
+                                                            "y": 3000
                                                         }
                                                     }
                                                 }
@@ -1766,13 +1162,13 @@
                                                 "parseResponse": true,
                                                 "allowRedirects": true,
                                                 "stopOnHttpError": true,
-                                                "jsonStringBodyContent": "{\"memoria\": \"{{escapeJSON(1092.decision)}}\", \"tipo\": \"compromiso\", \"agente\": \"{{escapeJSON(1.agente)}}\", \"chat_id\": \"{{ifempty(3.result.cm_chat; \"GLOBAL\")}}\", \"autor\": \"{{if(3.result.cm_acto = \"DECISION\"; \"agente\"; \"usuario\")}}\"}",
+                                                "jsonStringBodyContent": "{\"memoria\": \"{{escapeJSON(1092.decision)}}\", \"tipo\": \"compromiso\", \"agente\": \"{{escapeJSON(1.agente)}}\", \"chat_id\": \"{{ifempty(1.chat_id; \"GLOBAL\")}}\", \"autor\": \"{{if(1.acto = \"DECISION\"; \"agente\"; \"usuario\")}}\"}",
                                                 "requestCompressedContent": true
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 1800,
-                                                    "y": 4200,
+                                                    "x": 1500,
+                                                    "y": 3300,
                                                     "name": "Guardar en la memoria"
                                                 },
                                                 "restore": {
@@ -1829,17 +1225,17 @@
                                                     },
                                                     "mapper": {
                                                         "tipo": "compromiso",
-                                                        "autor": "{{if(3.result.cm_acto = \"DECISION\"; \"agente\"; \"usuario\")}}",
+                                                        "autor": "{{if(1.acto = \"DECISION\"; \"agente\"; \"usuario\")}}",
                                                         "table": "memory_stream",
                                                         "agente": "{{1.agente}}",
-                                                        "chat_id": "{{ifempty(3.result.cm_chat; \"GLOBAL\")}}",
+                                                        "chat_id": "{{ifempty(1.chat_id; \"GLOBAL\")}}",
                                                         "memoria": "{{1092.decision}}",
                                                         "ultimo_acceso": "{{now}}"
                                                     },
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1800,
-                                                            "y": 4500,
+                                                            "x": 1500,
+                                                            "y": 3600,
                                                             "name": "Si falla Memorizar, guardarlo directamente"
                                                         }
                                                     }
@@ -1852,8 +1248,8 @@
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1800,
-                                                            "y": 4800
+                                                            "x": 1500,
+                                                            "y": 3900
                                                         }
                                                     }
                                                 }
@@ -1888,8 +1284,8 @@
                                             },
                                             "metadata": {
                                                 "designer": {
-                                                    "x": 1800,
-                                                    "y": 5100,
+                                                    "x": 1500,
+                                                    "y": 4200,
                                                     "name": "Poner en marcha Cumplir"
                                                 },
                                                 "restore": {
@@ -1909,8 +1305,8 @@
                                                     "mapper": {},
                                                     "metadata": {
                                                         "designer": {
-                                                            "x": 1800,
-                                                            "y": 5400
+                                                            "x": 1500,
+                                                            "y": 4500
                                                         }
                                                     }
                                                 }
@@ -1949,7 +1345,7 @@
                 "moduleIds": [
                     1
                 ],
-                "content": "<p><strong>Reglas de compromiso (Shoham)</strong></p><p>Recibe un acto: REQUEST (lo que pide el usuario, desde Clasificar, a través del Loop), UNREQUEST (el usuario lo anula) o DECISION (el agente se compromete consigo mismo, desde Reflexionar o Noticias). Campos: agente, chat_id, usuario, acto, accion, dia, hora, fin, cada, condicion, simbolos, contenido, peticion, origen y nivel. Si lo ha pedido el usuario, le dice la decisión por medio de (17) Enviar. Guarda la petición y la decisión en la memoria y responde en JSON.</p>",
+                "content": "<p><strong>Comprometer</strong></p><p>Convierte un compromiso en un objetivo y un plan, y mira si el agente tiene las herramientas para llevarlo a cabo. Recibe: agente, chat_id, usuario, acto, contenido (el compromiso, ya completo) y peticion (lo que dijo el usuario). El acto es REQUEST (pide algo), UNREQUEST (pide que se deje de hacer) o DECISION (se lo propone el agente). Guarda la petición y la decisión en la memoria y devuelve un solo dato: respuesta. No escribe al usuario: eso lo hace el Loop.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
@@ -1957,9 +1353,9 @@
             },
             {
                 "moduleIds": [
-                    60
+                    1108
                 ],
-                "content": "<p><strong>Anular</strong></p><p>Gemini decide por el significado qué compromisos de este chat anula lo que pide el usuario. Si dice un día, solo los de ese día. El módulo 1064 los borra del almacén por su clave, y la decisión queda en la memoria (módulo 1100).</p>",
+                "content": "<p><strong>Anular</strong></p><p>Claude decide por el significado qué compromisos de este chat anula lo que pide el usuario. Si dice un día, solo los de ese día. El módulo 1064 los borra del almacén por su clave, y la decisión queda en la memoria (módulo 1100).</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
@@ -1969,7 +1365,7 @@
                 "moduleIds": [
                     1084
                 ],
-                "content": "<p><strong>¿Puede hacerlo?</strong></p><p>Gemini hace el objetivo y el plan (módulo 1078) y dice qué herramienta pide cada paso. Aquí el código mira si el agente la tiene en el catálogo de skills. Si le falta alguna, rechaza la petición y dice cuál.</p>",
+                "content": "<p><strong>¿Puede hacerlo?</strong></p><p>Claude hace primero el objetivo (módulo 1106) y después el plan (módulo 1105), con una herramienta en cada paso. Aquí el código mira si el agente la tiene en el catálogo de skills. Si le falta alguna, rechaza la petición y dice cuál.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"
@@ -1979,7 +1375,7 @@
                 "moduleIds": [
                     33
                 ],
-                "content": "<p><strong>Alta</strong></p><p>Solo si no está repetida y el agente tiene todas las herramientas del plan. Lo mismo para dos días distintos son dos compromisos. Nace en estado «pendiente», con 0 intentos, y lleva su objetivo, su plan y cada cuánto se repite. Los datos se comprueban antes, en el módulo 31, y el tope de 10 por chat, en el router 70.</p>",
+                "content": "<p><strong>Alta</strong></p><p>Solo si no está repetido y el agente tiene todas las herramientas del plan. Guarda quién lo pide, la petición, el compromiso (en linea), el objetivo con sus criterios y el plan. Nace en estado «pendiente», con 0 intentos. El tope de 10 por chat se mira antes, en el router 70.</p>",
                 "isFilterNote": false,
                 "metadata": {
                     "color": "#9138FE"

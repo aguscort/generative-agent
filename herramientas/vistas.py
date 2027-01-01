@@ -25,6 +25,7 @@ FAMILIAS = {
     "make":     ("Make → otro escenario", "#6D28D9"),
     "supabase": ("Supabase", "#3ECF8E"),
     "gemini":   ("Gemini", "#8E4EC6"),
+    "claude":   ("Claude", "#D97757"),
     "almacen":  ("Almacén de datos", "#12A594"),
     "flujo":    ("Control de flujo", "#5B8C2A"),
     "util":     ("Herramientas", "#687076"),
@@ -42,6 +43,7 @@ def familia(tipo):
     if app == "http": return "http"
     if app in ("telegram", "supabase", "make", "json", "rss"): return app
     if app.startswith("gemini"): return "gemini"
+    if app.startswith("anthropic"): return "claude"
     if app == "datastore": return "almacen"
     if app == "builtin": return "flujo"
     if app == "util": return "util" if accion in ("SetVariables", "GetVariables") else "flujo"
@@ -60,7 +62,7 @@ def etiqueta(m):
         "builtin:Commit": "Commit", "util:TextAggregator": "Agregador", "util:FunctionAggregator2": "Agregador",
         "util:SetVariables": "Variables", "util:GetVariables": "Variables", "code:ExecuteCode": "Código", "json:ParseJSON": "JSON",
         "gemini-ai:generateEmbeddings": "Embedding",
-    }.get(tipo, {"telegram": "Telegram", "supabase": "Supabase", "datastore": "Almacén", "gemini-ai": "Gemini", "rss": "RSS"}.get(app, app))
+    }.get(tipo, {"telegram": "Telegram", "supabase": "Supabase", "datastore": "Almacén", "gemini-ai": "Gemini", "anthropic-claude": "Claude", "rss": "RSS"}.get(app, app))
 
 
 def webhook_de(m):

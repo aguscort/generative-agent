@@ -28,56 +28,68 @@
             }
         },
         {
-            "id": 54,
-            "module": "datastore:SearchRecord",
+            "id": 975,
+            "module": "anthropic-claude:createAMessage",
             "version": 1,
             "parameters": {
-                "limit": 20,
-                "datastore": "__ALMACEN_COMPROMISOS__",
-                "continueWhenNoRes": true
+                "__IMTCONN__": "__CONEXION_CLAUDE__"
             },
             "mapper": {
-                "sort": [
+                "model": "claude-haiku-5-5",
+                "tools": [
                     {
-                        "key": "momento",
-                        "order": 1
+                        "name": "resultado",
+                        "type": "custom",
+                        "description": "Devuelve qué hace el usuario con su último mensaje",
+                        "input_schema": {
+                            "type": "object",
+                            "required": [
+                                "acto"
+                            ],
+                            "properties": {
+                                "acto": {
+                                    "enum": [
+                                        "REQUEST",
+                                        "UNREQUEST",
+                                        "INFORM",
+                                        "NINGUNO"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        }
                     }
                 ],
-                "filter": [
-                    [
-                        {
-                            "a": "agente",
-                            "b": "{{1.agente}}",
-                            "o": "text:equal"
-                        },
-                        {
-                            "a": "chat",
-                            "b": "{{1.chat_id}}",
-                            "o": "text:equal"
-                        },
-                        {
-                            "a": "estado",
-                            "b": "cumplido",
-                            "o": "text:notequal"
-                        }
-                    ]
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "<peticion>\nDi qué hace el usuario con su último mensaje:\nREQUEST: pide algo.\nUNREQUEST: pide que se deje de hacer algo.\nINFORM: cuenta algo o pregunta algo que se puede contestar ya.\nNINGUNO: no espera respuesta.\n</peticion>\n\n<ejemplo>\nConversación: el agente dijo: «¿Quieres que te avise cuando salgan las entradas?»\nMensaje del usuario: «Vale»\nResultado: REQUEST\n</ejemplo>\n\n<contexto>\nEl agente es {{1.agente}}. El usuario es {{ifempty(1.usuario; \"su interlocutor\")}}.\n\nConversación:\n{{ifempty(1.mensajes; \"ninguna\")}}\n\nÚltimo mensaje del usuario:\n«{{1.mensaje}}»\n</contexto>",
+                        "inputType": "single"
+                    }
                 ],
-                "mappAbleLimit": ""
+                "max_tokens": 1024,
+                "tool_choice": {
+                    "name": "resultado",
+                    "type": "tool",
+                    "disable_parallel_tool_use": true
+                }
             },
             "metadata": {
                 "designer": {
                     "x": 300,
-                    "y": 0
+                    "y": 0,
+                    "name": "Categorizar"
                 }
             },
             "onerror": [
                 {
-                    "id": 954,
+                    "id": 978,
                     "module": "gateway:WebhookRespond",
                     "version": 1,
                     "parameters": {},
                     "mapper": {
-                        "body": "{\"error\": \"Clasificar › lectura de los compromisos (almacén Compromisos)\"}",
+                        "body": "{\"error\": \"Clasificar › clasificación del mensaje (Claude)\"}",
                         "status": "500",
                         "headers": [
                             {
@@ -94,7 +106,7 @@
                     }
                 },
                 {
-                    "id": 955,
+                    "id": 979,
                     "module": "builtin:Commit",
                     "version": 1,
                     "parameters": {},
@@ -109,281 +121,336 @@
             ]
         },
         {
-            "id": 55,
-            "module": "util:TextAggregator",
+            "id": 962,
+            "module": "builtin:BasicRouter",
             "version": 1,
-            "parameters": {
-                "feeder": 54,
-                "rowSeparator": "\n"
-            },
-            "mapper": {
-                "value": "{{54.data.linea}}"
-            },
+            "mapper": null,
             "metadata": {
                 "designer": {
                     "x": 600,
                     "y": 0
                 }
-            }
-        },
-        {
-            "id": 956,
-            "module": "supabase:makeAnApiCall",
-            "version": 1,
-            "parameters": {
-                "__IMTCONN__": "__CONEXION_SUPABASE__"
             },
-            "mapper": {
-                "qs": [
-                    {
-                        "key": "select",
-                        "value": "memoria"
-                    },
-                    {
-                        "key": "agente",
-                        "value": "eq.{{1.agente}}"
-                    },
-                    {
-                        "key": "chat_id",
-                        "value": "eq.{{1.chat_id}}"
-                    },
-                    {
-                        "key": "or",
-                        "value": "(tipo.eq.compromiso,autor.eq.usuario,memoria.like.*su compromiso*)"
-                    },
-                    {
-                        "key": "order",
-                        "value": "creado.desc"
-                    },
-                    {
-                        "key": "limit",
-                        "value": "40"
-                    }
-                ],
-                "url": "/rest/v1/memory_stream",
-                "body": "",
-                "method": "GET",
-                "headers": []
-            },
-            "metadata": {
-                "designer": {
-                    "x": 900,
-                    "y": 0,
-                    "name": "Leer las peticiones anteriores"
-                }
-            },
-            "onerror": [
+            "routes": [
                 {
-                    "id": 958,
-                    "module": "gateway:WebhookRespond",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {
-                        "body": "{\"error\": \"Clasificar › lectura de las peticiones anteriores (Supabase)\"}",
-                        "status": "500",
-                        "headers": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ]
-                    },
-                    "metadata": {
-                        "designer": {
-                            "x": 900,
-                            "y": 300
-                        }
-                    }
-                },
-                {
-                    "id": 960,
-                    "module": "builtin:Commit",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {},
-                    "metadata": {
-                        "designer": {
-                            "x": 900,
-                            "y": 600
-                        }
-                    }
-                }
-            ]
-        },
-        {
-            "id": 50,
-            "module": "gemini-ai:createACompletionGeminiPro",
-            "version": 1,
-            "parameters": {
-                "__IMTCONN__": "__CONEXION_GEMINI__"
-            },
-            "mapper": {
-                "model": "gemini-3.8-flash",
-                "contents": [
-                    {
-                        "role": "user",
-                        "parts": [
-                            {
-                                "text": "<task_instructions>\nLee el mensaje que el interlocutor acaba de enviar a {{1.agente}} y decide qué curso de acción debe seguir {{1.agente}} y qué acto de habla es, según el modelo de compromisos de Shoham.\n\nPrimero examina el mensaje: qué dice el interlocutor, qué quiere o necesita, a qué se refiere en la conversación reciente y qué datos concretos aporta. Después propón el curso de acción de {{1.agente}} y clasifícalo en uno de los actos siguientes. Si es una petición, conviértela en el enunciado de un compromiso.\n</task_instructions>\n\n<agent_capabilities>\nLas acciones de {{1.agente}} son:\n- informar: escribir al interlocutor para avisarle de algo, darle un dato o contestarle. Es la que corresponde siempre que el interlocutor quiera enterarse de algo, aunque antes haya que buscarlo, consultarlo o vigilarlo;\n- preguntar: hacerle una pregunta;\n- investigar: buscar información sobre un tema, sin escribir a nadie;\n- cotizar: consultar precios de valores, sin escribir a nadie;\n- estudiar: analizar un evento o un dato económico, sin escribir a nadie.\n\n{{1.agente}} trabaja los laborables de 8:00 a 20:30. Lo que le pidan para otro momento lo hará el siguiente laborable a las 8:00, o ese mismo día a las 8:00 si se lo piden para antes de esa hora.\n</agent_capabilities>\n\n<speech_acts_definitions>\nActos posibles:\n- REQUEST: el interlocutor pide algo, o acepta algo que {{1.agente}} le ofreció en su último mensaje, y para dárselo hay que hacer, averiguar o calcular algo. Da igual que sea para ahora o para más adelante, y que {{1.agente}} sepa hacerlo o no.\n- UNREQUEST: el interlocutor le pide que deje de hacer algo («ya no hace falta que me avises», «no me escribas más sobre Repsol», «olvida lo de Inditex»).\n- INFORM: el curso de acción es contestar ahora y nada más, porque el interlocutor le comunica un hecho, le saluda, le comenta algo o le hace una pregunta que se contesta entera con la información de <context>.\n- NINGUNO: el curso de acción es no hacer nada, ni siquiera contestar.\n</speech_acts_definitions>\n\n<field_definitions>\nCampos:\n- examen: el examen del mensaje, en dos o tres frases: qué dice, qué quiere o necesita el interlocutor y qué datos aporta.\n- curso_accion: lo que {{1.agente}} debe hacer ante este mensaje, descrito con libertad y con los datos concretos que haya: qué haría, cuándo y por qué.\n- acto: el acto que corresponde a ese curso de acción.\n- accion: una de las acciones anteriores; en UNREQUEST, vacía si le libera de todo.\n- dia (AAAA-MM-DD) y hora (HH:mm), en hora de Madrid; vacíos si es para ahora o no se dice.\n- fin (AAAA-MM-DD): hasta cuándo vale el encargo si el interlocutor lo dice; si no, vacío.\n- cada: cada cuánto se repite el encargo si el interlocutor lo dice (por ejemplo «cada lunes» o «todos los días»); si no, vacío.\n- condicion: la condición de la que depende, escrita de forma que se pueda comprobar con datos (por ejemplo «Inditex por debajo de 50 euros»); si no hay, vacía.\n- simbolos: símbolos de Yahoo Finance de los valores implicados, separados por comas (por ejemplo ITX.MC, SAN.MC, ^IBEX); si no hay, vacío.\n- frase: la petición como algo que {{1.agente}} tiene que hacer. Conserva sus palabras, corrige las erratas y cambia solo dos cosas:\n  - las personas: el verbo pasa a infinitivo, y «me» o «mi» pasan a referirse a {{ifempty(1.usuario; \"su interlocutor\")}};\n  - las fechas: se escriben enteras, para que se entiendan igual cualquier otro día. «Mañana a las 9» o «el lunes a las 9» pasan a ser «el DD/MM/AAAA a las 09:00», y «el próximo año», «durante AAAA».\n- preguntas: todo lo que la petición deja sin definir, con una pregunta breve para cada cosa. Mira cada una de sus palabras y también lo que no menciona: cuánto, con qué criterio, cada cuánto si hay que hacerlo más de una vez, qué hacer con el resultado. Algo está sin definir si se puede entender de varias maneras y habría que hacer cosas distintas según cuál se elija, o si falta un dato sin el que no se puede hacer o no se sabría cuándo está hecho. No preguntes lo que el interlocutor quiere averiguar, porque eso es el encargo, ni cuándo empezar ni por dónde escribirle: si no dice cuándo, es ahora, y siempre se le escribe por este chat. De cada una:\n  - pregunta: la pregunta, sobre una sola cosa;\n  - respuesta: lo que la contesta en <context>. Mira sobre todo si el interlocutor pidió antes lo mismo con otra cosa: aunque cambie el nombre, lo que quiso entonces es lo que quiere ahora. Los datos que solo valen para aquel caso, como un precio, no sirven. Si hay dos respuestas distintas, vale la más reciente. Si nada la contesta, vacía: no la inventes;\n  - origen: de dónde sale la respuesta; si no la hay, vacío.\n- contenido: en REQUEST, el enunciado del compromiso: la frase reescrita con todas las respuestas dentro, de forma que se entienda sin leer las preguntas; si quedan preguntas sin respuesta, van juntas al final, así: [Sin definir: ...]. En UNREQUEST, de qué le libera.\n- respuesta: lo que {{1.agente}} contesta ahora al interlocutor, en una o dos frases. Va en neutro, sin personaje, porque la voz de {{1.agente}} se la pone otro paso. Le habla de tú, en su idioma, y no inventa recuerdos, precios ni cotizaciones que no aparezcan en <context>.\n\nCuándo se rellenan:\n- examen, curso_accion y acto, siempre.\n- En REQUEST, también los demás campos que correspondan, salvo respuesta.\n- En UNREQUEST, también los demás campos que correspondan, salvo frase, preguntas y respuesta.\n- En INFORM, también respuesta; los demás, vacíos.\n- En NINGUNO, todos los demás vacíos.\nUn campo vacío se deja en blanco, sin escribir la palabra «vacío».\n</field_definitions>\n\n<context>\nAhora es {{switch(formatDate(now; \"d\"; \"Europe/Madrid\"); 0; \"domingo\"; 1; \"lunes\"; 2; \"martes\"; 3; \"miércoles\"; 4; \"jueves\"; 5; \"viernes\"; 6; \"sábado\")}}, {{formatDate(now; \"YYYY-MM-DD [a las] HH:mm\"; \"Europe/Madrid\")}}, hora de Madrid.\n\nEl interlocutor se llama {{ifempty(1.usuario; \"(no se sabe)\")}}.\n\nQuién es {{1.agente}}:\n{{1.descripcion}}\n\nLo que {{1.agente}} ha llegado a saber de sí mismo y de su interlocutor (si está vacío, ignóralo):\n{{1.resumen}}\n\nLo que {{1.agente}} recuerda relacionado con este mensaje (si está vacío, no recuerda nada):\n{{1.recuerdos}}\n\nPeticiones anteriores, con lo que decidió {{1.agente}} y cómo pensaba hacerlo, y otros mensajes del interlocutor, de lo más nuevo a lo más antiguo:\n{{ifempty(join(map(956.body; \"memoria\"); newline); \"Ninguno.\")}}\n\nConversación reciente, de lo más antiguo a lo más nuevo:\n{{1.mensajes}}\n\nCompromisos vigentes de {{1.agente}} en este chat:\n{{ifempty(trim(55.text); \"ninguno\")}}\n\nMensaje que debes clasificar: «{{1.mensaje}}»\n</context>",
-                                "type": "text"
-                            }
-                        ]
-                    }
-                ],
-                "generationConfig": {
-                    "imageConfig": {},
-                    "responseSchema": "{\"type\":\"object\",\"properties\":{\"examen\":{\"type\":\"string\"},\"curso_accion\":{\"type\":\"string\"},\"acto\":{\"type\":\"string\",\"enum\":[\"REQUEST\",\"UNREQUEST\",\"INFORM\",\"NINGUNO\"]},\"accion\":{\"type\":\"string\"},\"dia\":{\"type\":\"string\"},\"hora\":{\"type\":\"string\"},\"fin\":{\"type\":\"string\"},\"cada\":{\"type\":\"string\"},\"condicion\":{\"type\":\"string\"},\"simbolos\":{\"type\":\"string\"},\"frase\":{\"type\":\"string\"},\"preguntas\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"pregunta\":{\"type\":\"string\"},\"respuesta\":{\"type\":\"string\"},\"origen\":{\"type\":\"string\"}},\"required\":[\"pregunta\",\"respuesta\",\"origen\"],\"propertyOrdering\":[\"pregunta\",\"respuesta\",\"origen\"]}},\"contenido\":{\"type\":\"string\"},\"respuesta\":{\"type\":\"string\"}},\"required\":[\"examen\",\"curso_accion\",\"acto\",\"accion\",\"dia\",\"hora\",\"fin\",\"cada\",\"condicion\",\"simbolos\",\"frase\",\"preguntas\",\"contenido\",\"respuesta\"],\"propertyOrdering\":[\"examen\",\"curso_accion\",\"acto\",\"accion\",\"dia\",\"hora\",\"fin\",\"cada\",\"condicion\",\"simbolos\",\"frase\",\"preguntas\",\"contenido\",\"respuesta\"]}",
-                    "thinkingConfig": {
-                        "thinking_level": "low"
-                    },
-                    "responseMimeType": "application/json"
-                },
-                "system_instruction": {
-                    "parts": [
+                    "flow": [
                         {
-                            "text": "Clasificas mensajes para un agente que funciona con el modelo de compromisos de Shoham. Respondes solo con el JSON pedido y no inventas datos que la conversación no da."
-                        }
-                    ]
-                }
-            },
-            "metadata": {
-                "designer": {
-                    "x": 1200,
-                    "y": 0,
-                    "name": "Clasificar y enunciar el compromiso"
-                },
-                "restore": {
-                    "expect": {
-                        "model": {
-                            "mode": "chose",
-                            "label": "Gemini 3.8 Flash"
-                        },
-                        "contents": {
-                            "mode": "chose",
-                            "items": [
+                            "id": 976,
+                            "module": "anthropic-claude:createAMessage",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_CLAUDE__"
+                            },
+                            "filter": {
+                                "name": "REQUEST o UNREQUEST",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{975.tools[].input.acto}}",
+                                            "b": "REQUEST",
+                                            "o": "text:equal"
+                                        }
+                                    ],
+                                    [
+                                        {
+                                            "a": "{{975.tools[].input.acto}}",
+                                            "b": "UNREQUEST",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "model": "claude-haiku-5-5",
+                                "messages": [
+                                    {
+                                        "role": "user",
+                                        "content": "<peticion>\nReescribe la petición del usuario como un compromiso: una sola frase, casi con sus mismas palabras, que diga lo que el agente tiene que hacer. Quien la lea sin haber visto la conversación tiene que saber exactamente qué hay que hacer, así que mete dentro lo que el contexto aclare. Lo que siga sin definir ponlo detrás, como preguntas entre corchetes. No inventes nada.\nTodo compromiso lleva sus fechas completas, como 02/01/2027: el día en que hay que hacerlo o, si es para un periodo, desde cuándo y hasta cuándo. Si se puede hacer ya, es para hoy. Si hay que esperar a que pase algo y no se dice hasta cuándo, es desde hoy y durante una semana.\nEscribe solo el compromiso.\n</peticion>\n\n<ejemplo>\nHoy es 10/05/2027.\nConversación: Marta dijo: «Quiero ir al concierto de la Filarmónica en Valencia»\nMensaje de Marta: «Avísame cuando salgan las entradas, si no son muy caras»\nCompromiso: Avisar a Marta cuando salgan a la venta las entradas del concierto de la Filarmónica en Valencia, si no son muy caras, desde el 10/05/2027 hasta el 17/05/2027. [¿A partir de qué precio son caras?]\n</ejemplo>\n\n<contexto>\nAhora es {{switch(formatDate(now; \"d\"; \"Europe/Madrid\"); 0; \"domingo\"; 1; \"lunes\"; 2; \"martes\"; 3; \"miércoles\"; 4; \"jueves\"; 5; \"viernes\"; 6; \"sábado\")}}, {{formatDate(now; \"YYYY-MM-DD [a las] HH:mm\"; \"Europe/Madrid\")}}, hora de Madrid.\n\nEl agente es {{1.agente}}. {{1.descripcion}}\nEl usuario es {{ifempty(1.usuario; \"su interlocutor\")}}.\n\nLo que el agente ha aprendido sobre el usuario:\n{{ifempty(1.cache; \"nada\")}}\n\nRecuerdos:\n{{ifempty(1.recuerdos; \"ninguno\")}}\n\nConversación:\n{{ifempty(1.mensajes; \"ninguna\")}}\n\nÚltimo mensaje del usuario:\n«{{1.mensaje}}»\n</contexto>",
+                                        "inputType": "single"
+                                    }
+                                ],
+                                "max_tokens": 8192
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 0,
+                                    "name": "Desambiguar"
+                                }
+                            },
+                            "onerror": [
                                 {
-                                    "role": {
-                                        "mode": "chose",
-                                        "label": "User"
-                                    },
-                                    "parts": {
-                                        "mode": "chose",
-                                        "items": [
+                                    "id": 980,
+                                    "module": "gateway:WebhookRespond",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {
+                                        "body": "{\"error\": \"Clasificar › desambiguar la petición (Claude)\"}",
+                                        "status": "500",
+                                        "headers": [
                                             {
-                                                "type": {
-                                                    "mode": "chose",
-                                                    "label": "Text"
-                                                }
+                                                "key": "Content-Type",
+                                                "value": "application/json"
                                             }
                                         ]
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 300
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": 982,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 600
+                                        }
                                     }
                                 }
                             ]
                         },
-                        "generationConfig": {
-                            "nested": {
-                                "thinkingConfig": {
-                                    "nested": {
-                                        "thinking_level": {
-                                            "mode": "chose",
-                                            "label": "Low"
+                        {
+                            "id": 966,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "body": "{\"acto\": \"{{escapeJSON(975.tools[].input.acto)}}\", \"texto\": \"{{escapeJSON(trim(976.textResponse))}}\"}",
+                                "status": "200",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 0,
+                                    "name": "Responder: petición"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 973,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1200,
+                                            "y": 300
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 977,
+                            "module": "anthropic-claude:createAMessage",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": "__CONEXION_CLAUDE__"
+                            },
+                            "filter": {
+                                "name": "INFORM",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{975.tools[].input.acto}}",
+                                            "b": "INFORM",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "model": "claude-haiku-5-5",
+                                "tools": [
+                                    {
+                                        "name": "resultado",
+                                        "type": "custom",
+                                        "description": "Devuelve lo que se le contesta al usuario",
+                                        "input_schema": {
+                                            "type": "object",
+                                            "required": [
+                                                "respuesta"
+                                            ],
+                                            "properties": {
+                                                "respuesta": {
+                                                    "type": "string",
+                                                    "description": "Lo que se le contesta al usuario"
+                                                }
+                                            },
+                                            "additionalProperties": false
+                                        }
+                                    }
+                                ],
+                                "messages": [
+                                    {
+                                        "role": "user",
+                                        "content": "<peticion>\nContesta al usuario en una o dos frases, en tono neutro y sin prometerle nada. Si pregunta un dato que no está en el contexto y puede haber cambiado, como un precio, di que no lo tienes.\n</peticion>\n\n<ejemplo>\nConversación: Marta dijo: «El jueves tengo el examen de conducir»\nMensaje de Marta: «He aprobado»\nResultado: Enhorabuena por el examen de conducir, Marta.\n</ejemplo>\n\n<contexto>\nAhora es {{switch(formatDate(now; \"d\"; \"Europe/Madrid\"); 0; \"domingo\"; 1; \"lunes\"; 2; \"martes\"; 3; \"miércoles\"; 4; \"jueves\"; 5; \"viernes\"; 6; \"sábado\")}}, {{formatDate(now; \"YYYY-MM-DD [a las] HH:mm\"; \"Europe/Madrid\")}}, hora de Madrid.\n\nEl agente es {{1.agente}}. {{1.descripcion}}\nEl usuario es {{ifempty(1.usuario; \"su interlocutor\")}}.\n\nLo que el agente ha aprendido sobre el usuario:\n{{ifempty(1.cache; \"nada\")}}\n\nRecuerdos:\n{{ifempty(1.recuerdos; \"ninguno\")}}\n\nConversación:\n{{ifempty(1.mensajes; \"ninguna\")}}\n\nÚltimo mensaje del usuario:\n«{{1.mensaje}}»\n</contexto>",
+                                        "inputType": "single"
+                                    }
+                                ],
+                                "max_tokens": 1024,
+                                "tool_choice": {
+                                    "name": "resultado",
+                                    "type": "tool",
+                                    "disable_parallel_tool_use": true
+                                }
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 900,
+                                    "name": "Contestar"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 981,
+                                    "module": "gateway:WebhookRespond",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {
+                                        "body": "{\"error\": \"Clasificar › contestar al usuario (Claude)\"}",
+                                        "status": "500",
+                                        "headers": [
+                                            {
+                                                "key": "Content-Type",
+                                                "value": "application/json"
+                                            }
+                                        ]
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 1200
                                         }
                                     }
                                 },
-                                "responseMimeType": {
-                                    "mode": "chose",
-                                    "label": "JSON Output"
-                                },
-                                "new_responseSchema": {
-                                    "mode": "chose"
+                                {
+                                    "id": 983,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 1500
+                                        }
+                                    }
                                 }
-                            }
+                            ]
                         },
-                        "system_instruction": {
-                            "nested": {
-                                "parts": {
-                                    "mode": "chose",
-                                    "items": [
-                                        null
-                                    ]
+                        {
+                            "id": 967,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "body": "{\"acto\": \"{{escapeJSON(975.tools[].input.acto)}}\", \"texto\": \"{{escapeJSON(977.tools[].input.respuesta)}}\"}",
+                                "status": "200",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 900,
+                                    "name": "Responder: INFORM"
                                 }
-                            }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 974,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1200,
+                                            "y": 1200
+                                        }
+                                    }
+                                }
+                            ]
                         }
-                    }
-                }
-            },
-            "onerror": [
-                {
-                    "id": 950,
-                    "module": "gateway:WebhookRespond",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {
-                        "body": "{\"error\": \"Clasificar › clasificación del mensaje (Gemini)\"}",
-                        "status": "500",
-                        "headers": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ]
-                    },
-                    "metadata": {
-                        "designer": {
-                            "x": 1200,
-                            "y": 300
-                        }
-                    }
+                    ]
                 },
                 {
-                    "id": 951,
-                    "module": "builtin:Commit",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {},
-                    "metadata": {
-                        "designer": {
-                            "x": 1200,
-                            "y": 600
+                    "flow": [
+                        {
+                            "id": 965,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "filter": {
+                                "name": "NINGUNO",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{975.tools[].input.acto}}",
+                                            "b": "NINGUNO",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "body": "{\"acto\": \"{{escapeJSON(975.tools[].input.acto)}}\", \"texto\": \"\"}",
+                                "status": "200",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 1800,
+                                    "name": "Responder: NINGUNO"
+                                }
+                            },
+                            "onerror": [
+                                {
+                                    "id": 970,
+                                    "module": "builtin:Commit",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {},
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 900,
+                                            "y": 2100
+                                        }
+                                    }
+                                }
+                            ]
                         }
-                    }
-                }
-            ]
-        },
-        {
-            "id": 3,
-            "module": "gateway:WebhookRespond",
-            "version": 1,
-            "parameters": {},
-            "mapper": {
-                "body": "{\"acto\": \"{{escapeJSON(50.result.acto)}}\", \"examen\": \"{{escapeJSON(50.result.examen)}}\", \"curso_accion\": \"{{escapeJSON(50.result.curso_accion)}}\", \"accion\": \"{{escapeJSON(50.result.accion)}}\", \"dia\": \"{{escapeJSON(50.result.dia)}}\", \"hora\": \"{{escapeJSON(50.result.hora)}}\", \"fin\": \"{{escapeJSON(50.result.fin)}}\", \"cada\": \"{{escapeJSON(50.result.cada)}}\", \"condicion\": \"{{escapeJSON(50.result.condicion)}}\", \"simbolos\": \"{{escapeJSON(50.result.simbolos)}}\", \"contenido\": \"{{escapeJSON(50.result.contenido)}}\", \"respuesta\": \"{{escapeJSON(50.result.respuesta)}}\"}",
-                "status": "200",
-                "headers": [
-                    {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                    }
-                ]
-            },
-            "metadata": {
-                "designer": {
-                    "x": 1500,
-                    "y": 0
-                }
-            },
-            "onerror": [
-                {
-                    "id": 903,
-                    "module": "builtin:Commit",
-                    "version": 1,
-                    "parameters": {},
-                    "mapper": {},
-                    "metadata": {
-                        "designer": {
-                            "x": 1500,
-                            "y": 300
-                        }
-                    }
+                    ]
                 }
             ]
         }
