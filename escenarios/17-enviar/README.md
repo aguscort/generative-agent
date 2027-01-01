@@ -3,7 +3,7 @@
 **Escenario:** `[Human_proxy]:[Skills] (17/20) | Enviar`
 **Blueprint:** todavía no está publicado.
 **Disparador:** instantáneo, por webhook (`__HOOK_ENVIAR__`).
-**Lo llaman:** el Loop, Comprometer y Cumplir. Actuar lo llamará como cualquier otra skill.
+**Lo llaman:** el Loop y Cumplir. Actuar lo llamará como cualquier otra skill.
 
 ## Función
 
@@ -141,7 +141,7 @@ Falta ver el apunte en la ventana dentro de un envío completo y la llamada desd
 
 | Marcador | Qué poner |
 |---|---|
-| `__HOOK_ENVIAR__` | Un webhook nuevo. Su URL es `__WEBHOOK_ENVIAR__` en el Loop, Comprometer y Cumplir, y va también en la columna `webhook` de su fila de la tabla `skills`. |
+| `__HOOK_ENVIAR__` | Un webhook nuevo. Su URL es `__WEBHOOK_ENVIAR__` en el Loop y en Cumplir, y va también en la columna `webhook` de su fila de la tabla `skills`. |
 | `__ALMACEN_CACHE__` | El almacén Caché (módulos 2, 14 y 15). |
 | `__CONEXION_GEMINI__` | La conexión con Gemini (módulo 3). |
 | `__CONEXION_TELEGRAM__` | La conexión con el bot de Telegram (módulo 5). |

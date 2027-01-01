@@ -10,10 +10,10 @@ Está construido en Make.com sobre tres ideas, cada una tomada de un trabajo de 
 | [Planificación](#3-planificación) | ¿A qué se compromete y cuándo? | Shoham (1993), *Agent-oriented programming* |
 | [Ejecución](#4-ejecución) | ¿Cómo cumple lo que ha prometido? | Shinn *et al.* (2023), *Reflexion* |
 
-La memoria vive en Supabase, los compromisos en un almacén de datos de Make y el lenguaje lo pone Gemini.
+La memoria vive en Supabase, los compromisos en un almacén de datos de Make y el lenguaje lo ponen Gemini y Claude.
 
 > [!NOTE]
-> La memoria y la planificación funcionan. La ejecución, que es la parte que cumple los compromisos, está construida pero solo tiene una herramienta, la de escribirte. Lo que aquí se dice de las demás es su diseño, no algo que Borja haga ya.
+> La memoria y la planificación funcionan. La ejecución, que es la parte que cumple los compromisos, está construida, pero solo tiene una herramienta, la de escribirte, y todavía no lee los compromisos que se apuntan con la planificación nueva. Lo que aquí se dice de las demás es su diseño, no algo que Borja haga ya.
 >
 > El detalle técnico está en [DOCUMENTACION.md](DOCUMENTACION.md) y en la ficha de cada escenario.
 
@@ -70,9 +70,9 @@ flowchart LR
 
 **De lo que pides a un plan.** Son tres pasos:
 
-1. **Entender la petición.** (9) Clasificar decide si tu mensaje pide algo, anula algo o solo espera una contestación. Si pide algo, lo enuncia de forma que se entienda solo: con las fechas enteras y con lo que has dejado sin concretar a la vista. Lo que falta lo busca en la conversación y en lo que le has pedido otras veces.
-2. **Hacer el objetivo y el plan.** (8) Comprometer escribe lo que tiene que ser verdad al final y todos los pasos para conseguirlo, sepa Borja darlos o no. Lo que siga sin concretar son los primeros pasos: averiguarlo o preguntártelo.
-3. **Ver si sabe hacerlo.** Cada paso pide una herramienta. Un código, no Gemini, comprueba si Borja la tiene. Si falta alguna, rechaza la petición y te dice qué no sabe hacer.
+1. **Entender la petición.** (9) Clasificar decide si tu mensaje pide algo, anula algo o solo espera una contestación. Si pide algo, lo escribe como un compromiso que se entiende solo: con las fechas enteras, con lo que aclara la conversación y con lo que has dejado sin concretar a la vista, como preguntas.
+2. **Hacer el objetivo y el plan.** (8) Comprometer escribe qué habrá ocurrido al final, con las preguntas que sirven para comprobarlo, y todos los pasos para llegar ahí, sepa Borja darlos o no. Lo que siga sin concretar se resuelve en esos pasos: averiguarlo o preguntártelo.
+3. **Ver si sabe hacerlo.** Cada paso pide una herramienta. Un código, no el modelo, comprueba si Borja la tiene. Si falta alguna, rechaza la petición y te dice qué no sabe hacer.
 
 **De dónde salen los compromisos.**
 
@@ -84,15 +84,13 @@ flowchart LR
 
 **Las reglas.** Comprometer acepta un compromiso solo si se cumplen todas:
 
-1. Está claro qué tiene que hacer y, si es un mensaje, sabe a quién enviarlo.
+1. Tiene menos de **10 pendientes con ese usuario**.
 2. No repite un compromiso que ya tiene. Lo mismo para dos días distintos son dos compromisos.
-3. No encadena demasiados compromisos.
-4. Tiene menos de **10 pendientes con ese usuario**.
-5. Tiene todas las herramientas que pide su plan.
+3. Tiene todas las herramientas que pide su plan.
 
-Comprometer también ajusta el momento al horario de Borja (laborables de 8:00 a 20:30) y fija hasta cuándo vale el compromiso. Lo que pides para ahora empieza en cuanto se acepta.
+Cuándo hay que hacerlo va escrito en el propio compromiso. Si no lo dices y se puede hacer ya, es para hoy; si hay que esperar a que pase algo, vale una semana.
 
-**Qué te contesta.** Aceptada, rechazada o anulada, toda petición tiene una respuesta con su razón. Comprometer la escribe en neutro y (17) Enviar le pone la voz de Borja. Un código comprueba que por el camino no se ha perdido ni añadido ningún dato.
+**Qué te contesta.** Aceptada, rechazada o anulada, toda petición tiene una respuesta con su razón. Comprometer la escribe en neutro y el Loop te la manda por medio de (17) Enviar, que le pone la voz de Borja. Un código comprueba que por el camino no se ha perdido ni añadido ningún dato.
 
 **Qué recuerda.** La petición, la decisión y el plan quedan en la memoria como un solo recuerdo. Por eso puedes preguntarle qué le has pedido esta semana, por qué no aceptó algo o qué le falta por aprender.
 

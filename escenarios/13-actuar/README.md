@@ -103,7 +103,7 @@ El paso se guarda `en_marcha` antes de llamar a la skill, y su resultado, despu�
 
 ### 1146 a 1158. La condición
 
-Esta ruta solo se toma si la condición llega escrita como una comparación que el código pueda hacer: skill, dato, operador y valor. Hoy Comprometer la guarda en texto, así que los compromisos con condición van por la ruta 1 y Actuar los da por imposibles: «La condición «…» no se puede comparar con ningún dato». Lo normal es que no llegue ninguno, porque mirar una condición pide herramientas que el agente todavía no tiene y Comprometer los rechaza antes.
+Esta ruta solo se toma si la condición llega escrita como una comparación que el código pueda hacer: skill, dato, operador y valor. Comprometer ya no la guarda aparte, porque va dentro de la frase del compromiso, así que esta ruta no se usa. Lo normal es que no llegue ninguno, porque mirar una condición pide herramientas que el agente todavía no tiene y Comprometer los rechaza antes.
 
 Pide el dato a la skill y lo compara sin Gemini. Si no se da, el compromiso vuelve a `pendiente`, para mirarla dos horas después dentro del horario de trabajo, sin gastar acciones ni intentos. Si se da, guarda el dato que lo prueba y sigue.
 

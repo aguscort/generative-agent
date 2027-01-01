@@ -38,9 +38,8 @@
 <text x="546" y="393" font-size="21" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
 <text x="546" y="416" font-size="15.5" font-weight="400" fill="#6B6F76" text-anchor="start">Hace el objetivo y el plan, y decide</text>
 <text x="546" y="460" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Tiene las herramientas que pide el plan.</text>
-<text x="546" y="485" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Está claro qué hay que hacer.</text>
-<text x="546" y="510" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Tiene menos de 10 pendientes en ese chat.</text>
-<text x="546" y="535" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">No lo tenía ya apuntado.</text>
+<text x="546" y="485" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Tiene menos de 10 pendientes en ese chat.</text>
+<text x="546" y="510" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">No lo tenía ya apuntado.</text>
 <text x="916" y="290" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="end">si no lo acepta, no se apunta: te dice</text>
 <text x="916" y="313" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="end">por qué y lo recuerda</text>
 <path d="M730,362 V326" fill="none" stroke="#6B6F76" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#f)"/>

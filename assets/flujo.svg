@@ -65,27 +65,27 @@
 <circle cx="546" cy="730" r="15" fill="#1B1B1F"/>
 <text x="546" y="736" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">3</text>
 <text x="572" y="736" font-size="19" font-weight="600" fill="#1B1B1F" text-anchor="start">Si solo hay que contestarte</text>
-<rect x="60" y="762" width="430" height="268" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
-<path d="M69,762.8 H72 V1029.2 H69 A11,11 0 0 1 60.8,1018 V774 A11,11 0 0 1 69,762.8 z" fill="#30A46C"/>
+<rect x="60" y="762" width="430" height="178" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,762.8 H72 V939.2 H69 A11,11 0 0 1 60.8,928 V774 A11,11 0 0 1 69,762.8 z" fill="#30A46C"/>
 <text x="86" y="790" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Comprometer</text>
 <text x="86" y="813" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">08 · Planificación</text>
-<text x="86" y="844" font-size="16" font-weight="400" fill="#6B6F76" text-anchor="start">Hace el plan y ve si sabe hacerlo.</text>
-<rect x="86" y="866" width="190" height="58" rx="10" fill="#FDF6E8" stroke="#1B1B1F" stroke-width="1.4"/>
-<path d="M94,866.7 H96 V923.3 H94 A9,9 0 0 1 86.7,914 V876 A9,9 0 0 1 94,866.7 z" fill="#D98E04"/>
-<text x="106" y="891" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">Enviar</text>
-<text x="106" y="911" font-size="14" font-weight="400" fill="#6B6F76" text-anchor="start">17 · Habilidades</text>
-<path d="M278,895 H308" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="314" y="875.0" width="62" height="40" rx="20.0" fill="#1B1B1F"/>
-<text x="345.0" y="901" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">Tú</text>
-<text x="388" y="892" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">Qué decide</text>
-<text x="388" y="911" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">y por qué</text>
-<path d="M181,926 V950" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
-<rect x="86" y="956" width="190" height="58" rx="10" fill="#F6F1FA" stroke="#1B1B1F" stroke-width="1.4"/>
-<path d="M94,956.7 H96 V1013.3 H94 A9,9 0 0 1 86.7,1004 V966 A9,9 0 0 1 94,956.7 z" fill="#8E4EC6"/>
-<text x="106" y="981" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">Memorizar</text>
-<text x="106" y="1001" font-size="14" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
-<text x="292" y="982" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">Lo que pediste, lo que</text>
-<text x="292" y="1001" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">decidió y el plan</text>
+<text x="86" y="844" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">Hace el objetivo y el plan, y ve si tiene las herramientas.</text>
+<rect x="86" y="866" width="190" height="58" rx="10" fill="#F6F1FA" stroke="#1B1B1F" stroke-width="1.4"/>
+<path d="M94,866.7 H96 V923.3 H94 A9,9 0 0 1 86.7,914 V876 A9,9 0 0 1 94,866.7 z" fill="#8E4EC6"/>
+<text x="106" y="891" font-size="18" font-weight="700" fill="#1B1B1F" text-anchor="start">Memorizar</text>
+<text x="106" y="911" font-size="14" font-weight="400" fill="#6B6F76" text-anchor="start">03 · Memoria</text>
+<text x="292" y="892" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">Lo que pediste, lo que</text>
+<text x="292" y="911" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">decidió y el plan</text>
+<path d="M155,942 V958" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="60" y="964" width="190" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
+<path d="M69,964.8 H72 V1029.2 H69 A11,11 0 0 1 60.8,1018 V976 A11,11 0 0 1 69,964.8 z" fill="#D98E04"/>
+<text x="86" y="992" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Enviar</text>
+<text x="86" y="1015" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">17 · Habilidades</text>
+<path d="M252,997 H296" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round" marker-end="url(#f)"/>
+<rect x="304" y="977.0" width="72" height="40" rx="20.0" fill="#1B1B1F"/>
+<text x="340.0" y="1003" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">Tú</text>
+<text x="388" y="994" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">Qué decide</text>
+<text x="388" y="1013" font-size="15" font-weight="400" fill="#6B6F76" text-anchor="start">y por qué</text>
 <rect x="530" y="762" width="190" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M539,762.8 H542 V827.2 H539 A11,11 0 0 1 530.8,816 V774 A11,11 0 0 1 539,762.8 z" fill="#D98E04"/>
 <text x="556" y="790" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Enviar</text>
@@ -107,7 +107,7 @@
 <path d="M60,1064 H940" stroke="#D9DBDF" stroke-width="1.6"/>
 <rect x="60" y="1088" width="10" height="26" rx="2" fill="#EE4A30"/>
 <text x="82" y="1110" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">Cada 30 minutos</text>
-<text x="82" y="1136" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="start">Cumplir repasa lo que Borja ha prometido. Si pides algo para ahora, no espera.</text>
+<text x="82" y="1136" font-size="17" font-weight="400" fill="#6B6F76" text-anchor="start">Cumplir repasa lo que Borja ha prometido.</text>
 <rect x="60" y="1242" width="210" height="66" rx="12" fill="#FFF" stroke="#1B1B1F" stroke-width="1.6"/>
 <path d="M69,1242.8 H72 V1307.2 H69 A11,11 0 0 1 60.8,1296 V1254 A11,11 0 0 1 69,1242.8 z" fill="#30A46C"/>
 <text x="86" y="1270" font-size="22" font-weight="700" fill="#1B1B1F" text-anchor="start">Cumplir</text>

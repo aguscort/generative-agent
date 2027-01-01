@@ -182,7 +182,6 @@ Make se conecta con el módulo oficial de Supabase. Para escribir una fila nueva
 | Reflexionar | 974, 975 | `POST /rest/v1/rpc/marcar_reflejadas` |
 | Olvidar | 1007 | `POST /rest/v1/rpc/olvidar` |
 | Despertador | 1120 | `GET /rest/v1/memory_stream`: chats con observaciones sin reflejar |
-| Clasificar | 956 | `GET /rest/v1/memory_stream`: peticiones anteriores del chat, con lo que se decidió, y mensajes del usuario; 40 como máximo |
 | Comprometer | 1081 | `POST /rest/v1/rpc/catalogo_leer` |
 | Comprometer | 1101 | *Create a Row* con el recuerdo de la petición, si falla Memorizar |
 | Cumplir | 1221, 1222 y 1239 | *Create a Row* con el recuerdo de cómo acabó un compromiso, si falla Memorizar |

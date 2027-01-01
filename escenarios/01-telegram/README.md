@@ -18,7 +18,7 @@ Es la puerta de entrada del sistema. Recibe los mensajes que los usuarios escrib
 
 Si pasa las tres, entrega el mensaje al Loop. No interpreta el mensaje ni escribe en la memoria.
 
-Lo normal es que la respuesta no la mande este escenario, sino [Enviar](../17-enviar), al que llaman el Loop y Comprometer. Telegram solo escribe al usuario cuando el Loop le devuelve un texto que no ha podido salir por ahí, o un aviso de avería.
+Lo normal es que la respuesta no la mande este escenario, sino [Enviar](../17-enviar), al que llama el Loop. Telegram solo escribe al usuario cuando el Loop le devuelve un texto que no ha podido salir por ahí, o un aviso de avería.
 
 ## Entrada
 

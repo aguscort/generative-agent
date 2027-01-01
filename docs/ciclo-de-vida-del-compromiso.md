@@ -5,7 +5,9 @@ Un compromiso es algo que el agente se obliga a hacer en un momento dado. Este d
 Nace en la planificación, cuando el agente entiende lo que le piden, hace un plan y ve que sabe hacerlo. Termina en la ejecución. Entre las dos, [Cumplir](../escenarios/10-cumplir) hace de puente.
 
 > [!NOTE]
-> El agente solo tiene hoy una skill, `enviar`: puede comprometerse a decir o a preguntar algo, y rechaza lo demás diciendo qué le falta. El recorrido completo, desde que se pide algo hasta que se cierra cumplido, está construido pero todavía no se ha probado de una vez. Qué se ha comprobado está en el [apartado 5](#5-comprobaciones).
+> La primera parte, *Nace*, se rehízo el 1 de enero de 2027. Las otras dos todavía no se han adaptado: Cumplir busca los compromisos por una hora que ahora va escrita en la frase, así que **los que se apuntan hoy no los cumple nadie**. Lo que se cuenta de ellas es cómo trabajan con los compromisos que sí llevan esa hora.
+>
+> El agente solo tiene hoy una skill, `enviar`: puede comprometerse a decir o a preguntar algo, y rechaza lo demás diciendo qué no sabe hacer. Qué se ha comprobado está en el [apartado 5](#5-comprobaciones).
 
 <p align="center">
   <img src="../assets/ciclo-compromiso.png" width="760" alt="Ciclo de vida de un compromiso. Nace de lo que pide el usuario, de la prensa o de una reflexión, y siempre pasa por Comprometer, que hace el objetivo y el plan y decide si lo acepta. Si no lo acepta, no se apunta, pero queda en la memoria. Aceptado, espera como pendiente en el almacén Compromisos. Cuando llega su hora, Cumplir lo pasa a en_curso y lo envía a Actuar. Si Observar comprueba que está hecho, lo marca como cumplido. Termina anulado, caducado, fallido o cumplido: en los cuatro casos se borra del almacén y lo que pasó queda en la memoria. Si se repite, Cumplir apunta la vez siguiente.">
@@ -15,11 +17,11 @@ Nace en la planificación, cuando el agente entiende lo que le piden, hace un pl
 
 Hay tres orígenes y una sola puerta. Solo [Comprometer](../escenarios/08-comprometer) apunta un compromiso nuevo en el almacén.
 
-| Origen | Quién lo pide | Acto | `origen` | `comprometido_con` |
+| Origen | Quién lo pide | Acto | `origen` | `usuario` |
 |---|---|---|---|---|
-| Lo que le pide el usuario | [Clasificar](../escenarios/09-clasificar) lo enuncia y el [Loop](../escenarios/02-loop) lo envía | `REQUEST` | `request` | el chat |
-| Lo que lee en la prensa | [Noticias](../escenarios/12-noticias) | `DECISION` | `noticias` | `yo` |
-| Lo que concluye al reflexionar | [Reflexionar](../escenarios/04-reflexionar) | `DECISION` | `reflexion` | `yo` |
+| Lo que le pide el usuario | [Clasificar](../escenarios/09-clasificar) lo escribe y el [Loop](../escenarios/02-loop) lo envía | `REQUEST` | `request` | su nombre |
+| Lo que lee en la prensa | [Noticias](../escenarios/12-noticias) | `DECISION` | `noticias` | vacío |
+| Lo que concluye al reflexionar | [Reflexionar](../escenarios/04-reflexionar) | `DECISION` | `reflexion` | vacío |
 
 La última columna separa las promesas de las decisiones. Una promesa se le ha hecho al usuario; una decisión es del agente consigo mismo. Solo cuando se rompe una promesa hay que dar explicaciones.
 
@@ -30,40 +32,34 @@ Lo que pide el usuario pasa por tres formas antes de ser un compromiso apuntado:
 | Forma | Quién la escribe | Ejemplo |
 |---|---|---|
 | **Petición** | El usuario | «Recuérdame el lunes a las 9 que llame al banco» |
-| **Compromiso** | Clasificar. Es la misma petición, sin nada que dependa de cuándo se lee, y con lo que falta por definir a la vista | Recordar a Ana el 04/01/2027 a las 09:00 que llame al banco |
-| **Objetivo y plan** | Comprometer | Objetivo: Ana ha recibido el recordatorio. Plan: 1) enviar a Ana el recordatorio (`enviar`) |
+| **Compromiso** | Clasificar. Es la misma petición en una frase que se entiende sola, con sus fechas y con lo que falta por definir a la vista | Recordar a Ana el 04/01/2027 a las 09:00 que llame al banco |
+| **Objetivo y plan** | Comprometer | Objetivo: Ana ha recibido el 04/01/2027 a las 09:00 un mensaje que le recuerda que llame al banco. Plan: 1) enviar a Ana el recordatorio (`enviar`) |
 
-Si la petición deja algo sin definir, Clasificar lo busca en la conversación y en las peticiones anteriores. Lo que no encuentra lo deja escrito, y Comprometer lo convierte en los primeros pasos del plan: averiguarlo, si se puede, o preguntárselo al usuario.
+Si la petición deja algo sin definir, Clasificar lo busca en la conversación y en los recuerdos. Lo que no encuentra lo deja escrito detrás, como preguntas entre corchetes. Comprometer las incluye en los criterios del objetivo, y el plan las resuelve: averiguándolo, si se puede, o preguntándoselo al usuario.
 
 ### Las reglas
 
 Comprometer lo acepta si cumple todas estas reglas:
 
-1. Es una de las cosas a las que puede comprometerse: informar, preguntar, investigar, estudiar o cotizar.
-2. Está claro qué hay que hacer.
-3. Si hay que escribir a alguien, hay un chat al que escribir.
-4. No es el cuarto eslabón de una cadena de compromisos que nacen unos de otros.
-5. El agente tiene menos de 10 en ese chat.
-6. No lo tenía ya apuntado. Lo mismo para dos días distintos son dos compromisos; la misma condición es el mismo, sea el día que sea.
-7. Tiene todas las herramientas que pide su plan. Si le falta alguna, no sabe hacerlo.
+1. El agente tiene menos de 10 en ese chat.
+2. No lo tenía ya apuntado. Lo mismo para dos días distintos son dos compromisos; la misma condición es el mismo, sea el día que sea.
+3. Tiene todas las herramientas que pide su plan. Si le falta alguna, no sabe hacerlo.
 
-Sea cual sea la decisión, Comprometer hace dos cosas más: se la dice al usuario con su razón, si el encargo era suyo, y la guarda en la memoria junto con la petición y el plan. Así el agente puede contestar después a «¿qué te he pedido esta semana?», «¿por qué no aceptaste lo de Santander?» o «¿qué te falta por aprender?».
+Sea cual sea la decisión, Comprometer la guarda en la memoria junto con la petición y el plan, y devuelve la respuesta. Si el encargo era del usuario, el Loop se la manda por medio de Enviar. Así el agente puede contestar después a «¿qué te he pedido esta semana?», «¿por qué no aceptaste lo de Santander?» o «¿qué te falta por aprender?».
 
 Una petición rechazada queda cerrada. Si el usuario quiere que el agente aprenda lo que le falta, es una petición nueva, con su propio ciclo.
 
 ### El tiempo
 
-El momento se ajusta al horario de trabajo: laborables de 8:00 a 20:30, hora de Madrid. Lo que se pide para otro rato pasa al siguiente momento laborable, a las 8:00. Lo que se pide para ahora, dentro del horario, empieza en cuanto se acepta: Comprometer pone en marcha Cumplir sin esperar a la media hora siguiente.
+Cuándo hay que hacerlo y hasta cuándo vale van escritos en la frase del compromiso. Las fechas las pone Clasificar:
 
-Comprometer fija también hasta cuándo vale:
-
-| Compromiso | Cuándo caduca |
+| Lo que pide el usuario | Fecha del compromiso |
 |---|---|
-| Con una fecha límite dada por el usuario | Ese día a las 20:30 |
-| Que se repite, sin fecha límite | Nunca: se repite hasta que el usuario lo anula |
-| Con una condición («si Santander baja de 6 euros») | Una semana después de su momento |
-| Investigar o estudiar | Dos días después, a las 20:30 |
-| Informar, preguntar o cotizar | El mismo día a las 20:30, y nunca antes de dos horas |
+| Dice cuándo, o desde cuándo y hasta cuándo | La que dice, completa |
+| Algo que se puede hacer ya | Hoy |
+| Algo que depende de que pase otra cosa, sin decir hasta cuándo | Desde hoy y durante una semana |
+
+Comprometer no las toca. Leerlas, y decidir cuándo toca hacer cada cosa, le corresponde a Cumplir, que todavía no lo hace.
 
 ## 2. Vive
 
@@ -134,11 +130,12 @@ Probado el 31 de diciembre de 2026 con un agente y compromisos de prueba, por tr
 
 Falta por probar que Observar marque un compromiso como cumplido, que se apunte la vez siguiente de uno que se repite y el camino completo de una sola vez.
 
-El 30 de diciembre se probaron, con la versión anterior, el ajuste al horario (lo que se pide para un sábado pasa al lunes a las 8:00) y que lo mismo para dos días distintos son dos compromisos. Esas partes no han cambiado. El tope de 10 compromisos por chat se ha comprobado solo en su fórmula, con listas de 0, 9 y 10 líneas, no con diez compromisos reales.
+El 1 de enero de 2027 se rehízo la primera parte. Con esa versión se ha probado, con mensajes reales de Telegram, una petición que se rechaza porque faltan herramientas. Los demás casos de *Nace* son de la versión anterior y hay que repetirlos. El tope de 10 compromisos por chat se ha comprobado solo en su fórmula, con listas de 0, 9 y 10 líneas, no con diez compromisos reales.
 
 ## 6. Límites conocidos
 
-- **La ejecución todavía no usa el plan.** Comprometer guarda el objetivo y el plan, pero Actuar hace otro cuando llega la hora. Es lo siguiente que se va a cambiar.
+- **Los compromisos nuevos no se cumplen.** Cumplir los busca por su hora, que ahora va escrita en la frase. Es lo siguiente que se va a cambiar.
+- **La ejecución todavía no usa el plan.** Comprometer guarda el objetivo y el plan, pero Actuar hace otro cuando llega la hora.
 - **Las condiciones no se pueden mirar.** Hacen falta herramientas que el agente no tiene, así que hoy se rechazan.
 - **No hay prioridades.** Todos los compromisos valen lo mismo. Cuando hay varios a la misma hora, salen en el orden en que los devuelve el almacén.
 - **No hay un histórico con todos los datos.** De un compromiso terminado queda la frase de la memoria y, en Supabase, los planes con los que se ejecutó, pero no el registro.

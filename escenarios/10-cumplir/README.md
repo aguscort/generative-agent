@@ -3,7 +3,10 @@
 **Escenario:** `[Human_proxy]:[03-Planning] (10/20) | Cumplir`
 **Blueprint:** [`10-cumplir.blueprint.json`](10-cumplir.blueprint.json)
 **Disparador:** programado. Cada 30 minutos: laborables de 8:00 a 22:30 y fines de semana de 8:00 a 20:30.
-**También lo lanza:** [Comprometer](../08-comprometer), cuando acepta algo para ahora mismo.
+**También puede lanzarlo:** [Comprometer](../08-comprometer), para no esperar a la media hora siguiente. Hoy está apagado.
+
+> [!IMPORTANT]
+> Cumplir todavía no está adaptado a la planificación del 1 de enero de 2027. Comprometer ya no guarda el momento, el fin ni cada cuánto se repite un compromiso: todo eso va escrito en la frase, en el campo `linea`. Como Cumplir busca por `momento`, no encuentra los compromisos nuevos. Esta ficha describe cómo trabaja con los que sí lo llevan.
 
 > [!WARNING]
 > El blueprint publicado es anterior a esta ficha, que describe el escenario como está hoy en Make. Al anterior le faltan las rutas 4 y 5, y pide los avisos a Comprometer en vez de mandarlos con Enviar.
@@ -62,7 +65,7 @@ Busca los compromisos que cumplen las dos condiciones:
 - su momento es anterior o igual a ahora;
 - no son de `abstenerse`, una acción de una versión anterior que no se ejecuta.
 
-La primera se comprueba de dos formas, unidas por un «o», porque Make guarda `momento` de dos maneras: como texto cuando Comprometer da de alta el compromiso y como fecha cuando otro escenario lo actualiza. El filtro `date:lessorequal` solo encuentra las fechas, y `number:lessorequal`, contra la hora actual en UTC escrita como texto, solo los textos:
+La primera se comprueba de dos formas, unidas por un «o», porque Make guarda `momento` de dos maneras: como texto, tal como lo guardaba Comprometer al dar de alta el compromiso, y como fecha cuando otro escenario lo actualiza. El filtro `date:lessorequal` solo encuentra las fechas, y `number:lessorequal`, contra la hora actual en UTC escrita como texto, solo los textos:
 
 ```
 momento  date:lessorequal    {{now}}

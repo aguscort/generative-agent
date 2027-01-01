@@ -104,11 +104,11 @@ Envía el compromiso como una decisión propia del agente:
 | `acto` | `DECISION` |
 | `agente`, `chat_id` | Los del chat (módulo 12). |
 | `accion`, `dia`, `hora`, `condicion`, `simbolos`, `contenido` | Los que propone Gemini. |
-| `fin` | Vacío: lo calcula Comprometer. |
+| `fin` | Vacío. |
 | `origen` | `noticias` |
 | `nivel` | 0, porque no nace de otro compromiso. |
 
-Comprometer ajusta el momento al horario de trabajo del agente. Como la prensa se lee a las 5:00, un compromiso para el mismo día y sin hora queda para las 8:00. También puede rechazarlo, por ejemplo porque ya estaba apuntado o porque el agente tiene 10 pendientes en ese chat. Hoy lo normal es que lo rechace porque al agente le falta alguna herramienta, como buscar. En los dos casos la decisión queda en la memoria, y al usuario no se le dice nada. Noticias no usa la respuesta.
+Desde el 1 de enero de 2027, Comprometer solo lee `acto`, `agente`, `chat_id`, `contenido` y `origen`. Lo demás se pierde, también el día y la hora, si no está dicho en `contenido`. Noticias está por adaptar. Comprometer puede rechazar el compromiso, por ejemplo porque ya estaba apuntado o porque el agente tiene 10 pendientes en ese chat. Hoy lo normal es que lo rechace porque al agente le falta alguna herramienta, como buscar. En los dos casos la decisión queda en la memoria, y al usuario no se le dice nada. Noticias no usa la respuesta.
 
 ## Gestión de errores
 

@@ -41,7 +41,7 @@ Cada conclusión es algo que el agente debe tener presente a partir de ahora. Un
 |---|---|---|---|
 | 16 | Recuperar | `agente`, `chat_id`, `consultas` (lista de preguntas), `k: 10` | 180 s |
 | 11 | Memorizar | `memoria` (la conclusión), `tipo: "reflexion"`, `agente`, `chat_id`, `autor: "sistema"`, `evidencias` (lista de identificadores) | 120 s |
-| 31 | Comprometer | `acto: "DECISION"`, `agente`, `chat_id`, `accion`, `dia`, `hora`, `fin: ""`, `condicion`, `simbolos`, `contenido`, `origen: "reflexion"`, `nivel: 1` | 120 s |
+| 31 | Comprometer | `acto: "DECISION"`, `agente`, `chat_id`, `accion`, `dia`, `hora`, `fin: ""`, `condicion`, `simbolos`, `contenido`, `origen: "reflexion"`, `nivel: 1`. Comprometer ya solo lee `acto`, `agente`, `chat_id`, `contenido` y `origen` | 120 s |
 
 Todas usan la conexión de API key de Make. A Recuperar se le espera más porque él, a su vez, puede esperar a Resumen hasta 120 segundos.
 

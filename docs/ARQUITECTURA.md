@@ -31,7 +31,7 @@ A continuación se reescribe la arquitectura del agente integrando las bases te�
 
 ### 3\. **Módulo de Planificación y Gestión de Compromisos (** **Task Planning** **)**
 
-* **Diseño actual**: Sigue el principio de que **«planificar es comprometerse»**, derivado de la *Agent-Oriented Programming* (Shoham, 1993)[10]. Clasifica los mensajes entrantes en actos de habla (`REQUEST`, `UNREQUEST`, `INFORM`, `NINGUNO`), convierte cada petición en el enunciado de un compromiso y, antes de aceptarlo, hace su objetivo y su plan[10]. Solo se compromete a lo que sabe hacer. Su diseño completo empieza en el apartado 3.1.
+* **Diseño actual**: Sigue el principio de que **«planificar es comprometerse»**, derivado de la *Agent-Oriented Programming* (Shoham, 1993)[10]. Clasifica los mensajes entrantes en actos de habla (`REQUEST`, `UNREQUEST`, `INFORM`, `NINGUNO`), convierte cada petición en un compromiso que se entiende solo y, antes de aceptarlo, hace su objetivo y su plan[10]. Solo se compromete a lo que sabe hacer. Su diseño completo empieza en el apartado 3.1.
 * **Fundamentación teórica**: El marco estándar de planificación exige desacoplar formalmente el **Planificador de Tareas** (*Task Planner*), el **Ejecutor del Plan** (*Plan Executor*) y el **Entorno**[8]. La literatura clasifica la planificación en cinco direcciones estratégicas[39][40]:
 
 ```
@@ -61,25 +61,24 @@ La planificación convierte lo que dice el usuario en algo que se pueda ejecutar
 | Paso | Qué es | Quién lo hace | Ejemplo |
 |---|---|---|---|
 | **Petición** | Lo que dice el usuario, con sus palabras | El usuario | «El próximo año vigila Repsol» |
-| **Compromiso** | La petición enunciada para que se entienda sola: con las fechas enteras, y separado lo definido de lo que no lo está | [Clasificar](../escenarios/09-clasificar) | Vigilar Repsol durante 2027 e informar a Ana. [Sin definir: ¿qué hay que vigilar?] |
-| **Objetivo y plan** | Lo que tiene que ser verdad al final y los pasos para conseguirlo, cada uno con su herramienta | [Comprometer](../escenarios/08-comprometer) | Durante 2027, Ana se entera de lo que pasa con Repsol. 1) Preguntarle qué quiere que vigile (`enviar`); 2) saber el precio (`cotizar`)… |
+| **Compromiso** | La petición escrita para que se entienda sola: con las fechas enteras, y con lo que no está definido detrás, como preguntas | [Clasificar](../escenarios/09-clasificar) | Vigilar Repsol e informar a Ana, desde el 01/01/2027 hasta el 31/12/2027. [¿Qué hay que vigilar?] |
+| **Objetivo y plan** | Qué habrá ocurrido al final, con las preguntas que lo comprueban, y los pasos para llegar ahí, cada uno con su herramienta | [Comprometer](../escenarios/08-comprometer) | Ana ha recibido durante 2027 un mensaje cada vez que ha pasado lo que quería vigilar. 1) Preguntarle qué quiere que vigile (`enviar`); 2) saber el precio (`cotizar`)… |
 
 Casi toda petición tiene una parte definida y otra que no. Lo indefinido se resuelve en dos momentos:
 
-1. **Con el contexto.** Clasificar busca la respuesta en la conversación, en lo que sabe del usuario y, sobre todo, en las peticiones anteriores: si ya pidió algo parecido, lo que quiso entonces es lo que quiere ahora. No se inventa nada.
-2. **Con el plan.** Lo que sigue sin definir son las primeras acciones del plan. Si el agente lo puede averiguar, estudia el mercado o busca. Si solo lo sabe el usuario, se lo pregunta. Completar así un hueco no es cambiar el objetivo.
+1. **Con el contexto.** Clasificar busca la respuesta en la conversación, en los recuerdos y en lo que sabe del usuario, y la mete dentro del compromiso. No se inventa nada.
+2. **Con el plan.** Lo que sigue sin definir pasa a los criterios del objetivo, y el plan lo resuelve. Si el agente lo puede averiguar, un paso lo averigua. Si solo lo sabe el usuario, un paso se lo pregunta. Completar así un hueco no es cambiar el objetivo.
 
 El orden importa: primero el objetivo, después el plan y, al final, las herramientas. El plan lleva todos los pasos, sepa o no darlos el agente, porque solo con el plan hecho se sabe qué falta.
 
 ##### Saber que no sabe
 
-Gemini dice qué herramienta pide cada paso. Si el agente la tiene o no lo dice un código, que mira el catálogo de skills del apartado 4.3. La comprobación no se deja al modelo porque los modelos fallan a menudo al reconocer que no tienen la herramienta que hace falta (Ross *et al.*, 2025).
+El plan dice qué herramienta pide cada paso. Si el agente la tiene o no lo dice un código, que mira el catálogo de skills del apartado 4.3. La comprobación no se deja al modelo porque los modelos fallan a menudo al reconocer que no tienen la herramienta que hace falta (Ross *et al.*, 2025).
 
 | Situación | Qué hace el agente |
 |---|---|
 | Tiene todas las herramientas | Se compromete |
 | Le falta alguna, porque no existe o porque está averiada | Rechaza la petición y dice qué no sabe hacer |
-| No se sabe qué herramienta hará falta hasta terminar un paso anterior | Ese paso no impide aceptar |
 
 Una petición rechazada se cierra. Si el usuario quiere que el agente aprenda lo que le falta, eso es una petición nueva y empieza otro ciclo.
 
@@ -99,13 +98,12 @@ Las fechas van enteras, para que se entienda meses después. Con esto el agente 
 
 | Qué pide el usuario | Qué hace el agente |
 |---|---|
-| Algo para ahora | Lo empieza en cuanto lo acepta: Comprometer pone en marcha Cumplir |
-| Algo para una fecha | Espera a que llegue |
-| Algo fuera del horario de trabajo | Lo pasa al siguiente momento laborable, a las 8:00, y lo dice |
-| Algo que se repite | Lo guarda con cada cuánto se repite. Al acabar una vez, se apunta la siguiente |
+| Algo que se puede hacer ya | Lo apunta para hoy |
+| Algo para una fecha | Lo apunta con esa fecha y espera a que llegue |
+| Algo que se repite | Queda escrito en la frase. Al acabar una vez, a Cumplir le toca apuntar la siguiente |
 | Algo con una condición | Cuando llega su hora, se mira si se da. Vale una semana, si el usuario no dice otra cosa |
 
-El plazo de cada clase de compromiso está en su [ciclo de vida](ciclo-de-vida-del-compromiso.md#el-tiempo).
+Las fechas las escribe Clasificar dentro del compromiso. Leerlas le toca a Cumplir, que todavía no está adaptado: está en el [ciclo de vida](ciclo-de-vida-del-compromiso.md#el-tiempo).
 
 #### 3.4. Cumplir, el puente con la ejecución
 
@@ -127,7 +125,7 @@ Cumplir no planifica, no ejecuta y no decide. A la ejecución le pasa solo la cl
   2. **Banco de Reflexiones Persistente (** **Long-Term Reflexion Pool** **)**: Guardar las instrucciones verbales de corrección generadas por el escenario *Refinar* en la base de datos de largo plazo de Supabase. De este modo, ante fallos recurrentes de cotización o búsqueda, el agente consultará sus errores pasados durante el paso *Actuar* y no repetirá el mismo intento fallido[31].
 
 > [!IMPORTANT]
-> La planificación se rediseñó el 31 de diciembre de 2026 y la ejecución todavía no se ha adaptado a ella. Comprometer ya guarda el objetivo y el plan, pero Actuar no los usa: hace su propio plan cuando llega la hora, con criterios que pone él. Adaptarlo es lo siguiente. Lo que falta, y en qué orden, está en el apartado 4.8.
+> La planificación se rediseñó entre el 31 de diciembre de 2026 y el 1 de enero de 2027, y lo que viene después todavía no se ha adaptado a ella. Cumplir no encuentra los compromisos nuevos, porque los busca por una hora que ahora va escrita en la frase. Y Actuar no usa el objetivo ni el plan de Comprometer: hace los suyos cuando llega la hora. Adaptarlos es lo siguiente. Lo que falta, y en qué orden, está en el apartado 4.8.
 >
 > En el catálogo hay una sola skill, `enviar`. El agente acepta lo que consiste en decir o preguntar algo y rechaza lo demás.
 
@@ -255,7 +253,7 @@ Si Make contesta «Accepted» en lugar de la skill, es que el escenario está ap
 
 Hay dos momentos.
 
-**Al aceptar el encargo.** Comprometer hace el plan con todos los pasos y Gemini pone a cada uno la herramienta que pide, exista o no. Seis tienen nombre fijo (`cotizar`, `calcular`, `buscar`, `recordar`, `cartera` y `enviar`), y si no sirve ninguna, Gemini le pone nombre a la que haría falta. El código busca ese nombre entre las skills activas. Es lo que se explica en el apartado 3.1.
+**Al aceptar el encargo.** Comprometer hace el plan con todos los pasos y pone a cada uno la herramienta que pide, exista o no. Las elige de la lista de skills activas, y si ninguna sirve, le pone nombre a la que haría falta. El código busca ese nombre entre las skills activas. Es lo que se explica en el apartado 3.1.
 
 **Al ejecutarlo.** Una skill puede averiarse entre que se acepta el encargo y llega su hora, así que Actuar vuelve a mirarlo. Elige hacia atrás, desde los criterios: qué dato prueba cada uno y qué skill lo devuelve. El código comprueba en el catálogo que la skill existe, está activa y su ficha devuelve ese dato.
 
@@ -320,15 +318,13 @@ Todos sus campos, y quién escribe cada uno, están en la [ficha de Comprometer]
 | Campo | Contenido | Quién lo escribe |
 |---|---|---|
 | `peticion` | Lo que dijo el usuario, literal. Vacío en las decisiones propias | Comprometer |
-| `objetivo` | Lo que tiene que ser verdad, en una frase | Comprometer |
-| `plan` | Los pasos, en JSON: `accion`, `herramienta`, `tiene`, `necesita` y `devuelve`. Actuar todavía no lo lee | Comprometer |
-| `cada` | Cada cuánto se repite | Comprometer |
-| `criterios` | Los criterios del apartado 4.2, en JSON | Actuar y Observar |
+| `linea` | El compromiso, en una frase, con sus fechas | Comprometer |
+| `objetivo` | Qué habrá ocurrido al final, con los criterios que lo comprueban, en texto | Comprometer |
+| `plan` | Los pasos, en JSON: `accion`, `herramienta`, `tiene`, `haria`, `obtiene` y `seguir`. Actuar todavía no lo lee | Comprometer |
+| `criterios` | Los criterios de la ejecución, los del apartado 4.2, en JSON | Actuar y Observar |
 | `gastadas` | Acciones hechas hasta ahora | Actuar |
 | `motivo` | Por qué no se ha podido cumplir. Cumplir lo guarda en la memoria y se lo dice al usuario | Refinar |
 | `resultado` | Cómo se ha cumplido, con sus pruebas. Cumplir lo guarda en la memoria | Observar |
-
-`fin` lo llevan todos los compromisos, salvo los que se repiten sin fecha final.
 
 ##### En Supabase
 
@@ -416,7 +412,7 @@ La frontera con Cumplir es una sola: la ejecución recibe la clave y deja el com
 
 | Momento | Qué ocurre |
 |---|---|
-| Al pedirlo | Clasificar lo enuncia: decir a Ana el 15/01/2027 a las 10:00 cómo abre Inditex. Comprometer escribe el objetivo, que Ana sepa a qué precio ha abierto Inditex ese día, y el plan: saber el precio de apertura (`cotizar`) y decírselo (`enviar`). Tiene las dos herramientas: se compromete, se lo dice y lo guarda en la memoria |
+| Al pedirlo | Clasificar lo enuncia: decir a Ana el 15/01/2027 a las 10:00 cómo abre Inditex. Comprometer escribe el objetivo, que Ana haya recibido ese día el precio al que ha abierto Inditex, y el plan: saber el precio de apertura (`cotizar`) y decírselo (`enviar`). Tiene las dos herramientas: lo apunta, lo guarda en la memoria y el Loop se lo dice a Ana |
 | A las 10:00 | Cumplir lo entrega. Los criterios son que el precio sea la apertura de ITX.MC de ese día, que el mensaje lo contenga y que Telegram lo haya aceptado |
 | Acción 1 | `cotizar` no contesta. Es pasajero: se reintenta |
 | Acción 2 | Tampoco contesta. Refinar cambia de plan: buscar y enviar |
@@ -431,11 +427,12 @@ Es el ejemplo de cuando existan `cotizar` y `buscar`. Hoy el agente rechaza ese 
 Cada fase se prueba entera antes de empezar la siguiente.
 
 1. **El ciclo.** Actuar, Observar y Refinar, con las tablas `skills`, `planes` y `carencias`. Construido y probado con skills simuladas el 30 de diciembre de 2026.
-2. **La planificación.** Clasificar enuncia el compromiso; Comprometer hace el objetivo y el plan, y rechaza lo que no se sabe hacer. Construida el 31 de diciembre de 2026, y probada llamando a cada escenario.
+2. **La planificación.** Clasificar enuncia el compromiso; Comprometer hace el objetivo y el plan, y rechaza lo que no se sabe hacer. Rehecha el 1 de enero de 2027, y probada con una petición real que se rechaza. Falta ver una que se acepte.
 3. **La voz.** La skill `enviar`, por la que pasa todo lo que dice el agente. Construida el mismo día y probada con mensajes reales de Telegram.
 4. **El puente.** Cumplir cierra lo que termina, lo recuerda, avisa de lo que falla y apunta la vez siguiente de lo que se repite. Construido. Probados los cierres; falta ver una repetición y el camino completo.
-5. **Actuar con el plan de Comprometer.** Que ejecute el plan que ya trae el compromiso, empezando por lo que quedó sin definir, y que solo haga otro cuando falle. Es lo siguiente.
-6. **Las skills que faltan.** `cotizar` y `calcular` primero; después, `buscar`, `recordar` y `cartera`. Cada una con la respuesta común, probada primero sola y después con un encargo entero.
+5. **Cumplir con las fechas de la frase.** Que lea en el compromiso cuándo toca hacerlo y hasta cuándo vale. Hoy busca una hora que ya no se guarda aparte. Es lo siguiente.
+6. **Actuar con el plan de Comprometer.** Que ejecute el plan que ya trae el compromiso, empezando por lo que quedó sin definir, y que solo haga otro cuando falle.
+7. **Las skills que faltan.** `cotizar` y `calcular` primero; después, `buscar`, `recordar` y `cartera`. Cada una con la respuesta común, probada primero sola y después con un encargo entero.
 
 Cada skill nueva amplía lo que el agente acepta sin tocar la planificación: basta con añadir su fila al catálogo.
 
